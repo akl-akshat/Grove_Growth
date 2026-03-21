@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>STUDENT_HUB | Community</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-container-lowest": "#000000",
+              "on-tertiary": "#ccff00",
+              "secondary-fixed-dim": "#f5f6f8",
+              "surface-container-highest": "#222222",
+              "on-error-container": "#ffdad6",
+              "primary-fixed-dim": "#a3cc00",
+              "on-primary-fixed": "#000000",
+              "on-tertiary-fixed": "#ccff00",
+              "on-primary-container": "#ccff00",
+              "tertiary-fixed": "#1a1a1a",
+              "on-error": "#690005",
+              "on-secondary-fixed": "#000000",
+              "surface-dim": "#080808",
+              "inverse-on-surface": "#080808",
+              "tertiary-dim": "#edd13a",
+              "background": "#080808",
+              "tertiary-fixed-dim": "#121212",
+              "outline": "#222222",
+              "tertiary": "#1a1a1a",
+              "surface-tint": "#ccff00",
+              "on-primary-fixed-variant": "#000000",
+              "primary-dim": "#beee00",
+              "on-surface-variant": "#94a3b8",
+              "surface-variant": "#121212",
+              "secondary-dim": "#ddda49",
+              "error-container": "#93000a",
+              "on-secondary-fixed-variant": "#000000",
+              "on-background": "#f5f6f8",
+              "inverse-primary": "#a3cc00",
+              "tertiary-container": "#222222",
+              "on-secondary-container": "#ffffff",
+              "error": "#ffb4ab",
+              "inverse-surface": "#f5f6f8",
+              "on-primary": "#000000",
+              "surface-bright": "#1a1a1a",
+              "primary-fixed": "#ccff00",
+              "primary": "#ccff00",
+              "on-tertiary-container": "#ccff00",
+              "on-tertiary-fixed-variant": "#ccff00",
+              "secondary-fixed": "#ffffff",
+              "on-secondary": "#080808",
+              "error-dim": "#d53d18",
+              "surface-container": "#121212",
+              "secondary-container": "#1a1a1a",
+              "on-surface": "#f5f6f8",
+              "secondary": "#ffffff",
+              "surface-container-high": "#1a1a1a",
+              "surface-container-low": "#0c0c0c",
+              "outline-variant": "#333333",
+              "primary-container": "#1a1a1a",
+              "surface": "#080808"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans", "sans-serif"],
+              "body": ["Inter", "sans-serif"],
+              "label": ["Space Grotesk", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.5rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .neon-glow { text-shadow: 0 0 10px rgba(204, 255, 0, 0.4); }
+        .bento-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .bento-card:hover { border-color: #ccff00; box-shadow: 0 0 20px rgba(204, 255, 0, 0.05); }
+    </style>
+</head>
+<body class="bg-background text-on-background selection:bg-primary selection:text-on-primary">
+<!-- TopAppBar Shell -->
+<header class="fixed top-0 w-full z-50 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222] shadow-[0_0_20px_rgba(204,255,0,0.05)] flex justify-between items-center px-6 h-16">
+<div class="flex items-center gap-8">
+<div class="flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-3xl">bolt</span>
+</div>
+<!-- Search bar removed as per request -->
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-400 hover:text-[#ccff00] transition-colors duration-200 active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-slate-400 hover:text-[#ccff00] transition-colors duration-200 active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="mail">mail</span>
+</button>
+<button class="text-slate-400 hover:text-[#ccff00] transition-colors duration-200 active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="h-8 w-8 rounded-full border-2 border-primary overflow-hidden">
+<img alt="User Profile Avatar" class="h-full w-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiiQbcXN6HysLiihHevrxJaVXpR-X-VE1zQb2Tm1ZU1UwKoMBJLx7V2q0t6mTWi8RXCSe7wqVR-zc505cNnStavjhZuGW5eTnwFdcZRkrF4fMqj_Z0s40UQdt4qmcyoSVllTAiiHAkUqXfS5rvJm3lG78r4mwqjmkGQUTaNlDxFmlpAkVgbQYVuihcHZm2C2RJmltgML7ClGxmZo6Uko2EfqR8D9HH0ea1gjc8RwQOQZ_vWVy1TfbE3Ogcuxp1KbMEuywafzlWiqg"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar Shell (Left Column) -->
+<aside class="hidden lg:flex fixed left-0 top-0 h-full w-24 bg-[#080808] border-r border-outline/30 z-50 flex-col items-center py-10 gap-10">
+<div class="flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-4xl">bolt</span>
+</div>
+<div class="flex flex-col gap-8 flex-1 items-center">
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">assignment</span>
+</a>
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">leaderboard</span>
+</a>
+<a class="p-3 rounded-2xl text-primary bg-primary/10 transition-all border border-primary/20 shadow-[0_0_15px_rgba(204,255,0,0.15)]" href="#">
+<span class="material-symbols-outlined text-2xl">groups</span>
+</a>
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">person</span>
+</a>
+</div>
+<div class="mt-auto flex flex-col items-center gap-8">
+<div class="size-11 rounded-full bg-primary/20 p-0.5 border border-primary/30">
+<div class="w-full h-full rounded-full bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBiiQbcXN6HysLiihHevrxJaVXpR-X-VE1zQb2Tm1ZU1UwKoMBJLx7V2q0t6mTWi8RXCSe7wqVR-zc505cNnStavjhZuGW5eTnwFdcZRkrF4fMqj_Z0s40UQdt4qmcyoSVllTAiiHAkUqXfS5rvJm3lG78r4mwqjmkGQUTaNlDxFmlpAkVgbQYVuihcHZm2C2RJmltgML7ClGxmZo6Uko2EfqR8D9HH0ea1gjc8RwQOQZ_vWVy1TfbE3Ogcuxp1KbMEuywafzlWiqg');"></div>
+</div>
+</div>
+</aside>
+<!-- Main Content Grid -->
+<main class="pt-16 lg:ml-24 min-h-screen grid grid-cols-12 gap-0">
+<!-- Middle Column: Feed -->
+<section class="col-span-12 xl:col-span-8 px-6 py-8 border-r border-outline">
+<div class="max-w-3xl mx-auto w-full">
+<!-- Post Creation Box -->
+<div class="bg-surface-container rounded-xl p-6 mb-8 border border-outline">
+<div class="flex gap-4">
+<div class="w-10 h-10 rounded-full border-2 border-primary flex-shrink-0">
+<img alt="User Avatar" class="rounded-full h-full w-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfgjskr_mszTZtfq_aGxQHyBcX7BPRFuX7Lxikd_zrJ9Jr6jKPNRxBebbcV_lNUnD6UBG6ZvMtPfcjekM6ktPNYlab8DJ1U-6CW-7COK_CzzU80g5L7jGO8bEFEYOhbS66u0MwIL-KRIqjcu9wDQ93fbOVnTBN4Wp7OpGJyp-Y-xNK_RLwGduNqSXT4MfyozaHKzXEwlwB95DC3vA_KMKmUW3APT5OBpXQmhCHPExqPHPMY62rG_bxYQzCoPACFiTTJ3hWjjuRK5U"/>
+</div>
+<div class="flex-1">
+<textarea class="w-full bg-transparent border-none focus:ring-0 text-on-surface text-lg resize-none min-h-[80px] placeholder:text-on-surface-variant font-body" placeholder="Share your achievement..."></textarea>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-xl" data-icon="image">image</span>
+<span class="text-[10px] font-label uppercase tracking-widest hidden sm:inline">Media</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-xl" data-icon="videocam">videocam</span>
+<span class="text-[10px] font-label uppercase tracking-widest hidden sm:inline">Video</span>
+</button>
+</div>
+<button class="px-6 py-2 bg-primary text-on-primary font-bold rounded-full text-xs tracking-widest uppercase hover:opacity-90 transition-opacity font-label">
+                                    POST_CORE
+                                </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Feed Content -->
+<div class="space-y-8">
+<!-- Post Card 1 -->
+<article class="bg-surface-container rounded-2xl overflow-hidden border border-outline bento-card">
+<div class="p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full border-2 border-primary p-0.5">
+<img alt="Parsh Jain" class="rounded-full w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHjkwBP7MxM9MV6VaiN6oblhre-Wq7YVKVzdauRGQT3rjZFPnLoV2dyRLTiTUSZoccfFXNifodVAkailH7szi5M8e932xS9JvLOwDAw9iMlJ9fOicAA2zukTuI8EGPF0lhbstKpc71Vi2IbFCyefqwBfh2r1q857B9LNrzyCF6IXpKhIrjfllhF2a1OdDjulThjKmLM4kllKPSV7_QRQ6MGwS2kGacYe64C-1CFTnVgs5vhyn0q0rnIZMbtqFVdPkAhZrzAGOUMXg"/>
+</div>
+<div>
+<h3 class="font-headline font-bold text-on-surface flex items-center gap-2">
+                                            Parsh Jain
+                                            <span class="w-1.5 h-1.5 bg-primary rounded-full animate-pulse"></span>
+</h3>
+<p class="text-xs text-on-surface-variant font-label uppercase tracking-tighter">IIT Bombay • 2h ago</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+<p class="text-on-surface mb-6 leading-relaxed font-body">
+                                Just finished my first campaign with <span class="text-primary font-bold">@RedBull</span>! 🚀 The energy on campus was insane. 400+ samples distributed in record time. Accelerating the <span class="italic font-bold">journey</span>.
+                            </p>
+<div class="rounded-xl overflow-hidden mb-6 aspect-video bg-surface-container-high border border-outline">
+<img alt="Campaign Event" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQp1dg05i7svqAPqdIOBA0Fz9arZXJskeCtccej8zhazgxm0T9rbepwRCk5a3nLK7_3vBD29FN9orwlCED2swiwCVX_RzRsY2tXJgn5fRf4e3WmQYQxCATbp-11N4VRJoSGIUjcXq-g_NT5VXNW4gmKCHC_YZb0MrID4MM5n_cVsTdkLfRWUGpc3B_3EUs-_aoK6FyIs5m4cGwEK2mwrHdf3gbwBJOUyy_SqvCEwre_XK8H2r2b25ODSwUO1Qk7ZfmB_rAbBYrTsY"/>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-6">
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="favorite">favorite</span>
+<span class="text-sm font-label">124</span>
+</button>
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="chat_bubble">chat_bubble</span>
+<span class="text-sm font-label">18</span>
+</button>
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="share">share</span>
+</button>
+</div>
+<span class="text-[10px] font-label text-primary uppercase tracking-widest font-bold">#RedBullRush</span>
+</div>
+</div>
+</article>
+<!-- Post Card 2 -->
+<article class="bg-surface-container rounded-2xl overflow-hidden border border-outline bento-card">
+<div class="p-6">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full border-2 border-primary p-0.5">
+<img alt="Ananya Rao" class="rounded-full w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC-d3-L4aRImPkbEazPKSWMQGztoPv03DTOvfPfvI8EvMfijFXyhq9QLC-huSpOpfHpHaYR9-98FyRtHVUEpzdTzyk_anOfuTRCQFejVCTyjvzU2XESfTCdF1mGf8B-wkWyfjVZuHwaEKCE1B4L5C9X4qS_7n0Q42wV7KGPRalOsfmuygXzSmwxTKtd0qDte_1Vx49rQiUZKXPCgi2ElOuJ9TrXdcqgB2ZDXs0JHCYh5WOss2YdqD1BitT4ttfPTGy2oeWXP_LowgQ"/>
+</div>
+<div>
+<h3 class="font-headline font-bold text-on-surface">Ananya Rao</h3>
+<p class="text-xs text-on-surface-variant font-label uppercase tracking-tighter">BITS Pilani • 5h ago</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+</button>
+</div>
+<p class="text-on-surface mb-6 leading-relaxed font-body">
+                                Wrapped up the <span class="text-primary font-bold">#NikeCampus</span> workshop today. The design thinking session had some amazing insights from the squad. Pushing the limits of what's possible.
+                            </p>
+<div class="grid grid-cols-2 gap-2 mb-6 h-64">
+<div class="rounded-l-xl overflow-hidden border border-outline">
+<img alt="Workshop" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQRdjTtejwidUkf6vuRa_zOofru3uCOL6X7u-eA5t7U7i8QO9sDBPfU00AQE8V60yHE-_WtZO1LDCwn0A_iriTWzUSZC8ikV9sWgJzl3yQuCp_R7Nq1Beet1UvNt4m_lC1mHy8d5NzcLFxUQ317zMYBMU61aLXmkcFaRZXWdmv6KxXh3P3EuLUc3T57TAkYx0q-1NUwBk7-8tyBMnf0Sx6HYc4Bc_R3hL6j93oQcTAP3dbm9zAfHsPXqjyOe7WpH0W69rBqwQx2nQ"/>
+</div>
+<div class="rounded-r-xl overflow-hidden border border-outline">
+<img alt="Workshop Group" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkiIUkGBCH_6ZSaRFhD4Ox1S7Jme_s5xq8zOjZR_OS9j0ihhlOqeRtAXKa3rTlS8ZkTJnnMwq-oUn3ozvLxFS9wR7aX9YnsgoG7j2qapqSPrCnISo_nM6tXkk9Gzmo7tTRMpf4g8uawvVuCb4vzs6xqzBzsGSw3fkoVfRQ3W3msuuLhTtlgfHI5yw5pVJ-t9p10ObqxlKH7XnQmtScNml3GM77FrKELqpDFzrShZbswqH3rnTcsNZSG8I2_4gDj_YuxIbxyqIP3uc"/>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-6">
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="favorite">favorite</span>
+<span class="text-sm font-label">89</span>
+</button>
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="chat_bubble">chat_bubble</span>
+<span class="text-sm font-label">12</span>
+</button>
+<button class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-xl" data-icon="share">share</span>
+</button>
+</div>
+<span class="text-[10px] font-label text-primary uppercase tracking-widest font-bold">#NikeCampus24</span>
+</div>
+</div>
+</article>
+</div>
+</div>
+</section>
+<!-- Right Column: Community Content -->
+<aside class="hidden xl:flex xl:col-span-4 flex-col gap-8 p-8 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+<!-- Performance Analytics Section -->
+<div class="bg-surface-container rounded-2xl p-6 border border-outline">
+<h2 class="text-sm font-label uppercase tracking-widest text-on-surface-variant mb-6 flex items-center gap-2">
+<span class="material-symbols-outlined text-lg text-primary">analytics</span>
+                    Performance Analytics
+                </h2>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+<p class="text-2xl font-headline font-bold text-primary">15.4k</p>
+<p class="text-[10px] font-label uppercase tracking-wider text-on-surface-variant">Post Reach</p>
+</div>
+<div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+<p class="text-2xl font-headline font-bold text-primary">8.2%</p>
+<p class="text-[10px] font-label uppercase tracking-wider text-on-surface-variant">Eng. Rate</p>
+</div>
+<div class="bg-surface-container-low p-4 rounded-xl border border-outline-variant col-span-2">
+<div class="flex justify-between items-end mb-1">
+<p class="text-sm font-headline font-bold text-on-surface">Weekly Trend</p>
+<p class="text-[10px] font-label text-primary uppercase font-bold">+12% vs last week</p>
+</div>
+<div class="h-1.5 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary w-3/4 rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Leaderboard Top 3 Section (Referencing Style from Screen 38) -->
+<div class="bg-surface-container rounded-2xl p-6 border border-outline">
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-sm font-label uppercase tracking-widest text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-lg text-primary">emoji_events</span>
+                        Leaderboard Top 3
+                    </h2>
+<a class="text-[10px] font-label text-primary uppercase tracking-widest font-bold hover:underline" href="#">View All</a>
+</div>
+<div class="space-y-4">
+<!-- Rank 01 (Gold Style) -->
+<div class="bg-primary/5 rounded-2xl p-4 border border-primary/20 relative overflow-hidden group">
+<div class="absolute -right-2 -top-2 text-primary/10 font-black text-4xl italic">01</div>
+<div class="flex items-center gap-4 relative z-10">
+<div class="relative">
+<div class="w-12 h-12 rounded-full border-2 border-primary p-0.5">
+<img alt="Priya Patel" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAHCwSJVGmIOziv1EMjWeCdJmz2qYHl3Dr5AOyM8LKwi2ZNT_V5uuxwzEj6goW9fgudLHJ00RZE9DfcunoWiyDGLTYzCi83KB-rRf47ufsCluDF61aCX2A5DlmGq5N2cPTxZal9IFpINvZbVN6slXVDzExBqpLGYI4904oFRp6l3RsOgzvc5s1wJOAd71mfbmJUl6YQUS_X0B5Jkosz5KXOHvH51oYKXnfh8I_DGU6-btuataWioOu3jQ3Owk1K_J91NsrP4XJTZPA"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-primary text-black size-5 rounded-full flex items-center justify-center border-2 border-[#121212]">
+<span class="material-symbols-outlined text-[10px] font-bold">star</span>
+</div>
+</div>
+<div>
+<h3 class="font-headline font-bold text-on-surface text-sm italic">PRIYA_PATEL</h3>
+<p class="text-[9px] font-label text-on-surface-variant uppercase tracking-widest">12,850 PTS</p>
+</div>
+</div>
+</div>
+<!-- Rank 02 (Silver Style) -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline/30 relative overflow-hidden group">
+<div class="absolute -right-2 -top-2 text-slate-500/10 font-black text-4xl italic">02</div>
+<div class="flex items-center gap-4 relative z-10">
+<div class="relative">
+<div class="w-12 h-12 rounded-full border-2 border-slate-500/30 p-0.5">
+<img alt="Arjun Sharma" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBidgsLEh4dlCowoZOuLJcxNXslxIWX4B4bk5tCupD8fSokwZwEWnC1p1k8FJ4AzN4XcykVg2BCH46mcOnCeb7hS8B86T-OXjdcA0FYa06RujMIFxADKYu3I8ER6kW3MMVxHLlvt4Jb94TC2b_Nq4peLGYijKnqXWCOmjfMYAFIg61SHbpCOsVbBkYf4GdUBmsBKI4GRH7g-Iyv-G6PCvoI1-A8gVQphx38g_vgHzswefrmGMyLO7cXSTu522F9UkZqZJHyh7CpFaY"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-slate-500 text-white size-5 rounded-full flex items-center justify-center border-2 border-[#0c0c0c]">
+<span class="text-[8px] font-black">2</span>
+</div>
+</div>
+<div>
+<h3 class="font-headline font-bold text-on-surface text-sm italic">ARJUN_SHARMA</h3>
+<p class="text-[9px] font-label text-on-surface-variant uppercase tracking-widest">8,420 PTS</p>
+</div>
+</div>
+</div>
+<!-- Rank 03 (Bronze Style) -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline/30 relative overflow-hidden group">
+<div class="absolute -right-2 -top-2 text-[#cd7f32]/10 font-black text-4xl italic">03</div>
+<div class="flex items-center gap-4 relative z-10">
+<div class="relative">
+<div class="w-12 h-12 rounded-full border-2 border-[#cd7f32]/30 p-0.5">
+<img alt="Rohan Gupta" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAN4Eu_oXRN-XwBB4mqKrIRRYEneuu7rm0OMnllcAPL4w_YNDLWJKR5XuA2myaaXMZk_w_3M4PiCC7laAKHE5dky08WzkD3SDPBIuLMHv35vSFJTrkWru_gCZHK47Kjv3AhwHM0egRQefw2z1vK48SzSlWApjumkZpqEf_prxrek3kTNUkfKPO27lGGkzPjzxdNcBJhX6DWhrOavsGYnbgUDl_90QB7O17Tc_OfvL02HPG9tieDDbRVLaVbkvyUovpqLMNXblIeRvs"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-[#cd7f32] text-white size-5 rounded-full flex items-center justify-center border-2 border-[#0c0c0c]">
+<span class="text-[8px] font-black">3</span>
+</div>
+</div>
+<div>
+<h3 class="font-headline font-bold text-on-surface text-sm italic">ROHAN_GUPTA</h3>
+<p class="text-[9px] font-label text-on-surface-variant uppercase tracking-widest">7,110 PTS</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- Mobile Navigation Bar -->
+<nav class="xl:hidden fixed bottom-0 w-full bg-[#080808]/90 backdrop-blur-xl border-t border-[#222] flex justify-around items-center h-16 px-4 z-50">
+<a class="flex flex-col items-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+</a>
+<a class="flex flex-col items-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+</a>
+<a class="flex flex-col items-center text-[#ccff00]" href="#">
+<span class="material-symbols-outlined" data-icon="groups">groups</span>
+</a>
+<a class="flex flex-col items-center text-slate-400" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+</a>
+</nav>
+</body></html>

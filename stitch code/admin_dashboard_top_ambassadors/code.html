@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@300;400;700&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #080808;
+            color: #f5f6f8;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-secondary-fixed-variant": "#000000",
+                        "surface-variant": "#121212",
+                        "on-secondary": "#080808",
+                        "on-error": "#690005",
+                        "surface-container": "#121212",
+                        "outline": "#222222",
+                        "primary-container": "#1a1a1a",
+                        "on-surface": "#f5f6f8",
+                        "secondary-fixed": "#ffffff",
+                        "surface-container-lowest": "#000000",
+                        "tertiary-container": "#222222",
+                        "on-error-container": "#ffdad6",
+                        "primary": "#ccff00",
+                        "tertiary": "#1a1a1a",
+                        "on-tertiary-container": "#ccff00",
+                        "surface-bright": "#1a1a1a",
+                        "on-primary-fixed-variant": "#000000",
+                        "background": "#080808",
+                        "tertiary-fixed": "#1a1a1a",
+                        "secondary-container": "#1a1a1a",
+                        "tertiary-fixed-dim": "#121212",
+                        "on-background": "#f5f6f8",
+                        "inverse-on-surface": "#080808",
+                        "inverse-surface": "#f5f6f8",
+                        "on-primary": "#000000",
+                        "surface-container-low": "#0c0c0c",
+                        "primary-fixed-dim": "#a3cc00",
+                        "on-surface-variant": "#94a3b8",
+                        "error": "#ffb4ab",
+                        "on-tertiary-fixed-variant": "#ccff00",
+                        "on-secondary-fixed": "#000000",
+                        "surface-container-high": "#1a1a1a",
+                        "surface": "#080808",
+                        "error-dim": "#d53d18",
+                        "tertiary-dim": "#edd13a",
+                        "on-secondary-container": "#ffffff",
+                        "primary-dim": "#beee00",
+                        "secondary-fixed-dim": "#f5f6f8",
+                        "on-primary-fixed": "#000000",
+                        "secondary-dim": "#ddda49",
+                        "surface-tint": "#ccff00",
+                        "error-container": "#93000a",
+                        "surface-dim": "#080808",
+                        "surface-container-highest": "#222222",
+                        "on-tertiary-fixed": "#ccff00",
+                        "primary-fixed": "#ccff00",
+                        "secondary": "#ffffff",
+                        "on-tertiary": "#ccff00",
+                        "on-primary-container": "#ccff00",
+                        "outline-variant": "#333333",
+                        "inverse-primary": "#a3cc00"
+                    },
+                    fontFamily: {
+                        "headline": ["Plus Jakarta Sans"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+</head>
+<body class="font-body selection:bg-primary selection:text-on-primary">
+<!-- SideNavBar Anchor -->
+<nav class="fixed left-0 top-0 h-screen w-64 z-40 bg-[#080808] border-r border-[#222222] flex flex-col py-8 px-4 hidden md:flex">
+<div class="mb-12 px-4">
+<h1 class="text-[#ccff00] font-black italic text-xl tracking-tighter">Blueprint Admin</h1>
+<p class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.6rem] text-slate-500 mt-1">Elite Management</p>
+</div>
+<div class="flex-1 space-y-2">
+<a class="flex items-center gap-3 px-4 py-3 text-[#ccff00] border-r-2 border-[#ccff00] bg-[#121212] font-bold transition-transform hover:translate-x-1 duration-300" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-white hover:bg-[#1a1a1a] transition-colors duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="campaign">campaign</span>
+<span class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">Campaigns</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-white hover:bg-[#1a1a1a] transition-colors duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="group_work">group_work</span>
+<span class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">Brand Family</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-white hover:bg-[#1a1a1a] transition-colors duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+<span class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">Monitoring</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-white hover:bg-[#1a1a1a] transition-colors duration-300 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">Notifications</span>
+</a>
+</div>
+<div class="mt-auto pt-8 border-t border-[#222222]">
+<div class="flex items-center gap-4 px-4 py-3 text-slate-400 hover:text-[#ccff00] transition-colors cursor-pointer group">
+<div class="w-10 h-10 rounded-full border border-[#222222] group-hover:border-[#ccff00] overflow-hidden">
+<img alt="Admin Profile" class="w-full h-full object-cover" data-alt="Admin avatar portrait in black and white" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvQnVwhGT7fQboEfPb_CldsrygOecu6E51XQ5B2I77PoC4yM3u7boZO5bpMek5L6iCLBrPbE5WJ8o77z3rQPd2YGIjuYxqwwLfEd88gegoBOWYhERJw2jM9jFHHaOVmz0jppvAuxqeSwOKXzq8lBB_h-YB86ZdZ9WPGkRl4ICKIxrLjURS4i3norWeOQn2F7NS-dIVQP5qArGu2YRFcltX-y7CgiQLxpcm9G-OiDyQpF9RnMYjhz9eUuwpNGYxYLvyp-FdKD7OVQ"/>
+</div>
+<div>
+<p class="font-['Space_Grotesk'] uppercase tracking-[0.1em] text-[0.7rem] font-bold">Admin Profile</p>
+<p class="text-[0.65rem] text-slate-600">Superuser</p>
+</div>
+<span class="material-symbols-outlined ml-auto text-sm" data-icon="settings">settings</span>
+</div>
+</div>
+</nav>
+<!-- TopAppBar Anchor -->
+<header class="fixed top-0 w-full z-50 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)] md:pl-64 h-16 flex items-center justify-between px-6">
+<div class="flex items-center gap-4">
+<span class="font-['Plus_Jakarta_Sans'] font-bold tracking-tight text-slate-300">Workspace / <span class="text-[#ccff00]">Overview</span></span>
+</div>
+<div class="flex items-center gap-6">
+<div class="hidden lg:flex items-center bg-[#1a1a1a] px-4 py-1.5 rounded-full border border-[#222222] group focus-within:border-[#ccff00] transition-all">
+<span class="material-symbols-outlined text-slate-500 text-sm" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-xs w-48 text-on-surface" placeholder="Search ambassadors..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-slate-400 hover:text-[#ccff00] transition-colors" data-icon="notifications">notifications</button>
+<button class="material-symbols-outlined text-slate-400 hover:text-[#ccff00] transition-colors" data-icon="settings">settings</button>
+</div>
+</div>
+</header>
+<main class="md:pl-64 pt-24 pb-12 px-8 min-h-screen">
+<!-- 1. SYSTEM SUMMARY STRIP -->
+<section class="mb-12 overflow-x-auto hide-scrollbar">
+<div class="flex items-center whitespace-nowrap gap-12 text-slate-400 font-label text-sm py-2 border-y border-[#222222]/50">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span><strong class="text-on-surface">1,248</strong> students</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-primary">•</span>
+<span><strong class="text-on-surface">342</strong> pending verifications</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-primary">•</span>
+<span><strong class="text-on-surface">12</strong> active campaigns</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-primary">•</span>
+<span><strong class="text-on-surface">89</strong> submissions awaiting review</span>
+</div>
+</div>
+</section>
+<div class="bento-grid">
+<!-- 2. MAIN SECTION - LEFT (Campaign & Tasks) -->
+<div class="col-span-12 lg:col-span-7 space-y-12">
+<!-- CAMPAIGNS -->
+<div class="space-y-6">
+<div class="flex justify-between items-end border-b border-[#222222] pb-4">
+<h2 class="font-headline text-3xl font-extrabold tracking-tighter uppercase italic">Campaigns</h2>
+<a class="font-label text-xs tracking-widest text-primary hover:underline underline-offset-4" href="#">VIEW ALL ARCHIVES</a>
+</div>
+<div class="space-y-1">
+<!-- Campaign Row -->
+<div class="group flex items-center justify-between py-5 border-b border-[#222222]/30 hover:bg-[#121212] px-4 transition-colors rounded-xl">
+<div class="flex-1">
+<h3 class="font-headline text-xl font-bold">Winter Fest *Promotion*</h3>
+<div class="flex items-center gap-4 mt-1">
+<span class="font-label text-[0.65rem] tracking-[0.2em] text-primary bg-primary/10 px-2 py-0.5 rounded">LIVE</span>
+<span class="text-slate-500 text-xs">Duration: 14 Days</span>
+</div>
+</div>
+<div class="text-right flex items-center gap-8">
+<div class="hidden sm:block">
+<p class="font-label text-[0.65rem] text-slate-500 tracking-widest">TASKS</p>
+<p class="font-bold">24</p>
+</div>
+<div class="bg-[#222222] h-10 w-[1px]"></div>
+<span class="font-label text-[0.6rem] text-error font-bold tracking-widest animate-pulse">ENDING SOON</span>
+</div>
+</div>
+<!-- Campaign Row -->
+<div class="group flex items-center justify-between py-5 border-b border-[#222222]/30 hover:bg-[#121212] px-4 transition-colors rounded-xl">
+<div class="flex-1">
+<h3 class="font-headline text-xl font-bold">Campus Ambassador V2</h3>
+<div class="flex items-center gap-4 mt-1">
+<span class="font-label text-[0.65rem] tracking-[0.2em] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">UPCOMING</span>
+<span class="text-slate-500 text-xs">Duration: 30 Days</span>
+</div>
+</div>
+<div class="text-right flex items-center gap-8">
+<div class="hidden sm:block">
+<p class="font-label text-[0.65rem] text-slate-500 tracking-widest">TASKS</p>
+<p class="font-bold">08</p>
+</div>
+<div class="bg-[#222222] h-10 w-[1px]"></div>
+<span class="material-symbols-outlined text-slate-600 group-hover:text-primary" data-icon="arrow_forward">arrow_forward</span>
+</div>
+</div>
+<!-- Campaign Row -->
+<div class="group flex items-center justify-between py-5 border-b border-[#222222]/30 hover:bg-[#121212] px-4 transition-colors rounded-xl">
+<div class="flex-1">
+<h3 class="font-headline text-xl font-bold italic text-slate-400">Neon Launch Viral</h3>
+<div class="flex items-center gap-4 mt-1">
+<span class="font-label text-[0.65rem] tracking-[0.2em] text-slate-600 border border-slate-700 px-2 py-0.5 rounded">ENDED</span>
+<span class="text-slate-500 text-xs">Duration: 7 Days</span>
+</div>
+</div>
+<div class="text-right flex items-center gap-8">
+<div class="hidden sm:block">
+<p class="font-label text-[0.65rem] text-slate-500 tracking-widest">TASKS</p>
+<p class="font-bold text-slate-500">12</p>
+</div>
+<div class="bg-[#222222] h-10 w-[1px]"></div>
+<span class="material-symbols-outlined text-slate-800" data-icon="lock">lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- SUBMISSIONS OVERVIEW -->
+<div class="bg-[#121212] p-8 rounded-[1.5rem] border border-[#222222]">
+<h3 class="font-label text-xs tracking-[0.3em] text-primary mb-6 uppercase font-bold">Submissions Overview</h3>
+<div class="space-y-8">
+<div class="space-y-3">
+<div class="flex h-4 w-full rounded-full overflow-hidden bg-[#1a1a1a]">
+<div class="bg-primary w-[65%]" title="Approved"></div>
+<div class="bg-slate-500 w-[25%]" title="Pending"></div>
+<div class="bg-error-dim w-[10%]" title="Rejected"></div>
+</div>
+<div class="flex justify-between items-center text-[0.65rem] font-label tracking-widest">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="text-slate-300">65% APPROVED</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-slate-500"></span>
+<span class="text-slate-300">25% PENDING</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-error-dim"></span>
+<span class="text-slate-300">10% REJECTED</span>
+</div>
+</div>
+</div>
+<div class="pt-6 border-t border-[#222222]">
+<h4 class="font-label text-[0.7rem] tracking-[0.2em] text-slate-500 mb-4 uppercase">Campaign Performance</h4>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium">Critical Deadlines</span>
+<span class="text-[0.65rem] font-label font-bold text-error border border-error/30 px-3 py-1 rounded-full uppercase tracking-tighter">5 tasks ending this week</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-sm font-medium">Attention Required</span>
+<span class="text-[0.65rem] font-label font-bold text-primary border border-primary/30 px-3 py-1 rounded-full uppercase tracking-tighter">3 tasks with high activity</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ANALYTICS (Minimal) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-4">
+<p class="font-label text-[0.65rem] tracking-widest text-slate-500">SUBMISSIONS OVER TIME</p>
+<div class="h-24 w-full flex items-end gap-1">
+<div class="bg-primary/20 w-full h-[40%] rounded-t-sm hover:bg-primary transition-colors cursor-pointer"></div>
+<div class="bg-primary/20 w-full h-[60%] rounded-t-sm hover:bg-primary transition-colors cursor-pointer"></div>
+<div class="bg-primary/20 w-full h-[55%] rounded-t-sm hover:bg-primary transition-colors cursor-pointer"></div>
+<div class="bg-primary/20 w-full h-[90%] rounded-t-sm hover:bg-primary transition-colors cursor-pointer"></div>
+<div class="bg-primary/40 w-full h-[75%] rounded-t-sm hover:bg-primary transition-colors cursor-pointer"></div>
+<div class="bg-primary w-full h-[100%] rounded-t-sm shadow-[0_0_15px_rgba(204,255,0,0.3)]"></div>
+</div>
+</div>
+<div class="flex flex-col justify-center">
+<p class="font-label text-[0.65rem] tracking-widest text-primary mb-2">ENGAGEMENT SNAPSHOT</p>
+<p class="text-xl font-headline font-bold leading-tight">Submissions increased *significantly* compared to yesterday's baseline.</p>
+</div>
+</div>
+</div>
+<!-- 2. MAIN SECTION - RIGHT (Activity & Snapshots) -->
+<div class="col-span-12 lg:col-span-5 space-y-12">
+<!-- TOP AMBASSADORS LEADERBOARD -->
+<div class="bg-[#121212] p-8 rounded-[1.5rem] border border-[#222222]">
+<h3 class="font-label text-xs tracking-[0.3em] text-slate-500 mb-6 uppercase font-bold">Top Ambassadors</h3>
+<div class="space-y-5">
+<!-- Rank 1 -->
+<div class="flex items-center justify-between group">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center font-headline font-black italic text-primary">1</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Ishaan Sharma</p>
+<p class="font-label text-[0.6rem] text-slate-500 uppercase tracking-widest">BITS Pilani</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-xs font-bold text-primary tracking-tight">1,240 <span class="text-[0.6rem] text-slate-600 font-label uppercase">PTS</span></p>
+</div>
+</div>
+<!-- Rank 2 -->
+<div class="flex items-center justify-between group">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222222] flex items-center justify-center font-headline font-black italic text-slate-400">2</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Priya Verma</p>
+<p class="font-label text-[0.6rem] text-slate-500 uppercase tracking-widest">SRCC, Delhi</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-xs font-bold text-primary tracking-tight">1,185 <span class="text-[0.6rem] text-slate-600 font-label uppercase">PTS</span></p>
+</div>
+</div>
+<!-- Rank 3 -->
+<div class="flex items-center justify-between group">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-lg bg-[#1a1a1a] border border-[#222222] flex items-center justify-center font-headline font-black italic text-slate-400">3</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Rohan Das</p>
+<p class="font-label text-[0.6rem] text-slate-500 uppercase tracking-widest">IIT Kharagpur</p>
+</div>
+</div>
+<div class="text-right">
+<p class="text-xs font-bold text-primary tracking-tight">1,090 <span class="text-[0.6rem] text-slate-600 font-label uppercase">PTS</span></p>
+</div>
+</div>
+</div>
+<div class="mt-6 pt-5 border-t border-[#222222]">
+<a class="text-[0.6rem] font-label text-primary block uppercase tracking-[0.2em] font-bold text-center hover:brightness-125 transition-all" href="#">View Full Leaderboard</a>
+</div>
+</div>
+<!-- RECENT ACTIVITY -->
+<div class="space-y-6">
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_rgba(204,255,0,0.8)]"></div>
+<h3 class="font-label text-xs tracking-widest text-on-surface uppercase font-bold">Live Pulse</h3>
+</div>
+<div class="space-y-6 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-[1px] before:bg-[#222222]">
+<!-- Activity Item -->
+<div class="pl-10 relative">
+<div class="absolute left-[7px] top-1.5 w-3 h-3 rounded-full border-2 border-[#080808] bg-primary"></div>
+<p class="text-sm font-medium">New registration: <span class="text-primary">Arjun Mehta</span> from IIT Bombay</p>
+<p class="text-[0.7rem] text-slate-600 mt-0.5">2 MINUTES AGO</p>
+</div>
+<!-- Activity Item -->
+<div class="pl-10 relative">
+<div class="absolute left-[7px] top-1.5 w-3 h-3 rounded-full border-2 border-[#080808] bg-slate-700"></div>
+<p class="text-sm font-medium">Amazon Voucher redeemed by <span class="text-on-surface">Sara Khan</span></p>
+<p class="text-[0.7rem] text-slate-600 mt-0.5">14 MINUTES AGO</p>
+</div>
+<!-- Activity Item -->
+<div class="pl-10 relative">
+<div class="absolute left-[7px] top-1.5 w-3 h-3 rounded-full border-2 border-[#080808] bg-slate-700"></div>
+<p class="text-sm font-medium">Video Submission: <span class="italic">"My Campus Life"</span></p>
+<p class="text-[0.7rem] text-slate-600 mt-0.5">45 MINUTES AGO</p>
+</div>
+<!-- Activity Item -->
+<div class="pl-10 relative">
+<div class="absolute left-[7px] top-1.5 w-3 h-3 rounded-full border-2 border-[#080808] bg-slate-700"></div>
+<p class="text-sm font-medium">Milestone reached: <span class="text-primary">100 Ambassadors</span> in Delhi NCR</p>
+<p class="text-[0.7rem] text-slate-600 mt-0.5">1 HOUR AGO</p>
+</div>
+</div>
+</div>
+<!-- QUEUE SNAPSHOT -->
+<div class="border border-primary/20 bg-primary/5 p-6 rounded-xl space-y-4">
+<div class="flex justify-between items-center">
+<h3 class="font-headline font-bold text-lg">Verification Queue</h3>
+<a class="font-label text-[0.6rem] bg-on-surface text-background px-2 py-0.5 rounded font-bold" href="#">12 PENDING</a>
+</div>
+<div class="space-y-2">
+<div class="flex items-center justify-between text-xs py-2 border-b border-[#222222]">
+<span class="text-slate-300">Rahul Sharma</span>
+<span class="text-slate-500 font-label">IIT DELHI</span>
+</div>
+<div class="flex items-center justify-between text-xs py-2 border-b border-[#222222]">
+<span class="text-slate-300">Ananya Verma</span>
+<span class="text-slate-500 font-label">DTU</span>
+</div>
+</div>
+<a class="block text-center font-label text-[0.7rem] tracking-widest text-primary pt-2 hover:brightness-125" href="#">VIEW FULL QUEUE</a>
+</div>
+</div>
+</div>
+<!-- 3. REWARDS & COLLEGES (Bottom Horizontal Sections) -->
+<section class="mt-16 grid grid-cols-1 md:grid-cols-2 gap-12 border-t border-[#222222] pt-12">
+<!-- Rewards -->
+<div>
+<h3 class="font-label text-xs tracking-widest text-slate-500 mb-6 uppercase italic font-bold">Inventory &amp; Rewards</h3>
+<div class="space-y-4">
+<div class="flex items-center justify-between group cursor-default">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="redeem">redeem</span>
+<span class="font-bold">Amazon Voucher</span>
+</div>
+<span class="font-label text-[0.6rem] text-error border border-error/30 px-2 py-0.5 rounded">LOW STOCK</span>
+</div>
+<div class="flex items-center justify-between">
+<p class="text-slate-400 text-sm">Activity today</p>
+<p class="font-bold">20 redemptions</p>
+</div>
+</div>
+</div>
+<!-- Colleges -->
+<div>
+<h3 class="font-label text-xs tracking-widest text-slate-500 mb-6 uppercase italic font-bold">Institutional Reach</h3>
+<div class="flex items-end gap-12">
+<div>
+<p class="text-4xl font-headline font-black italic tracking-tighter text-[#ccff00]">84</p>
+<p class="font-label text-[0.65rem] text-slate-500 uppercase mt-1">Active Colleges</p>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="trending_up">trending_up</span>
+<span class="text-xs font-medium text-slate-300">Participation Trend</span>
+</div>
+<div class="w-full h-1 bg-[#222222] rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[78%]"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Grove Growth | Architecting Student Influence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "error-container": "#93000a",
+              "surface-tint": "#ccff00",
+              "surface-container-highest": "#222222",
+              "surface-dim": "#080808",
+              "on-tertiary-fixed": "#ccff00",
+              "on-primary-fixed": "#000000",
+              "secondary-dim": "#ddda49",
+              "on-primary-container": "#ccff00",
+              "inverse-primary": "#a3cc00",
+              "outline-variant": "#333333",
+              "primary-fixed": "#ccff00",
+              "secondary": "#ffffff",
+              "on-tertiary": "#ccff00",
+              "primary-fixed-dim": "#a3cc00",
+              "error": "#ffb4ab",
+              "on-surface-variant": "#94a3b8",
+              "on-secondary-fixed": "#000000",
+              "on-tertiary-fixed-variant": "#ccff00",
+              "inverse-on-surface": "#080808",
+              "inverse-surface": "#f5f6f8",
+              "on-primary": "#000000",
+              "surface-container-low": "#0c0c0c",
+              "primary-dim": "#beee00",
+              "secondary-fixed-dim": "#f5f6f8",
+              "surface-container-high": "#1a1a1a",
+              "surface": "#080808",
+              "error-dim": "#d53d18",
+              "tertiary-dim": "#edd13a",
+              "on-secondary-container": "#ffffff",
+              "on-error-container": "#ffdad6",
+              "primary": "#ccff00",
+              "secondary-fixed": "#ffffff",
+              "surface-container-lowest": "#000000",
+              "tertiary-container": "#222222",
+              "secondary-container": "#1a1a1a",
+              "tertiary-fixed": "#1a1a1a",
+              "on-background": "#f5f6f8",
+              "tertiary-fixed-dim": "#121212",
+              "tertiary": "#1a1a1a",
+              "on-tertiary-container": "#ccff00",
+              "surface-bright": "#1a1a1a",
+              "background": "#080808",
+              "on-primary-fixed-variant": "#000000",
+              "on-error": "#690005",
+              "surface-container": "#121212",
+              "on-secondary-fixed-variant": "#000000",
+              "surface-variant": "#121212",
+              "on-secondary": "#080808",
+              "on-surface": "#f5f6f8",
+              "outline": "#222222",
+              "primary-container": "#1a1a1a"
+            },
+            fontFamily: {
+              "headline": ["Plus Jakarta Sans"],
+              "body": ["Inter"],
+              "label": ["Space Grotesk"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bento-glow:hover {
+            box-shadow: 0 0 20px rgba(204, 255, 0, 0.15);
+            border-color: #ccff00;
+        }
+        .scroll-hide::-webkit-scrollbar { display: none; }
+        .text-inktrap { letter-spacing: -0.05em; }
+        .spin-wheel-border {
+            background: conic-gradient(from 0deg, #ccff00 0deg 30deg, transparent 30deg 60deg, #ccff00 60deg 90deg, transparent 90deg 120deg, #ccff00 120deg 150deg, transparent 150deg 180deg, #ccff00 180deg 210deg, transparent 210deg 240deg, #ccff00 240deg 270deg, transparent 270deg 300deg, #ccff00 300deg 330deg, transparent 330deg 360deg);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body selection:bg-primary selection:text-on-primary">
+<!-- Top Navigation Bar -->
+<nav class="fixed top-0 w-full z-50 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)]">
+<div class="flex justify-between items-center px-8 h-20 w-full max-w-7xl mx-auto font-['Plus_Jakarta_Sans'] tracking-tight">
+<div class="text-xl font-black tracking-tighter text-[#ccff00] uppercase">
+                Grove Growth
+            </div>
+<div class="hidden md:flex gap-8 items-center">
+<a class="text-[#ccff00] font-bold border-b-2 border-[#ccff00] pb-1" href="#">Features</a>
+<a class="text-slate-400 hover:text-white transition-colors" href="#">Process</a>
+<a class="text-slate-400 hover:text-white transition-colors" href="#">Ambassadors</a>
+<a class="text-slate-400 hover:text-white transition-colors" href="#">Impact</a>
+</div>
+<div class="flex gap-4 items-center">
+<button class="text-slate-400 hover:text-white font-medium px-4 py-2 transition-all">Login</button>
+<button class="bg-[#ccff00] text-black font-bold px-6 py-2.5 rounded-full hover:scale-95 active:scale-90 transition-transform">Register</button>
+</div>
+</div>
+</nav>
+<!-- Hero Section -->
+<section class="relative pt-32 pb-20 overflow-hidden">
+<div class="max-w-7xl mx-auto px-8 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+<div class="z-10">
+<span class="font-label uppercase tracking-[0.3em] text-primary text-xs mb-4 block">Engineered for Influence</span>
+<h1 class="font-headline text-5xl md:text-7xl font-extrabold text-inktrap leading-[0.9] mb-6">
+                    Become a Campus <span class="italic text-primary">Ambassador.</span> Earn Points. Unlock Rewards.
+                </h1>
+<p class="text-on-surface-variant text-lg md:text-xl max-w-xl mb-10 leading-relaxed">
+                    Complete brand campaigns, earn points, climb leaderboards, and redeem exciting rewards—all in one high-performance platform.
+                </p>
+<div class="flex flex-wrap gap-4">
+<button class="bg-primary text-on-primary font-bold px-8 py-4 rounded-full text-lg hover:scale-105 transition-transform flex items-center gap-2">
+                        Register Now <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<button class="border border-outline bg-surface-container/50 backdrop-blur-md text-on-surface font-bold px-8 py-4 rounded-full text-lg hover:bg-surface-container-high transition-colors">
+                        Explore Brands
+                    </button>
+</div>
+</div>
+<div class="relative">
+<div class="absolute -inset-4 bg-primary/10 blur-[100px] rounded-full"></div>
+<div class="bg-surface-container border border-outline p-4 rounded-[2rem] shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 overflow-hidden">
+<img alt="Dashboard Preview" class="rounded-[1.5rem] w-full aspect-[4/3] object-cover opacity-90 grayscale-[0.5] hover:grayscale-0 transition-all" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhLiGQ1H-Znw-vEbSn-J0K2nSup79UVpVGnaabGXYlJ2kzP17X8SGltYWqrxZCVsy0lOy-djf8E7o0YaZPZVuGBgC-Q_4BsTqn9Cxb5AjWEBJxNcuM5Oei7opEhQ1pqJHxROWYSGV3a3mqcYXVO5PbyRKfu52Eb9KBA_WPBVriDuQG8v5ZVbmcu1_FbSwVMGfUuVRoSrgzeaKBJUi8oxURXCTqmCurIwX-6rZ2H12VmBWcOxAV1NQzDk-IL9W8ErV53QcBt0L1uA"/>
+</div>
+<!-- Floating Mini UI Card -->
+<div class="absolute -bottom-6 -left-10 bg-surface-container-high border border-primary p-6 rounded-2xl shadow-xl hidden md:block max-w-[240px]">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-black">workspace_premium</span>
+</div>
+<div>
+<p class="font-label text-[10px] text-primary tracking-widest uppercase">Global Rank</p>
+<p class="font-headline font-bold text-white text-xl">#42</p>
+</div>
+</div>
+<div class="h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="w-3/4 h-full bg-primary"></div>
+</div>
+<p class="text-[10px] mt-2 text-on-surface-variant uppercase tracking-tighter">750 / 1000 XP to Gold Tier</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Partner Scrolling Brands -->
+<section class="py-12 bg-surface-container-lowest border-y border-outline overflow-hidden">
+<div class="flex gap-12 whitespace-nowrap items-center">
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Apple</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Red Bull</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">The North Face</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Spotify</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Nike</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Adobe</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Lululemon</span>
+<span class="font-headline font-black text-4xl uppercase text-slate-400">Tesla</span>
+</div>
+</section>
+<!-- How It Works Journey -->
+<section class="py-24 px-8 max-w-7xl mx-auto">
+<div class="text-center mb-20">
+<span class="font-label uppercase tracking-[0.4em] text-primary text-xs">The Protocol</span>
+<h2 class="font-headline text-4xl md:text-5xl font-extrabold mt-4">5-Step Ambassador <span class="italic">Blueprint</span></h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-5 gap-4 relative">
+<div class="hidden md:block absolute top-1/2 left-0 w-full h-px bg-outline -z-10"></div>
+<!-- Step 1 -->
+<div class="bg-surface-container p-6 rounded-2xl border border-outline bento-glow transition-all">
+<div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">01</div>
+<h3 class="font-headline font-bold mb-2">Register &amp; Verify</h3>
+<p class="text-on-surface-variant text-sm">Upload student ID for instant verification.</p>
+</div>
+<!-- Step 2 -->
+<div class="bg-surface-container p-6 rounded-2xl border border-outline bento-glow transition-all">
+<div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">02</div>
+<h3 class="font-headline font-bold mb-2">Browse Campaigns</h3>
+<p class="text-on-surface-variant text-sm">Filter by brands and interest categories.</p>
+</div>
+<!-- Step 3 -->
+<div class="bg-surface-container p-6 rounded-2xl border border-outline bento-glow transition-all">
+<div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">03</div>
+<h3 class="font-headline font-bold mb-2">Enroll &amp; Activate</h3>
+<p class="text-on-surface-variant text-sm">Single-click activation for selected tasks.</p>
+</div>
+<!-- Step 4 -->
+<div class="bg-surface-container p-6 rounded-2xl border border-outline bento-glow transition-all">
+<div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">04</div>
+<h3 class="font-headline font-bold mb-2">Submit Proof</h3>
+<p class="text-on-surface-variant text-sm">Link socials or upload evidence files.</p>
+</div>
+<!-- Step 5 -->
+<div class="bg-surface-container p-6 rounded-2xl border border-outline bento-glow transition-all">
+<div class="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">05</div>
+<h3 class="font-headline font-bold mb-2">Earn &amp; Redeem</h3>
+<p class="text-on-surface-variant text-sm">Get approved and unlock marketplace rewards.</p>
+</div>
+</div>
+</section>
+<!-- Bento Value Prop Section -->
+<section class="py-24 px-8 max-w-7xl mx-auto">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[600px]">
+<div class="md:col-span-8 bg-surface-container border border-outline rounded-[2rem] p-10 flex flex-col justify-between overflow-hidden relative bento-glow group transition-all">
+<div class="relative z-10">
+<span class="font-label text-primary tracking-widest text-xs uppercase mb-4 block">Professional Growth</span>
+<h3 class="font-headline text-4xl font-black mb-4">Earn While You <span class="italic">Learn.</span></h3>
+<p class="text-on-surface-variant max-w-md">Build real-world marketing experience with global top-tier brands while earning income on your own schedule.</p>
+</div>
+<div class="absolute bottom-0 right-0 w-2/3 h-2/3 opacity-20 group-hover:opacity-40 transition-opacity">
+<span class="material-symbols-outlined text-[300px] text-primary translate-x-1/4 translate-y-1/4">monitoring</span>
+</div>
+</div>
+<div class="md:col-span-4 bg-primary text-black border border-primary rounded-[2rem] p-8 flex flex-col justify-center items-center text-center bento-glow group">
+<div class="bg-black/10 w-20 h-20 rounded-full flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-4xl">casino</span>
+</div>
+<h3 class="font-headline text-2xl font-black mb-2 uppercase italic">Gamified</h3>
+<p class="font-medium text-black/70">Spin wheels, unlock badges, and level up your influence.</p>
+</div>
+<div class="md:col-span-4 bg-surface-container border border-outline rounded-[2rem] p-8 bento-glow">
+<div class="flex items-center gap-4 mb-6">
+<span class="material-symbols-outlined text-primary text-3xl">leaderboard</span>
+<h3 class="font-headline text-xl font-bold">Compete &amp; Grow</h3>
+</div>
+<p class="text-on-surface-variant mb-6">Track your rank on national leaderboards and benchmark against the best.</p>
+<div class="space-y-3">
+<div class="flex justify-between items-center text-xs font-label opacity-60">
+<span>TOP 1% PEER GROUP</span>
+<span>98th PERCENTILE</span>
+</div>
+<div class="h-1 bg-surface-container-highest rounded-full w-full">
+<div class="h-full bg-primary w-[98%]"></div>
+</div>
+</div>
+</div>
+<div class="md:col-span-8 bg-surface-container border border-outline rounded-[2rem] p-10 flex items-center gap-12 bento-glow overflow-hidden relative">
+<div class="flex-1">
+<h3 class="font-headline text-3xl font-black mb-4 uppercase">Rewards <br/><span class="italic text-primary">Marketplace.</span></h3>
+<p class="text-on-surface-variant mb-8">Redeem earned points for limited-edition swag, exclusive vouchers, and event access.</p>
+<button class="bg-white text-black font-bold px-6 py-3 rounded-full hover:bg-primary transition-colors">Browse Store</button>
+</div>
+<div class="hidden md:block w-1/3">
+<div class="bg-surface-container-high p-4 rounded-xl border border-outline rotate-6 translate-y-4">
+<img alt="Swag Item" class="rounded-lg object-cover w-full h-40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAu_JJduLoQ2QtqoAVLzb1NSRY-UdIVawwEmJ0g9Hfd6XuHIqAc4ozNyB4GMOOMepM1hpFhFR26hornvHSANzLZM9StxPJTIRNdN3Zww-r-druXOBnSCueqnWZjvtg1-8jrzZIScekpyNOsLzKnWiIFKNkNZnlYeLaieOgbrftriqkZ5Pd15-NyRp87aitMMSQGdMZmJJUwDDGRDj4QkxvMHr_CChmZDEq46pJhmwXbusa-PYHXK_cu57UbiCDrY8TPB2yS7m4Mqw"/>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Gamification Section (Replaces The Interface) -->
+<section class="py-24 bg-surface-container-low">
+<div class="max-w-7xl mx-auto px-8">
+<div class="flex flex-col md:flex-row justify-between items-end gap-8 mb-16">
+<div class="max-w-2xl">
+<span class="font-label uppercase tracking-[0.4em] text-primary text-xs">Gamification</span>
+<h2 class="font-headline text-4xl md:text-6xl font-black mt-4">Stay motivated with a fully <span class="italic">gamified experience</span></h2>
+</div>
+<p class="text-on-surface-variant max-w-sm mb-2">Unlock achievements, climb ranks, and turn your brand advocacy into a rewarding journey.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+<!-- Points Earning Transaction List -->
+<div class="md:col-span-4 bg-surface-container border border-outline rounded-3xl p-8 bento-glow flex flex-col h-[480px]">
+<div class="flex items-center justify-between mb-8">
+<h4 class="font-headline text-xl font-bold">Activity Feed</h4>
+<span class="material-symbols-outlined text-primary">history</span>
+</div>
+<div class="space-y-4 flex-1 overflow-hidden">
+<div class="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-outline/50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">check_circle</span>
+<div>
+<p class="text-sm font-bold">Adobe Workshop</p>
+<p class="text-[10px] text-on-surface-variant uppercase">2h ago</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">+250 PTS</span>
+</div>
+<div class="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-outline/50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">check_circle</span>
+<div>
+<p class="text-sm font-bold">Spotify Social Post</p>
+<p class="text-[10px] text-on-surface-variant uppercase">Yesterday</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">+100 PTS</span>
+</div>
+<div class="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-outline/50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">check_circle</span>
+<div>
+<p class="text-sm font-bold">Nike Launch Event</p>
+<p class="text-[10px] text-on-surface-variant uppercase">2 days ago</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">+500 PTS</span>
+</div>
+<div class="flex items-center justify-between p-4 bg-background/50 rounded-2xl border border-outline/50 opacity-50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">check_circle</span>
+<div>
+<p class="text-sm font-bold">Red Bull Sampling</p>
+<p class="text-[10px] text-on-surface-variant uppercase">3 days ago</p>
+</div>
+</div>
+<span class="text-xs font-bold text-primary">+150 PTS</span>
+</div>
+</div>
+</div>
+<!-- Leaderboard Top Ranking List -->
+<div class="md:col-span-5 bg-surface-container border border-outline rounded-3xl p-8 bento-glow h-[480px]">
+<div class="flex items-center justify-between mb-8">
+<h4 class="font-headline text-xl font-bold">Top Ambassadors</h4>
+<span class="bg-primary/20 text-primary text-[10px] px-3 py-1 rounded-full font-bold uppercase">Weekly</span>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-4 p-4 bg-primary text-black rounded-2xl font-bold">
+<span class="w-6 text-center">01</span>
+<div class="w-10 h-10 rounded-full bg-black/10 border border-black/10 overflow-hidden">
+<img alt="Ambassador profile" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFSQ_e_1BxVcnSEJZeVsNyjzQUrCgt8DRqQibhFJe8DvroMsLBcgqopvyo_ebiYtCRZbeK3Pomn5zeSA9V85C6LS_jcfXOl6z7lKPn0V3yNn1cQKx9Pi-grJ3ilSkJLm4ufHVzawlTdAm7DIl1QaBATWvjKdEnd73CJtiQcU8UGBXdp9xWompo2Xu6sSKBkEunbywBKpHKO6z9kb66pAefVHTioEBQq9W4b2AqCUhkcA2Zeh0NOxwZycr3VsLU14DVURhjZv-FcQ0"/>
+</div>
+<span class="flex-1">Parsh J.</span>
+<span>4.2k PTS</span>
+</div>
+<div class="flex items-center gap-4 p-4 bg-background/50 rounded-2xl border border-outline/50">
+<span class="w-6 text-center text-on-surface-variant">02</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high"></div>
+<span class="flex-1 font-bold">Alex M.</span>
+<span class="text-on-surface-variant">3.8k PTS</span>
+</div>
+<div class="flex items-center gap-4 p-4 bg-background/50 rounded-2xl border border-outline/50">
+<span class="w-6 text-center text-on-surface-variant">03</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high"></div>
+<span class="flex-1 font-bold">Sarah K.</span>
+<span class="text-on-surface-variant">3.5k PTS</span>
+</div>
+<div class="flex items-center gap-4 p-4 bg-background/50 rounded-2xl border border-outline/50">
+<span class="w-6 text-center text-on-surface-variant">04</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high"></div>
+<span class="flex-1 font-bold">Leo W.</span>
+<span class="text-on-surface-variant">3.1k PTS</span>
+</div>
+<div class="flex items-center gap-4 p-4 bg-background/50 rounded-2xl border border-outline/50">
+<span class="w-6 text-center text-on-surface-variant">05</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high"></div>
+<span class="flex-1 font-bold">Mia C.</span>
+<span class="text-on-surface-variant">2.9k PTS</span>
+</div>
+</div>
+</div>
+<!-- Badges and Spin Wheel Side Column -->
+<div class="md:col-span-3 flex flex-col gap-8 h-[480px]">
+<!-- Badges Collection Preview -->
+<div class="bg-surface-container border border-outline rounded-3xl p-6 flex-1 bento-glow overflow-hidden">
+<div class="flex items-center justify-between mb-4">
+<h4 class="font-headline text-lg font-bold">Badges</h4>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="aspect-square bg-background/50 rounded-2xl border border-outline/50 flex flex-col items-center justify-center p-2 text-center group transition-colors hover:border-primary">
+<span class="material-symbols-outlined text-primary text-3xl mb-1">workspace_premium</span>
+<span class="text-[8px] font-label uppercase tracking-widest text-on-surface">Early Bird</span>
+</div>
+<div class="aspect-square bg-background/50 rounded-2xl border border-outline/50 flex flex-col items-center justify-center p-2 text-center group transition-colors hover:border-primary">
+<span class="material-symbols-outlined text-primary text-3xl mb-1">local_fire_department</span>
+<span class="text-[8px] font-label uppercase tracking-widest text-on-surface">Streak</span>
+</div>
+<div class="aspect-square bg-background/50 rounded-2xl border border-outline/50 flex flex-col items-center justify-center p-2 opacity-30">
+<span class="material-symbols-outlined text-on-surface-variant text-3xl mb-1">lock</span>
+<span class="text-[8px] font-label uppercase tracking-widest">Master</span>
+</div>
+<div class="aspect-square bg-background/50 rounded-2xl border border-outline/50 flex flex-col items-center justify-center p-2 opacity-30">
+<span class="material-symbols-outlined text-on-surface-variant text-3xl mb-1">lock</span>
+<span class="text-[8px] font-label uppercase tracking-widest">Legend</span>
+</div>
+</div>
+</div>
+<!-- Spin Wheel Visual -->
+<div class="bg-primary border border-primary rounded-3xl p-6 flex-1 flex flex-col items-center justify-center text-black bento-glow group cursor-pointer relative overflow-hidden">
+<div class="relative z-10 text-center">
+<div class="w-24 h-24 rounded-full bg-black/10 border-2 border-black/20 flex items-center justify-center mb-3 relative spin-wheel-border animate-[spin_10s_linear_infinite]">
+<div class="absolute inset-1 bg-primary rounded-full flex items-center justify-center border-2 border-black/10">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1">casino</span>
+</div>
+</div>
+<h4 class="font-headline font-black uppercase text-sm tracking-tighter italic">Spin the Wheel</h4>
+<p class="text-[10px] font-bold opacity-70">DAILY REWARDS</p>
+</div>
+<div class="absolute -right-4 -bottom-4 opacity-10">
+<span class="material-symbols-outlined text-[100px]">stars</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Trust & Security -->
+<section class="py-24 px-8 max-w-5xl mx-auto text-center">
+<div class="inline-flex items-center gap-2 bg-surface-container px-6 py-3 rounded-full border border-outline mb-10">
+<span class="material-symbols-outlined text-primary text-sm">verified_user</span>
+<span class="font-label text-xs uppercase tracking-widest">Enterprise-Grade Security</span>
+</div>
+<div class="grid md:grid-cols-2 gap-12">
+<div>
+<h3 class="font-headline text-2xl font-bold mb-4">Secure Verification</h3>
+<p class="text-on-surface-variant leading-relaxed">Our multi-layered ID verification protocol ensures only active, genuine students enter the network.</p>
+</div>
+<div>
+<h3 class="font-headline text-2xl font-bold mb-4">Verified Network</h3>
+<p class="text-on-surface-variant leading-relaxed">Join a curated elite circle of ambassadors who represent global standards of brand excellence.</p>
+</div>
+</div>
+</section>
+<!-- Final CTA -->
+<section class="py-24 px-8">
+<div class="max-w-5xl mx-auto bg-primary text-black rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden group">
+<div class="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700"></div>
+<div class="relative z-10">
+<h2 class="font-headline text-4xl md:text-6xl font-black mb-8 italic uppercase leading-none">Start Your Ambassador <br/>Journey Today</h2>
+<button class="bg-black text-white font-bold px-10 py-5 rounded-full text-xl hover:scale-105 transition-transform">Register Now</button>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="bg-[#080808] border-t border-[#222222] py-12">
+<div class="flex flex-col md:flex-row justify-between items-center px-8 max-w-7xl mx-auto w-full gap-8 font-['Space_Grotesk'] uppercase tracking-[0.2em] text-[0.75rem]">
+<div class="text-lg font-black text-white">
+                Grove Growth
+            </div>
+<div class="flex flex-wrap justify-center gap-8">
+<a class="text-slate-500 hover:text-[#ccff00] hover:tracking-[0.3em] transition-all duration-500" href="#">Privacy Policy</a>
+<a class="text-slate-500 hover:text-[#ccff00] hover:tracking-[0.3em] transition-all duration-500" href="#">Terms of Service</a>
+<a class="text-slate-500 hover:text-[#ccff00] hover:tracking-[0.3em] transition-all duration-500" href="#">Cookie Settings</a>
+<a class="text-slate-500 hover:text-[#ccff00] hover:tracking-[0.3em] transition-all duration-500" href="#">Contact Support</a>
+</div>
+<div class="flex gap-4">
+<div class="w-10 h-10 rounded-full border border-outline flex items-center justify-center hover:border-primary transition-colors cursor-pointer group">
+<span class="material-symbols-outlined text-slate-500 group-hover:text-primary transition-colors">public</span>
+</div>
+<div class="w-10 h-10 rounded-full border border-outline flex items-center justify-center hover:border-primary transition-colors cursor-pointer group">
+<span class="material-symbols-outlined text-slate-500 group-hover:text-primary transition-colors">group</span>
+</div>
+</div>
+</div>
+<div class="max-w-7xl mx-auto px-8 mt-12 text-center md:text-left text-slate-600 font-label tracking-widest text-[10px]">
+            © 2024 Grove Growth. Architecting the future of student influence.
+        </div>
+</footer>
+</body></html>

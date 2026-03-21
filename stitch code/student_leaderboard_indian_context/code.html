@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Student Leaderboard | Grove Growth</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "on-primary-fixed-variant": "#000000",
+                        "background": "#080808",
+                        "primary-dim": "#beee00",
+                        "on-tertiary-fixed": "#ccff00",
+                        "surface-tint": "#ccff00",
+                        "outline-variant": "#333333",
+                        "surface": "#080808",
+                        "surface-container-lowest": "#000000",
+                        "secondary-container": "#1a1a1a",
+                        "surface-container": "#121212",
+                        "on-tertiary-container": "#ccff00",
+                        "primary-fixed-dim": "#a3cc00",
+                        "inverse-surface": "#f5f6f8",
+                        "error": "#ffb4ab",
+                        "on-background": "#f5f6f8",
+                        "error-dim": "#d53d18",
+                        "on-primary-container": "#ccff00",
+                        "surface-dim": "#080808",
+                        "secondary-fixed-dim": "#f5f6f8",
+                        "on-primary-fixed": "#000000",
+                        "surface-variant": "#121212",
+                        "surface-container-low": "#0c0c0c",
+                        "tertiary-container": "#222222",
+                        "on-surface": "#f5f6f8",
+                        "on-error-container": "#ffdad6",
+                        "secondary": "#ffffff",
+                        "surface-container-high": "#1a1a1a",
+                        "surface-bright": "#1a1a1a",
+                        "on-error": "#690005",
+                        "on-secondary-container": "#ffffff",
+                        "on-tertiary-fixed-variant": "#ccff00",
+                        "error-container": "#93000a",
+                        "on-secondary-fixed": "#000000",
+                        "on-secondary": "#080808",
+                        "outline": "#222222",
+                        "inverse-on-surface": "#080808",
+                        "on-primary": "#000000",
+                        "tertiary-dim": "#edd13a",
+                        "primary-container": "#1a1a1a",
+                        "tertiary-fixed": "#1a1a1a",
+                        "secondary-dim": "#ddda49",
+                        "primary": "#ccff00",
+                        "on-secondary-fixed-variant": "#000000",
+                        "inverse-primary": "#a3cc00",
+                        "primary-fixed": "#ccff00",
+                        "secondary-fixed": "#ffffff",
+                        "on-tertiary": "#ccff00",
+                        "tertiary-fixed-dim": "#121212",
+                        "surface-container-highest": "#222222",
+                        "on-surface-variant": "#94a3b8",
+                        "tertiary": "#1a1a1a"
+                    },
+                    fontFamily: {
+                        "headline": ["Plus Jakarta Sans"],
+                        "body": ["Inter"],
+                        "label": ["Space Grotesk"]
+                    },
+                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "3xl": "1.5rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .label-text { font-family: 'Space Grotesk', sans-serif; }
+        .neon-glow { text-shadow: 0 0 10px rgba(204,255,0,0.3); }
+        .neon-border-glow { box-shadow: 0 0 20px rgba(204,255,0,0.1); }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-[#080808]/90 backdrop-blur-xl flex justify-between items-center px-8 h-20 border-b border-outline/50">
+<div class="flex items-center gap-12">
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-3 bg-surface-container px-4 py-1.5 rounded-full border border-outline/30">
+<span class="text-[0.7rem] label-text font-bold text-on-surface-variant tracking-[0.15em] uppercase">1,250 PTS</span>
+<div class="w-px h-3.5 bg-outline/50"></div>
+<span class="text-[0.7rem] label-text font-bold text-[#ccff00] tracking-[0.15em] uppercase">LVL 24</span>
+</div>
+<div class="flex gap-1">
+<button class="p-2.5 rounded-lg hover:bg-surface-container hover:text-[#ccff00] transition-all"><span class="material-symbols-outlined" data-icon="notifications">notifications</span></button>
+<button class="p-2.5 rounded-lg hover:bg-surface-container hover:text-[#ccff00] transition-all"><span class="material-symbols-outlined" data-icon="workspace_premium">workspace_premium</span></button>
+</div>
+<div class="w-10 h-10 rounded-full border-2 border-[#ccff00] overflow-hidden p-0.5 shadow-[0_0_10px_rgba(204,255,0,0.2)]">
+<img alt="User avatar" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-cY_ftXeH3HjX_3k3wF0vkJB2cvfW4cSqjlXWCQQphR0iBlynHmBIP9wm2Z_dsQ1y-hkww7dHjCs2r7USpZO5Mua625UCOPHsx36TZqamuHlNS34EkGXnR6M2-pr45rq80toLexQfpmnX24Wf5GTwEjeL0z959Wx2HAjtQFJL2M7CBey8-3to5w8SwuvenLCIE1SyzcK_mKM6gJpwwZjx9pfeIERO5-L-fWtX3UYLn0zAWiYdrTkr_ja-ej009iogXAzqs_HW2o8"/>
+</div>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="hidden lg:flex fixed left-0 top-0 h-full w-24 bg-[#080808] border-r border-outline/30 z-50 flex-col items-center py-10 gap-10">
+<div class="flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-4xl">bolt</span>
+</div>
+<div class="flex flex-col gap-8 flex-1 items-center">
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">assignment</span>
+</a>
+<a class="p-3 rounded-2xl text-primary bg-primary/10 transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">leaderboard</span>
+</a>
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">redeem</span>
+</a>
+<a class="p-3 rounded-2xl text-slate-400 hover:text-primary hover:bg-surface-container-low transition-all" href="#">
+<span class="material-symbols-outlined text-2xl">person</span>
+</a>
+</div>
+<div class="mt-auto flex flex-col items-center gap-8">
+<div class="size-11 rounded-full bg-primary/20 p-0.5 border border-primary/30">
+<div class="w-full h-full rounded-full bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDFSQ_e_1BxVcnSEJZeVsNyjzQUrCgt8DRqQibhFJe8DvroMsLBcgqopvyo_ebiYtCRZbeK3Pomn5zeSA9V85C6LS_jcfXOl6z7lKPn0V3yNn1cQKx9Pi-grJ3ilSkJLm4ufHVzawlTdAm7DIl1QaBATWvjKdEnd73CJtiQcU8UGBXdp9xWompo2Xu6sSKBkEunbywBKpHKO6z9kb66pAefVHTioEBQq9W4b2AqCUhkcA2Zeh0NOxwZycr3VsLU14DVURhjZv-FcQ0');"></div>
+</div>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="lg:ml-24 pt-28 pb-20 px-8 max-w-7xl mx-auto">
+<!-- Header Section -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
+<div>
+<h1 class="text-6xl font-black tracking-tighter mb-4 leading-none neon-glow">LEADERBOARD</h1>
+<p class="text-on-surface-variant font-medium text-lg max-w-xl">Tracking the architectural pulse of our elite student community.</p>
+</div>
+<div class="flex flex-col sm:flex-row items-center gap-5">
+<div class="bg-surface-container rounded-full p-1.5 border border-outline/50 flex shadow-inner">
+<button class="px-8 py-2.5 rounded-full text-[0.75rem] font-bold label-text tracking-widest bg-primary text-on-primary shadow-lg shadow-primary/20">OVERALL POINTS</button>
+<button class="px-8 py-2.5 rounded-full text-[0.75rem] font-bold label-text tracking-widest text-on-surface-variant hover:text-on-surface transition-colors">CAMPAIGN-SPECIFIC</button>
+</div>
+</div>
+</section>
+<!-- Top Performers Bento (Hierarchical Scale) -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-8 items-end mb-20">
+<!-- Silver (2nd) -->
+<div class="order-2 md:order-1 bg-surface-container-low rounded-3xl p-10 border border-outline/30 flex flex-col items-center justify-center text-center relative overflow-hidden group hover:border-slate-500/50 transition-all hover:scale-[1.02]">
+<div class="absolute top-6 left-6 text-slate-500 font-black text-5xl opacity-10 italic">02</div>
+<div class="w-28 h-28 rounded-full border-4 border-slate-500/30 p-1.5 mb-8 relative">
+<img alt="Silver medalist" class="w-full h-full rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBidgsLEh4dlCowoZOuLJcxNXslxIWX4B4bk5tCupD8fSokwZwEWnC1p1k8FJ4AzN4XcykVg2BCH46mcOnCeb7hS8B86T-OXjdcA0FYa06RujMIFxADKYu3I8ER6kW3MMVxHLlvt4Jb94TC2b_Nq4peLGYijKnqXWCOmjfMYAFIg61SHbpCOsVbBkYf4GdUBmsBKI4GRH7g-Iyv-G6PCvoI1-A8gVQphx38g_vgHzswefrmGMyLO7cXSTu522F9UkZqZJHyh7CpFaY"/>
+<div class="absolute -bottom-1 -right-1 bg-slate-500 text-white w-7 h-7 rounded-full flex items-center justify-center border-2 border-surface-container-low">
+<span class="text-[10px] font-black italic">2ND</span>
+</div>
+</div>
+<h3 class="text-2xl font-bold mb-1 italic tracking-tight">ARJUN_SHARMA</h3>
+<p class="text-on-surface-variant text-[0.65rem] mb-6 uppercase tracking-[0.2em] label-text font-bold">VANGUARD UNIVERSITY</p>
+<div class="bg-slate-500/10 text-slate-300 px-6 py-2 rounded-xl text-base font-black tracking-tight border border-slate-500/20">
+                8,420 PTS
+            </div>
+</div>
+<!-- Gold (1st - Slightly Larger) -->
+<div class="order-1 md:order-2 bg-surface-container-highest rounded-3xl p-12 border-2 border-primary flex flex-col items-center justify-center text-center relative overflow-hidden shadow-[0_0_50px_rgba(204,255,0,0.15)] group transition-all hover:scale-[1.03] mb-4">
+<div class="absolute top-8 left-8 text-primary font-black text-8xl opacity-10 italic">01</div>
+<div class="w-36 h-36 rounded-full border-4 border-primary p-2 mb-8 relative">
+<img alt="Gold medalist" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAHCwSJVGmIOziv1EMjWeCdJmz2qYHl3Dr5AOyM8LKwi2ZNT_V5uuxwzEj6goW9fgudLHJ00RZE9DfcunoWiyDGLTYzCi83KB-rRf47ufsCluDF61aCX2A5DlmGq5N2cPTxZal9IFpINvZbVN6slXVDzExBqpLGYI4904oFRp6l3RsOgzvc5s1wJOAd71mfbmJUl6YQUS_X0B5Jkosz5KXOHvH51oYKXnfh8I_DGU6-btuataWioOu3jQ3Owk1K_J91NsrP4XJTZPA"/>
+<div class="absolute -bottom-2 -right-2 bg-primary text-black w-10 h-10 rounded-full flex items-center justify-center border-4 border-surface-container-highest shadow-lg">
+<span class="material-symbols-outlined text-xl" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+</div>
+<h3 class="text-3xl font-black mb-1 italic tracking-tighter">PRIYA_PATEL</h3>
+<p class="text-on-surface-variant text-[0.7rem] mb-8 uppercase tracking-[0.25em] label-text font-bold">METRO_TECH INSTITUTE</p>
+<div class="bg-primary text-black px-10 py-3 rounded-2xl text-xl font-black tracking-tighter shadow-xl shadow-primary/30">
+                12,850 PTS
+            </div>
+</div>
+<!-- Bronze (3rd) -->
+<div class="order-3 bg-surface-container-low rounded-3xl p-10 border border-outline/30 flex flex-col items-center justify-center text-center relative overflow-hidden group hover:border-[#cd7f32]/50 transition-all hover:scale-[1.02]">
+<div class="absolute top-6 left-6 text-[#cd7f32] font-black text-5xl opacity-10 italic">03</div>
+<div class="w-28 h-28 rounded-full border-4 border-[#cd7f32]/30 p-1.5 mb-8 relative">
+<img alt="Bronze medalist" class="w-full h-full rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAN4Eu_oXRN-XwBB4mqKrIRRYEneuu7rm0OMnllcAPL4w_YNDLWJKR5XuA2myaaXMZk_w_3M4PiCC7laAKHE5dky08WzkD3SDPBIuLMHv35vSFJTrkWru_gCZHK47Kjv3AhwHM0egRQefw2z1vK48SzSlWApjumkZpqEf_prxrek3kTNUkfKPO27lGGkzPjzxdNcBJhX6DWhrOavsGYnbgUDl_90QB7O17Tc_OfvL02HPG9tieDDbRVLaVbkvyUovpqLMNXblIeRvs"/>
+<div class="absolute -bottom-1 -right-1 bg-[#cd7f32] text-white w-7 h-7 rounded-full flex items-center justify-center border-2 border-surface-container-low">
+<span class="text-[10px] font-black italic">3RD</span>
+</div>
+</div>
+<h3 class="text-2xl font-bold mb-1 italic tracking-tight">ROHAN_GUPTA</h3>
+<p class="text-on-surface-variant text-[0.65rem] mb-6 uppercase tracking-[0.2em] label-text font-bold">BEACON COLLEGE</p>
+<div class="bg-[#cd7f32]/10 text-[#cd7f32] px-6 py-2 rounded-xl text-base font-black tracking-tight border border-[#cd7f32]/20">
+                7,110 PTS
+            </div>
+</div>
+</section>
+<!-- Your Position Section (Centered and Balanced) -->
+<section class="mb-24">
+<div class="flex items-center justify-center gap-3 mb-8">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="location_on">location_on</span>
+<h2 class="text-xs font-bold label-text tracking-[0.3em] uppercase text-on-surface-variant">YOUR_CURRENT_STANCE</h2>
+</div>
+<div class="max-w-4xl mx-auto">
+<div class="bg-surface-container-low rounded-3xl border border-outline/30 overflow-hidden shadow-2xl"><!-- Rank 39 -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">39</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 39" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDori6tHtuqc_wAeB_4_3lS2PT7vNRo14Lk8BAlwQ4dMHiRGALovZtQADO7hoBdArCTS15892UCO-EWfAvfz7BeGX2CIfGFsorOs-AQFiLDX4LmEyEKXZsmzoV0YxkX1qMivh9dIOW9Xrowhc-nHdbclTt1E7gLb28yfv2KmASItWQqzWFDs6DEm-HiUUVi66ocWwxd0WDDSkb-AyAYCdwenXLQ6zxcd3DBnhSAJCMA4CshveadR0xFDYeJv8Qxtxvs3_p857iBxOk"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">KABIR_MALHOTRA</span>
+</div>
+<div class="text-right">
+<span class="text-sm font-bold">1,380 PTS</span>
+</div>
+</div>
+<!-- Rank 40 -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">40</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 40" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkRFp488t99ZHYSkp4Yk8qlx44zCEBTeL8bHM3aOfL8g9-fdiEazVpv4sGab9VXAckhiSAmXsdxHQiToxXS77QP1OkwP-jvm7_6RfNJWb5DD4c7hKDbHLHyYVQR9uNRgw6Yg-CWJZm192RlLhO028MUbTP3XL4nq_H7wKvtE25q3xXSRbuFclsdrgXW0TTF2c0xNNo95IySU3CoqqgMlqJeu9l73HXUvtbErRxs-ak9OJljvnApaxsvfmKckfIDulu4t0us4pXKoE"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">SANA_MIRZA</span>
+</div>
+<div class="text-right">
+<span class="text-sm font-bold">1,340 PTS</span>
+</div>
+</div>
+<!-- Rank 41 (One Above with Point Gap) -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">41</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 41" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAbtzTt0gfz9T33_7CoFLr2UO6WMf-3wXgCYlfsmTGknD-d3R-gjQPpvccemJD0_FUK8BFb_a6_lXVK7UykyArglA3TnDEAEttb-kWxZoTf2QiY5grfhR4xLrGg8yA4pnubQpgw3RCTZkuJqLS9ZHpDbl6QJAmx6EVe0VEZF7m7L0sOBHfVHBPgSppjTId7Q3-2mb0268PxkLaPasqArpRDyXr1aN685cN-olNMclnLVPn4TZEdmla-nMlI6oVluCxdevQsihBIMrA"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">ISHAN_REDDY</span>
+</div>
+<div class="flex flex-col items-end gap-0.5">
+<span class="text-sm font-bold">1,295 PTS</span>
+<span class="text-[0.6rem] text-primary label-text uppercase font-bold tracking-widest">+45 PTS TO CLIMB</span>
+</div>
+</div>
+<!-- Rank 42 (Current User Highlighted) -->
+<div class="flex items-center justify-between p-8 px-10 bg-primary/5 border-y border-primary/20 relative z-10 neon-border-glow">
+<div class="flex items-center gap-8">
+<span class="text-3xl font-black text-primary italic w-8 text-center drop-shadow-[0_0_8px_rgba(204,255,0,0.4)]">42</span>
+<div class="w-16 h-16 rounded-full border-2 border-primary p-1 shadow-lg shadow-primary/10">
+<img alt="You" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTIylvXICtx3HabGd8lmkmhHHXJ_cu0RIBRd7uQQuPb3WF3l8abOwC86gfiR85ZvjMROwFMzXlflCwAXsm22ywF3nowZa1ozLgjL5rjVfqDbQzk3--19ZMa8KhM5b8tyBFjMnLu8AJMQ6LQwtdbYN5i_saMxXzjCYePwh-ksIMMQ3YiDYVvx-qD4iggaacFct6dJsWkTKcSb8g4EZaAp9LtjcCZgQxaOAC3CxEmhe2HyR4h8E0gr3HjIsb42Zct-bCxjXKNRPrFnY"/>
+</div>
+<div>
+<span class="text-xl font-black italic block tracking-tight">PARSH_JAIN</span>
+<span class="text-[0.7rem] text-on-surface-variant uppercase tracking-[0.2em] label-text font-bold">SYNERGY ACADEMY</span>
+</div>
+</div>
+<div class="text-right flex flex-col items-end gap-2">
+<span class="text-3xl font-black tracking-tighter block text-primary leading-none">1,250 PTS</span>
+<span class="text-[0.6rem] bg-primary text-black font-black px-3 py-1 rounded-md uppercase tracking-widest leading-none">CURRENT_RANK</span>
+</div>
+</div>
+<!-- Rank 43 -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">43</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 43" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwtxn177CxX_35l0RE7O4tiAmaCFaZL4JauWRiTN35DaDblUyQJi5VgZMMtL5r7Y6wFuctHK_JEc1wffWYlNrcmbdOQ0Ur4nsnNPy9uR9NnZ-OnWdpDMrNLjLLfUWLXAF4u75RY7i4BIwJtzGYxjbz2hYtb3sb-f_3ZK9LuHjJwvILAHaiuUpBXsedWDrtgYIYLYCNxXIKYXKjkunAZxcihI5cakh-TAgyVoI49j_ACN-VsJ5dPr8LzJS2GxyagtS7jtZYtg6XP8E"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">DIYA_KHANNA</span>
+</div>
+<div class="text-right">
+<span class="text-sm font-bold">1,210 PTS</span>
+</div>
+</div>
+<!-- Rank 44 -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">44</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 44" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwwqQfrlcNy6ZOxdDP3kY8L2k_C7gP60L0-VcCAM4LS5B1azRflU1HW4XpgjpmwJFoGbAEMjk3VZkr7KD8O3JzjbCT8yVgOmrOlcxnol7oFkJ_RwFStG4_kqAU9sNpRQoldbhEDfqOmcjOLN-jZ_46v30bkg3YRWsXFukNUwHkgworF9w3GEx6IIPhu0M_s3sTNhPp-mjEnX0P2w_zCNxzgRFlTzRac02WSO7Ut_XNQXpWw9IZjvAIKFJPFf9bD7VIWyPwoA-gR08"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">ARNAV_GUPTA</span>
+</div>
+<div class="text-right">
+<span class="text-sm font-bold">1,185 PTS</span>
+</div>
+</div>
+<!-- Rank 45 -->
+<div class="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-background/20">
+<div class="flex items-center gap-8">
+<span class="text-sm font-black label-text italic w-6 text-center">45</span>
+<div class="w-10 h-10 rounded-full border border-outline/50 overflow-hidden">
+<img alt="Rank 45" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzo041DzNjHhqaXn_5vLvnZ_joHP3eMpcv4YiGCPHTWTPxdrM5aeb8TQ74Mx_gqKIVdMYYWvlO9_mmh3F8xRxJtGsBWKNTd-wzFMvKA_A1gQlsTAQoUbrRSdM9XBZQH4B027ab7Ofv-OvWZn2KDriy9GmfQLzvPIz4IQnEUG_9fWuO83D9NqOGbIMB92rq431_nR7VQ6HgetIXmn6HcbM5qL2ClkEfWyxtS2HWasPBjCVEO_pq8IagsNff8PhW_dcJ32xYwp0NS_o"/>
+</div>
+<span class="text-sm font-semibold tracking-tight">RIYA_CHAWLA</span>
+</div>
+<div class="text-right">
+<span class="text-sm font-bold">1,150 PTS</span>
+</div>
+</div></div>
+</div>
+</section>
+<!-- Main Ranking Table -->
+<section>
+<div class="flex items-center justify-between mb-10 border-b border-outline/20 pb-6">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-slate-500 text-2xl" data-icon="format_list_numbered">format_list_numbered</span>
+<h2 class="text-sm font-bold label-text tracking-[0.25em] uppercase text-on-surface-variant">GLOBAL_DIRECTORY</h2>
+</div>
+<button class="text-[0.7rem] font-black label-text tracking-[0.15em] text-on-surface-variant hover:text-primary transition-all flex items-center gap-3 uppercase group">
+                VIEW FULL DIRECTORY <span class="material-symbols-outlined text-sm group-hover:translate-x-1 transition-transform" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline/30">
+<th class="py-6 px-6 text-[0.7rem] font-bold label-text tracking-[0.2em] text-slate-500 uppercase">Rank</th>
+<th class="py-6 px-6 text-[0.7rem] font-bold label-text tracking-[0.2em] text-slate-500 uppercase">Student</th>
+<th class="py-6 px-6 text-[0.7rem] font-bold label-text tracking-[0.2em] text-slate-500 uppercase hidden md:table-cell">Institution</th>
+<th class="py-6 px-6 text-[0.7rem] font-bold label-text tracking-[0.2em] text-slate-500 uppercase text-right">Points</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline/10">
+<!-- Rank Rows with Fixed Heights -->
+<tr class="group hover:bg-surface-container/50 transition-all cursor-pointer h-24">
+<td class="py-4 px-6">
+<span class="text-2xl font-black italic text-slate-600 group-hover:text-primary transition-colors">04</span>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-full bg-surface-container border border-outline/30 overflow-hidden shadow-inner p-0.5">
+<img alt="Student" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDori6tHtuqc_wAeB_4_3lS2PT7vNRo14Lk8BAlwQ4dMHiRGALovZtQADO7hoBdArCTS15892UCO-EWfAvfz7BeGX2CIfGFsorOs-AQFiLDX4LmEyEKXZsmzoV0YxkX1qMivh9dIOW9Xrowhc-nHdbclTt1E7gLb28yfv2KmASItWQqzWFDs6DEm-HiUUVi66ocWwxd0WDDSkb-AyAYCdwenXLQ6zxcd3DBnhSAJCMA4CshveadR0xFDYeJv8Qxtxvs3_p857iBxOk"/>
+</div>
+<span class="font-bold text-base tracking-tight group-hover:italic group-hover:text-primary transition-all">VIKRAM_SINGH</span>
+</div>
+</td>
+<td class="py-4 px-6 hidden md:table-cell">
+<span class="text-[0.65rem] text-on-surface-variant uppercase tracking-[0.15em] label-text font-bold">VANGUARD UNIVERSITY</span>
+</td>
+<td class="py-4 px-6 text-right">
+<span class="text-base font-black group-hover:text-primary transition-colors tracking-tight">6,980 PTS</span>
+</td>
+</tr>
+<tr class="group hover:bg-surface-container/50 transition-all cursor-pointer h-24">
+<td class="py-4 px-6">
+<span class="text-2xl font-black italic text-slate-600 group-hover:text-primary transition-colors">05</span>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-full bg-surface-container border border-outline/30 overflow-hidden shadow-inner p-0.5">
+<img alt="Student" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkRFp488t99ZHYSkp4Yk8qlx44zCEBTeL8bHM3aOfL8g9-fdiEazVpv4sGab9VXAckhiSAmXsdxHQiToxXS77QP1OkwP-jvm7_6RfNJWb5DD4c7hKDbHLHyYVQR9uNRgw6Yg-CWJZm192RlLhO028MUbTP3XL4nq_H7wKvtE25q3xXSRbuFclsdrgXW0TTF2c0xNNo95IySU3CoqqgMlqJeu9l73HXUvtbErRxs-ak9OJljvnApaxsvfmKckfIDulu4t0us4pXKoE"/>
+</div>
+<span class="font-bold text-base tracking-tight group-hover:italic group-hover:text-primary transition-all">MEERA_NAIR</span>
+</div>
+</td>
+<td class="py-4 px-6 hidden md:table-cell">
+<span class="text-[0.65rem] text-on-surface-variant uppercase tracking-[0.15em] label-text font-bold">HORIZON POLYTECH</span>
+</td>
+<td class="py-4 px-6 text-right">
+<span class="text-base font-black group-hover:text-primary transition-colors tracking-tight">6,520 PTS</span>
+</td>
+</tr>
+<tr class="group hover:bg-surface-container/50 transition-all cursor-pointer h-24">
+<td class="py-4 px-6">
+<span class="text-2xl font-black italic text-slate-600 group-hover:text-primary transition-colors">06</span>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-full bg-surface-container border border-outline/30 overflow-hidden shadow-inner p-0.5">
+<img alt="Student" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwwqQfrlcNy6ZOxdDP3kY8L2k_C7gP60L0-VcCAM4LS5B1azRflU1HW4XpgjpmwJFoGbAEMjk3VZkr7KD8O3JzjbCT8yVgOmrOlcxnol7oFkJ_RwFStG4_kqAU9sNpRQoldbhEDfqOmcjOLN-jZ_46v30bkg3YRWsXFukNUwHkgworF9w3GEx6IIPhu0M_s3sTNhPp-mjEnX0P2w_zCNxzgRFlTzRac02WSO7Ut_XNQXpWw9IZjvAIKFJPFf9bD7VIWyPwoA-gR08"/>
+</div>
+<span class="font-bold text-base tracking-tight group-hover:italic group-hover:text-primary transition-all">ADITYA_VARMA</span>
+</div>
+</td>
+<td class="py-4 px-6 hidden md:table-cell">
+<span class="text-[0.65rem] text-on-surface-variant uppercase tracking-[0.15em] label-text font-bold">BEACON COLLEGE</span>
+</td>
+<td class="py-4 px-6 text-right">
+<span class="text-base font-black group-hover:text-primary transition-colors tracking-tight">6,100 PTS</span>
+</td>
+</tr>
+<tr class="group hover:bg-surface-container/50 transition-all cursor-pointer h-24">
+<td class="py-4 px-6">
+<span class="text-2xl font-black italic text-slate-600 group-hover:text-primary transition-colors">07</span>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-5">
+<div class="w-12 h-12 rounded-full bg-surface-container border border-outline/30 overflow-hidden shadow-inner p-0.5">
+<img alt="Student" class="w-full h-full rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCzo041DzNjHhqaXn_5vLvnZ_joHP3eMpcv4YiGCPHTWTPxdrM5aeb8TQ74Mx_gqKIVdMYYWvlO9_mmh3F8xRxJtGsBWKNTd-wzFMvKA_A1gQlsTAQoUbrRSdM9XBZQH4B027ab7Ofv-OvWZn2KDriy9GmfQLzvPIz4IQnEUG_9fWuO83D9NqOGbIMB92rq431_nR7VQ6HgetIXmn6HcbM5qL2ClkEfWyxtS2HWasPBjCVEO_pq8IagsNff8PhW_dcJ32xYwp0NS_o"/>
+</div>
+<span class="font-bold text-base tracking-tight group-hover:italic group-hover:text-primary transition-all">SNEHA_RAO</span>
+</div>
+</td>
+<td class="py-4 px-6 hidden md:table-cell">
+<span class="text-[0.65rem] text-on-surface-variant uppercase tracking-[0.15em] label-text font-bold">SYNERGY ACADEMY</span>
+</td>
+<td class="py-4 px-6 text-right">
+<span class="text-base font-black group-hover:text-primary transition-colors tracking-tight">5,890 PTS</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="mt-12 flex justify-center">
+<div class="flex items-center gap-2">
+<button class="w-10 h-10 rounded-xl flex items-center justify-center border border-outline/30 text-slate-500 hover:text-primary hover:border-primary transition-all">
+<span class="material-symbols-outlined text-base" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded-xl flex items-center justify-center bg-primary text-black text-sm font-black shadow-lg shadow-primary/20">1</button>
+<button class="w-10 h-10 rounded-xl flex items-center justify-center border border-outline/30 text-slate-500 text-sm font-bold hover:text-white transition-all">2</button>
+<button class="w-10 h-10 rounded-xl flex items-center justify-center border border-outline/30 text-slate-500 text-sm font-bold hover:text-white transition-all">3</button>
+<span class="px-3 text-slate-700 font-bold">...</span>
+<button class="w-10 h-10 rounded-xl flex items-center justify-center border border-outline/30 text-slate-500 text-sm font-bold hover:text-white transition-all">12</button>
+<button class="w-10 h-10 rounded-xl flex items-center justify-center border border-outline/30 text-slate-500 hover:text-primary hover:border-primary transition-all">
+<span class="material-symbols-outlined text-base" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Nav for Mobile -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-[#080808]/95 backdrop-blur-2xl border-t border-outline/30 flex justify-around items-center h-20 px-6 z-50">
+<a class="flex flex-col items-center gap-1.5 text-slate-500" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="grid_view">grid_view</span>
+<span class="text-[0.6rem] label-text uppercase font-bold tracking-widest">Dash</span>
+</a>
+<a class="flex flex-col items-center gap-1.5 text-slate-500" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="rocket_launch">rocket_launch</span>
+<span class="text-[0.6rem] label-text uppercase font-bold tracking-widest">Mission</span>
+</a>
+<a class="flex flex-col items-center gap-1.5 text-[#ccff00]" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="emoji_events" style="font-variation-settings: 'FILL' 1;">emoji_events</span>
+<span class="text-[0.6rem] label-text uppercase font-bold tracking-widest">Board</span>
+</a>
+<a class="flex flex-col items-center gap-1.5 text-slate-500" href="#">
+<span class="material-symbols-outlined text-2xl" data-icon="person">person</span>
+<span class="text-[0.6rem] label-text uppercase font-bold tracking-widest">Profile</span>
+</a>
+</nav>
+</body></html>

@@ -75,3 +75,18 @@ body {
 .font-label {
   font-family: var(--font-space-grotesk), sans-serif;
 }
+/* Dashboard uses Inter as main display font */
+.font-display {
+  font-family: var(--font-inter), sans-serif;
+}
+
+/* Stitch code bento glow hover effect */
+.bento-glow:hover {
+  box-shadow: 0 0 20px rgba(204, 255, 0, 0.15);
+  border-color: #ccff00;
+}
+
+/* Material Symbols weight settings */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}

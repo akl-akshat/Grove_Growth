@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #ccff00;
+  --color-primary-dim: #beee00;
+  --color-background: #080808;
+  --color-surface-container: #121212;
+  --color-surface-container-high: #1a1a1a;
+  --color-surface-container-highest: #222222;
+  --color-outline: #222222;
+  --color-on-surface: #f5f6f8;
+  --color-on-surface-variant: #94a3b8;
+  --color-error-dim: #d53d18;
+}
+
+:root {
+  --background: #080808;
+  --foreground: #f5f6f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #080808;
+  color: #f5f6f8;
+  font-family: var(--font-inter), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide scrollbar but keep scroll */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Neon glow animation for live pulse dot */
+@keyframes neon-ping {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(204, 255, 0, 0.6); }
+  50% { box-shadow: 0 0 0 8px rgba(204, 255, 0, 0); }
+}
+.neon-ping {
+  animation: neon-ping 2s ease-in-out infinite;
+}
+
+/* Bento grid */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1rem;
+}
+
+/* Text selection highlight in brand color */
+::selection {
+  background-color: #ccff00;
+  color: #000;
+}
+
+/* Font smoothing */
+.font-headline {
+  font-family: var(--font-plus-jakarta), sans-serif;
+}
+.font-accent {
+  font-family: var(--font-bricolage), sans-serif;
+}
+.font-label {
+  font-family: var(--font-space-grotesk), sans-serif;
+}

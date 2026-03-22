@@ -13,6 +13,7 @@ export const queryKeys = {
   _leaderboardPrefix: ["leaderboard"] as const,
   _userStatsPrefix: ["user-stats"] as const,
   _notificationsPrefix: ["notifications"] as const,
+  _tasksPrefix: ["tasks"] as const,
 
   // ── User Stats ──
   userStats: (userId: string) => ["user-stats", userId] as const,

@@ -225,10 +225,40 @@ export function useEnrollInTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (taskId: string) => enrollInTask(taskId),
+
+    onMutate: async (taskId) => {
+      // Cancel ongoing enrollment query for this task
+      await qc.cancelQueries({ queryKey: queryKeys.enrollmentForTask(taskId) });
+
+      // Snapshot for rollback
+      const prevEnrollment = qc.getQueryData(queryKeys.enrollmentForTask(taskId));
+
+      // Optimistically set enrollment to a placeholder (non-null = enrolled)
+      qc.setQueryData(queryKeys.enrollmentForTask(taskId), {
+        id: "__optimistic__",
+        user_id: "",
+        task_id: taskId,
+        status: "ENROLLED" as const,
+        enrolled_at: new Date().toISOString(),
+        completed_at: null,
+      });
+
+      return { prevEnrollment };
+    },
+
+    onError: (_err, taskId, context) => {
+      // Rollback to previous state
+      if (context?.prevEnrollment !== undefined) {
+        qc.setQueryData(queryKeys.enrollmentForTask(taskId), context.prevEnrollment);
+      }
+    },
+
     onSuccess: (_data, taskId) => {
       qc.invalidateQueries({ queryKey: queryKeys.myEnrollments });
       qc.invalidateQueries({ queryKey: queryKeys.enrollmentForTask(taskId) });
       qc.invalidateQueries({ queryKey: queryKeys.task(taskId) });
+      // Also refresh tasks list (enrollment_count changed)
+      qc.invalidateQueries({ queryKey: queryKeys._tasksPrefix });
     },
   });
 }

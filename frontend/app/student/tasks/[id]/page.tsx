@@ -1,8 +1,8 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
-import { useTaskById, useEnrollmentForTask } from "@/hooks/useSupabase";
+import { useTaskById, useEnrollmentForTask, useEnrollInTask } from "@/hooks/useSupabase";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -53,8 +53,10 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
   const { data: task, isLoading, error } = useTaskById(id);
   const { data: enrollment } = useEnrollmentForTask(id);
+  const enrollMutation = useEnrollInTask();
+  const [enrollError, setEnrollError] = useState<string | null>(null);
 
-  // Enrollment state (read only — no button yet)
+  // Enrollment state
   const isEnrolled = !!enrollment;
   const enrollmentStatus = enrollment?.status ?? null;
   const steps = getSteps(enrollmentStatus);
@@ -197,7 +199,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
             ))}
           </div>
 
-          {/* CTA Buttons — enrollment-aware (read only state for now) */}
+          {/* CTA Buttons — enrollment-aware */}
           <div className="space-y-3">
             {isEnrolled ? (
               <Link
@@ -207,13 +209,49 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 <span className="material-symbols-outlined">upload</span>
                 Submit Proof
               </Link>
-            ) : (
+            ) : task.status !== "ACTIVE" ? (
               <button
                 disabled
                 className="w-full bg-[#1a1a1a] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight border border-[#222222] cursor-not-allowed opacity-60"
               >
-                Enroll to Submit (Coming Soon)
+                Task {task.status === "CLOSED" ? "Closed" : "Not Active"}
               </button>
+            ) : maxCap && enrolled >= maxCap ? (
+              <button
+                disabled
+                className="w-full bg-[#1a1a1a] text-rose-400 font-bold py-4 rounded-xl uppercase tracking-tight border border-rose-500/20 cursor-not-allowed opacity-80"
+              >
+                <span className="material-symbols-outlined text-base align-middle mr-1">block</span>
+                Task Full — No Spots Left
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => {
+                    setEnrollError(null);
+                    enrollMutation.mutate(id, {
+                      onError: (err) => setEnrollError(err instanceof Error ? err.message : "Failed to enroll"),
+                    });
+                  }}
+                  disabled={enrollMutation.isPending}
+                  className="w-full bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {enrollMutation.isPending ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                      Enrolling...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined">how_to_reg</span>
+                      Enroll Now
+                    </>
+                  )}
+                </button>
+                {enrollError && (
+                  <p className="text-rose-400 text-xs text-center font-label">{enrollError}</p>
+                )}
+              </>
             )}
           </div>
         </div>

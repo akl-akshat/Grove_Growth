@@ -1,13 +1,16 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import AdminSidebar from "@/components/navigation/AdminSidebar";
 
-export const metadata = { title: "Admin — Grove Growth" };
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body selection:bg-primary selection:text-black">
       <AdminSidebar />
 
-      {/* TopAppBar — offset by icon strip (w-16 = 4rem) only, sidebar overlays */}
+      {/* TopAppBar */}
       <header className="fixed top-0 left-0 right-0 z-30 bg-[#080808]/90 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)] md:pl-16 h-14 flex items-center justify-between px-6">
         <div className="flex items-center gap-4">
           <span className="font-headline font-bold tracking-tight text-slate-300 text-sm">
@@ -24,17 +27,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             />
           </div>
           <div className="flex items-center gap-3">
-            <button className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-white/5 transition-colors">
+            {/* Notifications — routes to /admin/notifications */}
+            <button
+              onClick={() => router.push("/admin/notifications")}
+              title="Notifications"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-white/5 transition-colors"
+            >
               <span className="material-symbols-outlined text-xl leading-none">notifications</span>
             </button>
-            <button className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-white/5 transition-colors">
+            {/* Settings — routes to /admin/settings */}
+            <button
+              onClick={() => router.push("/admin/settings")}
+              title="Settings"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-white/5 transition-colors"
+            >
               <span className="material-symbols-outlined text-xl leading-none">settings</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main content — always offset by the collapsed sidebar icon strip */}
+      {/* Main content */}
       <div className="md:pl-16 pt-14 pb-20 md:pb-0 min-w-0">
         {children}
       </div>

@@ -6,6 +6,7 @@ import {
   Bricolage_Grotesque,
 } from "next/font/google";
 import "./globals.css";
+import Providers from "./providers";
 
 // Material Symbols is not available via next/font — load via link tag below
 
@@ -65,7 +66,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[#080808] text-[#f5f6f8] antialiased">
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

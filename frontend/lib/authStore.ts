@@ -1,86 +1,111 @@
 /**
  * lib/authStore.ts
  *
- * Zustand auth store — centralized auth state for the entire app.
+ * Zustand auth store — Supabase session-based.
  *
- * This store calls lib/api/auth.ts for all operations.
- * When backend is ready, only lib/api/auth.ts needs to change.
- *
- * Persisted to localStorage so session survives page refresh.
- * When backend is connected: replace localStorage with secure httpOnly
- * cookie handling (handled server-side with Next.js middleware).
+ * Uses Supabase onAuthStateChange to automatically sync auth state.
+ * No localStorage persistence needed — Supabase handles session storage.
  */
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import { login as apiLogin, logout as apiLogout, AuthUser } from "./api/auth";
+import { login as apiLogin, signup as apiSignup, logout as apiLogout, getMe, AuthUser } from "./api/auth";
+import { supabase } from "./supabase";
 
 interface AuthState {
   user: AuthUser | null;
-  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isInitialized: boolean;
   error: string | null;
 
   // Actions
+  initialize: () => Promise<void>;
   login: (email: string, password: string) => Promise<{ role: "admin" | "student" }>;
+  signup: (email: string, password: string, fullName: string, collegeId?: string) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  isInitialized: false,
+  error: null,
 
-      /**
-       * Login — calls auth service, stores user + token in state.
-       * Returns the user role so the caller can redirect appropriately.
-       */
-      login: async (email: string, password: string) => {
-        set({ isLoading: true, error: null });
-        try {
-          const { user, token } = await apiLogin({ email, password });
-          set({ user, token, isAuthenticated: true, isLoading: false });
-          return { role: user.role };
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "Login failed";
-          set({ error: message, isLoading: false });
-          throw err;
-        }
-      },
+  /**
+   * Initialize — check if there's an existing Supabase session.
+   * Call this once in the root layout.
+   */
+  initialize: async () => {
+    if (get().isInitialized) return;
+    set({ isLoading: true });
 
-      /**
-       * Logout — calls auth service, clears all state.
-       * When backend is connected: apiLogout will invalidate the JWT on the server.
-       */
-      logout: async () => {
-        const { token } = get();
-        set({ isLoading: true });
-        try {
-          await apiLogout(token ?? undefined);
-        } finally {
-          // Always clear local state, even if server call fails
-          set({ user: null, token: null, isAuthenticated: false, isLoading: false, error: null });
-        }
-      },
-
-      clearError: () => set({ error: null }),
-    }),
-    {
-      name: "grove-auth", // localStorage key
-      partialize: (state) => ({
-        user: state.user,
-        token: state.token,
-        isAuthenticated: state.isAuthenticated,
-      }),
-      // NOTE for backend migration: When switching to httpOnly cookies,
-      // remove the `persist` middleware and rely on server-side session
-      // validation in Next.js middleware instead.
+    try {
+      const user = await getMe();
+      set({
+        user,
+        isAuthenticated: !!user,
+        isLoading: false,
+        isInitialized: true,
+      });
+    } catch {
+      set({ user: null, isAuthenticated: false, isLoading: false, isInitialized: true });
     }
-  )
-);
+
+    // Listen for auth state changes (sign in/out from other tabs, token refresh)
+    supabase.auth.onAuthStateChange(async (event) => {
+      if (event === "SIGNED_OUT") {
+        set({ user: null, isAuthenticated: false });
+      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        const user = await getMe();
+        set({ user, isAuthenticated: !!user });
+      }
+    });
+  },
+
+  /**
+   * Login — calls Supabase auth, returns role for redirect.
+   */
+  login: async (email: string, password: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const { user } = await apiLogin({ email, password });
+      set({ user, isAuthenticated: true, isLoading: false });
+      return { role: user.role };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Login failed";
+      set({ error: message, isLoading: false });
+      throw err;
+    }
+  },
+
+  /**
+   * Signup — creates user, backend trigger creates profile.
+   */
+  signup: async (email: string, password: string, fullName: string, collegeId?: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const { user } = await apiSignup({ email, password, full_name: fullName, college_id: collegeId });
+      set({ user, isAuthenticated: !!user.id, isLoading: false });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Signup failed";
+      set({ error: message, isLoading: false });
+      throw err;
+    }
+  },
+
+  /**
+   * Logout — signs out of Supabase, clears all state.
+   */
+  logout: async () => {
+    set({ isLoading: true });
+    try {
+      await apiLogout();
+    } finally {
+      set({ user: null, isAuthenticated: false, isLoading: false, error: null });
+    }
+  },
+
+  clearError: () => set({ error: null }),
+}));

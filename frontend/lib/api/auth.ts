@@ -2,26 +2,25 @@
  * lib/api/auth.ts
  *
  * ──────────────────────────────────────────────────────────────
- * AUTH SERVICE LAYER — Backend-Ready
+ * AUTH SERVICE LAYER — Supabase Connected
  * ──────────────────────────────────────────────────────────────
  *
- * All authentication calls go through this single file.
- * When backend is ready, ONLY replace the body of each function:
- *
- *   CURRENT (mock):
- *     return mockLogin(credentials)
- *
- *   FUTURE (real API):
- *     const res = await fetch(`${API_BASE}/auth/login`, { ... })
- *     return res.json()
- *
- * Nothing else in the app needs to change.
- * ──────────────────────────────────────────────────────────────
+ * All authentication calls go through Supabase Auth.
+ * Session is managed automatically by the Supabase client.
  */
+
+import { supabase } from "../supabase";
 
 export interface LoginCredentials {
   email: string;
   password: string;
+}
+
+export interface SignupCredentials {
+  email: string;
+  password: string;
+  full_name: string;
+  college_id?: string;
 }
 
 export interface AuthUser {
@@ -34,93 +33,113 @@ export interface AuthUser {
 
 export interface AuthResponse {
   user: AuthUser;
-  token: string; // Will be a real JWT from backend
+  token: string;
 }
 
-// ─── MOCK DATA ─────────────────────────────────────────────────
-// Remove this section when backend is connected.
-// Replace with actual API_BASE env variable.
-const MOCK_USERS: (AuthUser & { password: string })[] = [
-  {
-    id: "user_admin_001",
-    name: "Akshat Lakhera",
-    email: "admin@grovegrowth.com",
-    password: "admin123",
-    role: "admin",
-  },
-  {
-    id: "user_student_001",
-    name: "Arjun Mehta",
-    email: "student@grovegrowth.com",
-    password: "student123",
-    role: "student",
-  },
-];
-// ────────────────────────────────────────────────────────────────
-
 /**
- * Login function.
- * ── MOCK: Validates against MOCK_USERS.
- * ── FUTURE: Replace body with:
- *    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/login`, {
- *      method: "POST",
- *      headers: { "Content-Type": "application/json" },
- *      body: JSON.stringify(credentials),
- *    });
- *    if (!res.ok) throw new Error("Invalid credentials");
- *    return res.json() as Promise<AuthResponse>;
+ * Login — calls Supabase Auth signInWithPassword
  */
 export async function login(credentials: LoginCredentials): Promise<AuthResponse> {
-  // Simulate network delay (remove when backend is connected)
-  await new Promise((r) => setTimeout(r, 600));
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: credentials.email,
+    password: credentials.password,
+  });
 
-  const match = MOCK_USERS.find(
-    (u) =>
-      u.email.toLowerCase() === credentials.email.toLowerCase() &&
-      u.password === credentials.password
-  );
+  if (error) throw new Error(error.message);
+  if (!data.user || !data.session) throw new Error("Login failed");
 
-  if (!match) {
-    throw new Error("Invalid email or password. Please try again.");
-  }
+  // Fetch user profile from our users table
+  const { data: profile, error: profileError } = await supabase
+    .from("users")
+    .select("id, full_name, email, role, avatar_url")
+    .eq("id", data.user.id)
+    .single();
 
-  const { password: _password, ...user } = match;
+  if (profileError) throw new Error("Failed to load user profile");
+
   return {
-    user,
-    token: `mock_token_${user.id}`, // Replace with real JWT from backend
+    user: {
+      id: profile.id,
+      name: profile.full_name || data.user.email || "",
+      email: profile.email || data.user.email || "",
+      role: (profile.role?.toLowerCase() === "admin" ? "admin" : "student") as "admin" | "student",
+      avatar: profile.avatar_url || undefined,
+    },
+    token: data.session.access_token,
   };
 }
 
 /**
- * Logout function.
- * ── MOCK: Nothing to do server-side.
- * ── FUTURE: Replace body with:
- *    await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/logout`, {
- *      method: "POST",
- *      headers: { Authorization: `Bearer ${token}` },
- *    });
+ * Signup — creates Supabase auth user with metadata.
+ * The backend handle_new_user trigger creates the users row.
  */
-export async function logout(token?: string): Promise<void> {
-  // Simulate network delay (remove when backend is connected)
-  await new Promise((r) => setTimeout(r, 200));
-  // Mock: nothing to invalidate server-side
-  // Future: call /auth/logout with the token
-  void token;
+export async function signup(credentials: SignupCredentials): Promise<AuthResponse> {
+  const { data, error } = await supabase.auth.signUp({
+    email: credentials.email,
+    password: credentials.password,
+    options: {
+      data: {
+        full_name: credentials.full_name,
+        college_id: credentials.college_id || null,
+      },
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data.user) throw new Error("Signup failed");
+
+  // If email confirmation is enabled, user won't have a session yet
+  if (!data.session) {
+    return {
+      user: {
+        id: data.user.id,
+        name: credentials.full_name,
+        email: credentials.email,
+        role: "student",
+      },
+      token: "",
+    };
+  }
+
+  return {
+    user: {
+      id: data.user.id,
+      name: credentials.full_name,
+      email: credentials.email,
+      role: "student",
+    },
+    token: data.session.access_token,
+  };
 }
 
 /**
- * Get current user from token.
- * ── MOCK: Not needed (user persisted in localStorage).
- * ── FUTURE: Replace body with:
- *    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/me`, {
- *      headers: { Authorization: `Bearer ${token}` },
- *    });
- *    if (!res.ok) throw new Error("Session expired");
- *    return res.json() as Promise<AuthUser>;
+ * Logout — signs out of Supabase
  */
-export async function getMe(token: string): Promise<AuthUser> {
-  const mockUser = MOCK_USERS.find((u) => `mock_token_${u.id}` === token);
-  if (!mockUser) throw new Error("Session expired. Please log in again.");
-  const { password: _password, ...user } = mockUser;
-  return user;
+export async function logout(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Get current user from Supabase session
+ */
+export async function getMe(): Promise<AuthUser | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data: profile } = await supabase
+    .from("users")
+    .select("id, full_name, email, role, avatar_url")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile) return null;
+
+  return {
+    id: profile.id,
+    name: profile.full_name || user.email || "",
+    email: profile.email || user.email || "",
+    role: (profile.role?.toLowerCase() === "admin" ? "admin" : "student") as "admin" | "student",
+    avatar: profile.avatar_url || undefined,
+  };
 }

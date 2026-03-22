@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import NeonButton from "@/components/ui/NeonButton";
 import { useAuthStore } from "@/lib/authStore";
 import GuestGuard from "@/components/auth/GuestGuard";
 
 export default function LoginForm() {
-  const router = useRouter();
   const { login, isLoading, error, clearError } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,12 +15,8 @@ export default function LoginForm() {
     e.preventDefault();
     clearError();
     try {
-      const { role } = await login(email, password);
-      if (role === "ADMIN") {
-        router.push("/admin/dashboard");
-      } else {
-        router.push("/student/dashboard");
-      }
+      await login(email, password);
+      // GuestGuard handles role-based redirect automatically
     } catch {
       // Error is set in the store — rendered below
     }

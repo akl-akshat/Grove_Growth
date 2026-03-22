@@ -50,7 +50,10 @@ export default function RegisterForm() {
     }
 
     try {
-      const result = await signup(email, password, fullName, college || undefined);
+      const result = await signup(email, password, fullName, college || undefined, {
+        phone: phone || undefined,
+        admissionNo: admissionNo || undefined,
+      });
 
       if (result.needsEmailConfirmation) {
         setSuccess(true);

@@ -27,11 +27,14 @@ export default function GuestGuard({ children }: { children: React.ReactNode }) 
     }
   }, [isAuthenticated, isInitialized, role, router]);
 
-  // Still loading — show nothing
-  if (!isInitialized) return null;
-
-  // Authenticated — show nothing while redirecting
-  if (isAuthenticated) return null;
+  // Show loader during initialization or while redirecting
+  if (!isInitialized || isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-[#ccff00] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

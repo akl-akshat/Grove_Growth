@@ -28,7 +28,7 @@ interface AuthState {
 
   initialize: () => Promise<void>;
   login: (email: string, password: string) => Promise<{ role: "ADMIN" | "STUDENT" }>;
-  signup: (email: string, password: string, fullName: string, collegeId?: string) => Promise<{ needsEmailConfirmation: boolean }>;
+  signup: (email: string, password: string, fullName: string, collegeId?: string, extra?: { phone?: string; admissionNo?: string }) => Promise<{ needsEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
   clearError: () => void;
   setOnLogout: (fn: () => void) => void;
@@ -130,10 +130,17 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
   },
 
-  signup: async (email, password, fullName, collegeId) => {
+  signup: async (email, password, fullName, collegeId, extra) => {
     set({ isLoading: true, error: null });
     try {
-      const result = await apiSignup({ email, password, full_name: fullName, college_id: collegeId });
+      const result = await apiSignup({
+        email,
+        password,
+        full_name: fullName,
+        college_id: collegeId,
+        phone: extra?.phone,
+        admission_no: extra?.admissionNo,
+      });
       set({ isLoading: false });
       return result;
     } catch (err) {

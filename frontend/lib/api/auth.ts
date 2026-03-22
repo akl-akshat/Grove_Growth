@@ -65,6 +65,8 @@ export async function signup(credentials: {
   password: string;
   full_name: string;
   college_id?: string;
+  phone?: string;
+  admission_no?: string;
 }): Promise<{ needsEmailConfirmation: boolean }> {
   const { data, error } = await supabase.auth.signUp({
     email: credentials.email,
@@ -73,6 +75,8 @@ export async function signup(credentials: {
       data: {
         full_name: credentials.full_name,
         college_id: credentials.college_id || null,
+        phone: credentials.phone || null,
+        admission_no: credentials.admission_no || null,
       },
     },
   });

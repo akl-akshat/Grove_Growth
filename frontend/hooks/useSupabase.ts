@@ -35,6 +35,7 @@ import {
   getMyEnrollments,
   getEnrollmentForTask,
   getPendingSubmissions,
+  getSubmissionById,
   getRewards,
   getMyBadges,
 } from "@/lib/api/queries";
@@ -206,6 +207,14 @@ export function usePendingSubmissions() {
     queryKey: queryKeys.pendingSubmissions,
     queryFn: getPendingSubmissions,
     staleTime: 15_000,
+  });
+}
+
+export function useSubmissionById(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.submissionDetail(id ?? ""),
+    queryFn: () => getSubmissionById(id!),
+    enabled: !!id,
   });
 }
 

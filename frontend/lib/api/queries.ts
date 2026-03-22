@@ -170,20 +170,41 @@ export async function getEnrollmentForTask(taskId: string) {
 // ─── Submission Queries ─────────────────────────────────────────
 
 export async function getPendingSubmissions() {
-  return throwOnError<Submission[]>(
-    await supabase
-      .from("submission")
-      .select(`
-        *,
-        enrollment:enrollment_id(
-          id, user_id, task_id, status,
-          user:user_id(id, full_name, email, avatar_url),
-          task:task_id(id, title, points_reward, submission_type, campaign:campaign_id(id, name))
-        )
-      `)
-      .eq("status", "PENDING")
-      .order("submitted_at", { ascending: true })
-  );
+  const { data, error } = await supabase
+    .from("submission")
+    .select(`
+      id, enrollment_id, file_url, link_url, form_data, notes,
+      status, submitted_at, reviewed_at, review_notes, reviewed_by,
+      enrollment:enrollment_id(
+        id, user_id, task_id, status,
+        user:user_id(id, full_name, email, avatar_url),
+        task:task_id(id, title, points_reward, submission_type, campaign:campaign_id(id, title))
+      )
+    `)
+    .eq("status", "PENDING")
+    .order("submitted_at", { ascending: true });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as unknown as Submission[];
+}
+
+export async function getSubmissionById(id: string) {
+  const { data, error } = await supabase
+    .from("submission")
+    .select(`
+      id, enrollment_id, file_url, link_url, form_data, notes,
+      status, submitted_at, reviewed_at, review_notes, reviewed_by,
+      enrollment:enrollment_id(
+        id, user_id, task_id, status,
+        user:user_id(id, full_name, email, avatar_url),
+        task:task_id(id, title, points_reward, submission_type, description, campaign:campaign_id(id, title))
+      )
+    `)
+    .eq("id", id)
+    .single();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as unknown as Submission;
 }
 
 export async function getSubmissionForEnrollment(enrollmentId: string) {

@@ -174,6 +174,7 @@ export interface Submission {
   reviewed_by: string | null;
   enrollment?: Enrollment & {
     user?: { id: string; full_name: string; email: string; avatar_url: string | null };
+    task?: Task & { campaign?: Pick<Campaign, 'id' | 'title'> };
   };
 }
 

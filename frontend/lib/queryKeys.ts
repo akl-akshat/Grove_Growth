@@ -36,6 +36,7 @@ export const queryKeys = {
 
   // ── Submissions ──
   pendingSubmissions: ["pending-submissions"] as const,
+  submissionDetail: (id: string) => ["submission", id] as const,
 
   // ── Notifications ──
   notifications: (limit: number) => ["notifications", limit] as const,

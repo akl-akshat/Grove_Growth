@@ -1,0 +1,247 @@
+/**
+ * types/api.ts
+ *
+ * Shared types for the entire frontend.
+ * Single source of truth for all API response shapes.
+ * Maps 1:1 with backend Postgres RPC return types.
+ */
+
+// ─── Auth ───────────────────────────────────────────────────────
+
+export interface AuthUser {
+  id: string;
+  full_name: string;
+  email: string;
+  role: "ADMIN" | "STUDENT";
+  avatar_url: string | null;
+  verification_status: string;
+  cached_points: number;
+  level: number;
+  streak_days: number;
+}
+
+// ─── Leaderboard ────────────────────────────────────────────────
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  college_name: string | null;
+  cached_points: number;
+  level: number;
+  badge_count: number;
+}
+
+export interface WeeklyLeaderboardEntry {
+  rank: number;
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  weekly_points: number;
+}
+
+export interface MonthlyLeaderboardEntry {
+  rank: number;
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  monthly_points: number;
+}
+
+// ─── User Stats / Rank / Level ──────────────────────────────────
+
+export interface UserRank {
+  rank: number;
+  total_users: number;
+  percentile: number;
+  cached_points: number;
+}
+
+export interface UserLevel {
+  level: number;
+  current_points: number;
+  level_min_points: number;
+  next_level_points: number | null;
+  points_to_next: number;
+  progress_pct: number;
+  is_max_level: boolean;
+}
+
+export interface UserStats {
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  cached_points: number;
+  streak_days: number;
+  rank: UserRank;
+  level: UserLevel;
+  badge_count: number;
+  tasks_enrolled: number;
+  tasks_completed: number;
+  pending_submissions: number;
+}
+
+// ─── Notifications ──────────────────────────────────────────────
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string | null;
+  reference_id: string | null;
+  reference_type: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+// ─── Admin ──────────────────────────────────────────────────────
+
+export interface AdminDashboardStats {
+  total_students: number;
+  pending_verifications: number;
+  active_campaigns: number;
+  active_tasks: number;
+  pending_submissions: number;
+  total_enrollments: number;
+  total_points_awarded: number;
+  total_rewards_redeemed: number;
+  total_badges_awarded: number;
+  avg_points_per_student: number;
+}
+
+export interface TaskDetail {
+  task: Record<string, unknown>;
+  enrollment_count: number;
+  completed_count: number;
+  pending_submissions: number;
+  approved_submissions: number;
+  capacity_remaining: number | null;
+}
+
+// ─── Domain Entities ────────────────────────────────────────────
+
+export interface Campaign {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  start_date: string | null;
+  end_date: string | null;
+  image_url: string | null;
+  created_at: string;
+}
+
+export interface Task {
+  id: string;
+  campaign_id: string;
+  title: string;
+  description: string | null;
+  points_reward: number;
+  submission_type: "FILE" | "URL" | "FORM";
+  max_capacity: number | null;
+  deadline: string | null;
+  status: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  created_at: string;
+  campaign?: Campaign;
+  enrollment_count?: number;
+}
+
+export interface Enrollment {
+  id: string;
+  user_id: string;
+  task_id: string;
+  status: "ENROLLED" | "SUBMITTED" | "COMPLETED" | "DROPPED";
+  enrolled_at: string;
+  task?: Task;
+}
+
+export interface Submission {
+  id: string;
+  enrollment_id: string;
+  file_url: string | null;
+  link_url: string | null;
+  form_data: Record<string, unknown> | null;
+  notes: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  submitted_at: string;
+  reviewed_at: string | null;
+  review_notes: string | null;
+  reviewed_by: string | null;
+  enrollment?: Enrollment & {
+    user?: { id: string; full_name: string; email: string; avatar_url: string | null };
+  };
+}
+
+export interface Reward {
+  id: string;
+  name: string;
+  description: string | null;
+  points_cost: number;
+  stock: number | null;
+  image_url: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Badge {
+  id: string;
+  name: string;
+  description: string | null;
+  icon_url: string | null;
+  criteria_type: string;
+  criteria_value: number;
+}
+
+export interface UserBadge {
+  id: string;
+  badge_id: string;
+  earned_at: string;
+  badge?: Badge;
+}
+
+// ─── Edge Function Responses ────────────────────────────────────
+
+export interface EnrollResult {
+  enrollment_id: string;
+  message: string;
+}
+
+export interface SubmitResult {
+  submission_id: string;
+  submitted_at: string;
+  message: string;
+}
+
+export interface ReviewResult {
+  message: string;
+  points_awarded: number;
+}
+
+export interface RedeemResult {
+  redemption_id: string;
+  points_spent: number;
+  remaining_points: number;
+  message: string;
+}
+
+export interface CheckinResult {
+  points_earned: number;
+  streak_days: number;
+  total_points: number;
+  message: string;
+}
+
+export interface SpinResult {
+  prize_label: string;
+  points_won: number;
+  message: string;
+}
+
+// ─── Error ──────────────────────────────────────────────────────
+
+export interface AppError {
+  message: string;
+  code?: string;
+  status?: number;
+}

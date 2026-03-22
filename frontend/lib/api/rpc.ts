@@ -1,201 +1,78 @@
 /**
  * lib/api/rpc.ts
  *
- * Typed wrappers for Supabase RPC functions.
- * Maps backend Postgres functions → clean TypeScript calls.
+ * Typed RPC wrappers — uses shared types from @/types/api.
+ * All errors go through normalizeError().
+ *
+ * FIX #3: Errors standardized.
+ * FIX #9: Return types from shared types (not local duplicates).
  */
 
 import { supabase } from "../supabase";
+import { normalizeError } from "../errors";
+import type {
+  LeaderboardEntry,
+  WeeklyLeaderboardEntry,
+  MonthlyLeaderboardEntry,
+  UserStats,
+  UserRank,
+  UserLevel,
+  NotificationItem,
+  AdminDashboardStats,
+  TaskDetail,
+} from "@/types/api";
 
-// ─── Types ──────────────────────────────────────────────────────
+// ─── Helper ─────────────────────────────────────────────────────
 
-export interface LeaderboardEntry {
-  rank: number;
-  user_id: string;
-  full_name: string;
-  avatar_url: string | null;
-  college_name: string | null;
-  cached_points: number;
-  level: number;
-  badge_count: number;
+async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, params);
+  if (error) {
+    const normalized = normalizeError(error);
+    throw new Error(normalized.message);
+  }
+  return data as T;
 }
 
-export interface WeeklyLeaderboardEntry {
-  rank: number;
-  user_id: string;
-  full_name: string;
-  avatar_url: string | null;
-  weekly_points: number;
-}
+// ─── Leaderboard ────────────────────────────────────────────────
 
-export interface MonthlyLeaderboardEntry {
-  rank: number;
-  user_id: string;
-  full_name: string;
-  avatar_url: string | null;
-  monthly_points: number;
-}
+export const getLeaderboard = (limit = 50, offset = 0) =>
+  rpc<LeaderboardEntry[]>("get_leaderboard", { p_limit: limit, p_offset: offset });
 
-export interface UserRank {
-  rank: number;
-  total_users: number;
-  percentile: number;
-  cached_points: number;
-}
+export const getWeeklyLeaderboard = (limit = 50, offset = 0) =>
+  rpc<WeeklyLeaderboardEntry[]>("get_weekly_leaderboard", { p_limit: limit, p_offset: offset });
 
-export interface UserLevel {
-  level: number;
-  current_points: number;
-  level_min_points: number;
-  next_level_points: number | null;
-  points_to_next: number;
-  progress_pct: number;
-  is_max_level: boolean;
-}
+export const getMonthlyLeaderboard = (limit = 50, offset = 0) =>
+  rpc<MonthlyLeaderboardEntry[]>("get_monthly_leaderboard", { p_limit: limit, p_offset: offset });
 
-export interface UserStats {
-  user_id: string;
-  full_name: string;
-  avatar_url: string | null;
-  cached_points: number;
-  streak_days: number;
-  rank: UserRank;
-  level: UserLevel;
-  badge_count: number;
-  tasks_enrolled: number;
-  tasks_completed: number;
-  pending_submissions: number;
-}
+// ─── User ───────────────────────────────────────────────────────
 
-export interface NotificationItem {
-  id: string;
-  type: string;
-  title: string;
-  message: string | null;
-  reference_id: string | null;
-  reference_type: string | null;
-  is_read: boolean;
-  created_at: string;
-}
+export const getUserStats = (userId: string) =>
+  rpc<UserStats>("get_user_stats", { p_user_id: userId });
 
-export interface AdminDashboardStats {
-  total_students: number;
-  pending_verifications: number;
-  active_campaigns: number;
-  active_tasks: number;
-  pending_submissions: number;
-  total_enrollments: number;
-  total_points_awarded: number;
-  total_rewards_redeemed: number;
-  total_badges_awarded: number;
-  avg_points_per_student: number;
-}
+export const getUserRank = (userId: string) =>
+  rpc<UserRank>("get_user_rank", { p_user_id: userId });
 
-export interface TaskDetail {
-  task: Record<string, unknown>;
-  enrollment_count: number;
-  completed_count: number;
-  pending_submissions: number;
-  approved_submissions: number;
-  capacity_remaining: number | null;
-}
+export const getUserLevel = (userId: string) =>
+  rpc<UserLevel>("get_user_level", { p_user_id: userId });
 
-// ─── RPC Wrappers ───────────────────────────────────────────────
+// ─── Notifications (use auth.uid() — no user_id param) ──
 
-export async function getLeaderboard(limit = 50, offset = 0) {
-  const { data, error } = await supabase.rpc("get_leaderboard", {
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  return data as LeaderboardEntry[];
-}
+export const getUserNotifications = (limit = 20, offset = 0) =>
+  rpc<NotificationItem[]>("get_user_notifications", { p_limit: limit, p_offset: offset });
 
-export async function getWeeklyLeaderboard(limit = 50, offset = 0) {
-  const { data, error } = await supabase.rpc("get_weekly_leaderboard", {
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  return data as WeeklyLeaderboardEntry[];
-}
+export const getUnreadNotificationCount = () =>
+  rpc<number>("get_unread_notification_count");
 
-export async function getMonthlyLeaderboard(limit = 50, offset = 0) {
-  const { data, error } = await supabase.rpc("get_monthly_leaderboard", {
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  return data as MonthlyLeaderboardEntry[];
-}
+export const markNotificationRead = (notificationId: string) =>
+  rpc<boolean>("mark_notification_read", { p_notification_id: notificationId });
 
-export async function getUserStats(userId: string) {
-  const { data, error } = await supabase.rpc("get_user_stats", {
-    p_user_id: userId,
-  });
-  if (error) throw error;
-  return data as UserStats;
-}
+export const markAllNotificationsRead = () =>
+  rpc<number>("mark_all_notifications_read");
 
-export async function getUserRank(userId: string) {
-  const { data, error } = await supabase.rpc("get_user_rank", {
-    p_user_id: userId,
-  });
-  if (error) throw error;
-  return data as UserRank;
-}
+// ─── Admin ──────────────────────────────────────────────────────
 
-export async function getUserLevel(userId: string) {
-  const { data, error } = await supabase.rpc("get_user_level", {
-    p_user_id: userId,
-  });
-  if (error) throw error;
-  return data as UserLevel;
-}
+export const getAdminDashboardStats = () =>
+  rpc<AdminDashboardStats>("get_admin_dashboard_stats");
 
-// ── Notifications (use auth.uid() — no user_id param) ──
-
-export async function getUserNotifications(limit = 20, offset = 0) {
-  const { data, error } = await supabase.rpc("get_user_notifications", {
-    p_limit: limit,
-    p_offset: offset,
-  });
-  if (error) throw error;
-  return data as NotificationItem[];
-}
-
-export async function getUnreadNotificationCount() {
-  const { data, error } = await supabase.rpc("get_unread_notification_count");
-  if (error) throw error;
-  return data as number;
-}
-
-export async function markNotificationRead(notificationId: string) {
-  const { data, error } = await supabase.rpc("mark_notification_read", {
-    p_notification_id: notificationId,
-  });
-  if (error) throw error;
-  return data as boolean;
-}
-
-export async function markAllNotificationsRead() {
-  const { data, error } = await supabase.rpc("mark_all_notifications_read");
-  if (error) throw error;
-  return data as number;
-}
-
-// ── Admin ──
-
-export async function getAdminDashboardStats() {
-  const { data, error } = await supabase.rpc("get_admin_dashboard_stats");
-  if (error) throw error;
-  return data as AdminDashboardStats;
-}
-
-export async function getTaskDetail(taskId: string) {
-  const { data, error } = await supabase.rpc("get_task_detail", {
-    p_task_id: taskId,
-  });
-  if (error) throw error;
-  return data as TaskDetail;
-}
+export const getTaskDetail = (taskId: string) =>
+  rpc<TaskDetail>("get_task_detail", { p_task_id: taskId });

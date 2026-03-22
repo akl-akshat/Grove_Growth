@@ -1,0 +1,47 @@
+/**
+ * lib/queryKeys.ts
+ *
+ * Query key factory — ensures consistent, typed keys across all hooks.
+ * Every React Query call MUST use keys from this factory.
+ */
+
+export const queryKeys = {
+  // ── Auth / User ──
+  currentUser: ["current-user"] as const,
+
+  // ── User Stats ──
+  userStats: (userId: string) => ["user-stats", userId] as const,
+
+  // ── Leaderboard ──
+  leaderboard: (period: string, limit: number) =>
+    ["leaderboard", period, limit] as const,
+
+  // ── Campaigns ──
+  campaigns: (status?: string) => ["campaigns", status ?? "all"] as const,
+
+  // ── Tasks ──
+  tasks: (filters?: { campaign_id?: string; status?: string }) =>
+    ["tasks", filters?.campaign_id ?? "all", filters?.status ?? "all"] as const,
+  task: (taskId: string) => ["task", taskId] as const,
+
+  // ── Enrollments ──
+  myEnrollments: ["my-enrollments"] as const,
+  enrollmentForTask: (taskId: string) => ["enrollment", taskId] as const,
+
+  // ── Submissions ──
+  pendingSubmissions: ["pending-submissions"] as const,
+
+  // ── Notifications ──
+  notifications: (limit: number) => ["notifications", limit] as const,
+  unreadCount: ["unread-count"] as const,
+
+  // ── Rewards ──
+  rewards: ["rewards"] as const,
+
+  // ── Badges ──
+  myBadges: ["my-badges"] as const,
+
+  // ── Admin ──
+  adminStats: ["admin-stats"] as const,
+  taskDetail: (taskId: string) => ["task-detail", taskId] as const,
+} as const;

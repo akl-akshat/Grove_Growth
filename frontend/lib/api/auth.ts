@@ -1,79 +1,71 @@
 /**
  * lib/api/auth.ts
  *
- * ──────────────────────────────────────────────────────────────
- * AUTH SERVICE LAYER — Supabase Connected
- * ──────────────────────────────────────────────────────────────
+ * Auth service layer — Supabase connected.
+ * Supabase is the SINGLE source of truth for auth state.
  *
- * All authentication calls go through Supabase Auth.
- * Session is managed automatically by the Supabase client.
+ * FIX #1: No duplicate state — session lives in Supabase only.
+ * FIX #2: Profile cached via React Query (not re-fetched on every event).
+ * FIX #3: All errors go through normalizeError().
  */
 
 import { supabase } from "../supabase";
+import { normalizeError } from "../errors";
+import type { AuthUser, AppError } from "@/types/api";
 
-export interface LoginCredentials {
+// ─── Fetch user profile from DB ─────────────────────────────────
+
+export async function fetchUserProfile(userId: string): Promise<AuthUser> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("id, full_name, email, role, avatar_url, verification_status, cached_points, level, streak_days")
+    .eq("id", userId)
+    .single();
+
+  if (error) {
+    const normalized = normalizeError(error);
+    throw new Error(normalized.message);
+  }
+
+  return data as AuthUser;
+}
+
+// ─── Login ──────────────────────────────────────────────────────
+
+export async function login(credentials: {
   email: string;
   password: string;
-}
-
-export interface SignupCredentials {
-  email: string;
-  password: string;
-  full_name: string;
-  college_id?: string;
-}
-
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  role: "admin" | "student";
-  avatar?: string;
-}
-
-export interface AuthResponse {
-  user: AuthUser;
-  token: string;
-}
-
-/**
- * Login — calls Supabase Auth signInWithPassword
- */
-export async function login(credentials: LoginCredentials): Promise<AuthResponse> {
+}): Promise<{ user: AuthUser; accessToken: string }> {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: credentials.email,
     password: credentials.password,
   });
 
-  if (error) throw new Error(error.message);
-  if (!data.user || !data.session) throw new Error("Login failed");
+  if (error) {
+    const normalized = normalizeError(error);
+    throw new Error(normalized.message);
+  }
 
-  // Fetch user profile from our users table
-  const { data: profile, error: profileError } = await supabase
-    .from("users")
-    .select("id, full_name, email, role, avatar_url")
-    .eq("id", data.user.id)
-    .single();
+  if (!data.user || !data.session) {
+    throw new Error("Login failed — no session created");
+  }
 
-  if (profileError) throw new Error("Failed to load user profile");
+  const profile = await fetchUserProfile(data.user.id);
 
   return {
-    user: {
-      id: profile.id,
-      name: profile.full_name || data.user.email || "",
-      email: profile.email || data.user.email || "",
-      role: (profile.role?.toLowerCase() === "admin" ? "admin" : "student") as "admin" | "student",
-      avatar: profile.avatar_url || undefined,
-    },
-    token: data.session.access_token,
+    user: profile,
+    accessToken: data.session.access_token,
   };
 }
 
-/**
- * Signup — creates Supabase auth user with metadata.
- * The backend handle_new_user trigger creates the users row.
- */
-export async function signup(credentials: SignupCredentials): Promise<AuthResponse> {
+// ─── Signup ─────────────────────────────────────────────────────
+
+export async function signup(credentials: {
+  email: string;
+  password: string;
+  full_name: string;
+  college_id?: string;
+}): Promise<{ needsEmailConfirmation: boolean }> {
   const { data, error } = await supabase.auth.signUp({
     email: credentials.email,
     password: credentials.password,
@@ -85,61 +77,30 @@ export async function signup(credentials: SignupCredentials): Promise<AuthRespon
     },
   });
 
-  if (error) throw new Error(error.message);
-  if (!data.user) throw new Error("Signup failed");
-
-  // If email confirmation is enabled, user won't have a session yet
-  if (!data.session) {
-    return {
-      user: {
-        id: data.user.id,
-        name: credentials.full_name,
-        email: credentials.email,
-        role: "student",
-      },
-      token: "",
-    };
+  if (error) {
+    const normalized = normalizeError(error);
+    throw new Error(normalized.message);
   }
 
-  return {
-    user: {
-      id: data.user.id,
-      name: credentials.full_name,
-      email: credentials.email,
-      role: "student",
-    },
-    token: data.session.access_token,
-  };
+  if (!data.user) throw new Error("Signup failed");
+
+  // No session = email confirmation required
+  return { needsEmailConfirmation: !data.session };
 }
 
-/**
- * Logout — signs out of Supabase
- */
+// ─── Logout ─────────────────────────────────────────────────────
+
 export async function logout(): Promise<void> {
   const { error } = await supabase.auth.signOut();
-  if (error) throw new Error(error.message);
+  if (error) {
+    const normalized: AppError = normalizeError(error);
+    throw new Error(normalized.message);
+  }
 }
 
-/**
- * Get current user from Supabase session
- */
-export async function getMe(): Promise<AuthUser | null> {
+// ─── Get current Supabase user ID (from session) ────────────────
+
+export async function getCurrentUserId(): Promise<string | null> {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-
-  const { data: profile } = await supabase
-    .from("users")
-    .select("id, full_name, email, role, avatar_url")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile) return null;
-
-  return {
-    id: profile.id,
-    name: profile.full_name || user.email || "",
-    email: profile.email || user.email || "",
-    role: (profile.role?.toLowerCase() === "admin" ? "admin" : "student") as "admin" | "student",
-    avatar: profile.avatar_url || undefined,
-  };
+  return user?.id ?? null;
 }

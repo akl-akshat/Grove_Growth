@@ -165,12 +165,16 @@ CREATE TABLE submission (
   reviewed_by    UUID REFERENCES users(id),
   reviewed_at    TIMESTAMPTZ,
   review_notes   TEXT,
-  submitted_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  submitted_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-  -- Ensure only the matching submission type field is populated.
-  -- The task's submission_type determines which field is used;
-  -- this CHECK prevents mixing fields in a single row.
-  -- NOTE: We allow all-null (PENDING placeholder) but not cross-type mixing.
+  -- Enforce only ONE submission type field is populated per row.
+  -- Prevents mixed data (e.g. file_url + link_url both set).
+  CONSTRAINT chk_submission_single_type CHECK (
+    (CASE WHEN file_url  IS NOT NULL THEN 1 ELSE 0 END) +
+    (CASE WHEN link_url  IS NOT NULL THEN 1 ELSE 0 END) +
+    (CASE WHEN form_data IS NOT NULL THEN 1 ELSE 0 END)
+    <= 1
+  )
 );
 
 CREATE INDEX idx_submission_enrollment ON submission (enrollment_id);
@@ -370,6 +374,7 @@ CREATE TABLE notification (
 CREATE INDEX idx_notification_user    ON notification (user_id);
 CREATE INDEX idx_notification_unread  ON notification (user_id, is_read) WHERE is_read = false;
 CREATE INDEX idx_notification_created ON notification (created_at DESC);
+CREATE INDEX idx_notification_ref     ON notification (reference_type, reference_id);
 
 -- ============================================================================
 -- END OF STEP 1 — SCHEMA ONLY

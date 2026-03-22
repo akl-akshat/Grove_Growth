@@ -65,7 +65,7 @@ BEGIN
     verification_status
   ) VALUES (
     NEW.id,
-    NEW.email,
+    LOWER(NEW.email),  -- FIX: normalize email to prevent case-duplicate issues
     _full_name,
     _role,
     _college_id,

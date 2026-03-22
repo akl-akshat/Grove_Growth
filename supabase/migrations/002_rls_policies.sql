@@ -438,6 +438,31 @@ CREATE POLICY notification_update_own ON notification
 CREATE POLICY notification_admin_insert ON notification
   FOR INSERT WITH CHECK (public.is_admin());
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- SAFE PUBLIC VIEW: users_public
+-- ════════════════════════════════════════════════════════════════════════════
+-- Exposes only non-sensitive columns for leaderboard, community, and profiles.
+-- Frontend should query this view instead of the users table directly
+-- for any public-facing data (leaderboard, community feed author info, etc.)
+-- Full user row is still accessible for own profile via RLS on users table.
+
+CREATE OR REPLACE VIEW users_public AS
+SELECT
+  id,
+  full_name,
+  avatar_url,
+  role,
+  college_id,
+  cached_points,
+  level,
+  streak_days,
+  created_at
+FROM users
+WHERE is_active = true;
+
+-- Grant access to authenticated users
+GRANT SELECT ON users_public TO authenticated;
+
 
 -- ============================================================================
 -- END OF STEP 2 — RLS POLICIES

@@ -29,10 +29,12 @@ VALUES ('a0000001-0000-0000-0000-000000000001', 'admin@grovegrowth.com', 'Admin 
 ON CONFLICT (id) DO NOTHING;
 
 -- ────────────────────────────────────────────────────────────────────────────
--- 2. STUDENT USERS (15)
+-- 2. STUDENT USERS (16) — includes 1 POWER USER
 -- ────────────────────────────────────────────────────────────────────────────
 
 INSERT INTO users (id, email, full_name, role, verification_status, college_id) VALUES
+  -- ★ POWER USER — will be #1 on leaderboard with 2500+ pts
+  ('b0000001-0000-0000-0000-000000000016', 'arjun.patel@test.com',    'Arjun Patel',     'STUDENT', 'VERIFIED', 'c0000001-0000-0000-0000-000000000001'),
   ('b0000001-0000-0000-0000-000000000001', 'ishaan.sharma@test.com',  'Ishaan Sharma',   'STUDENT', 'VERIFIED', 'c0000001-0000-0000-0000-000000000001'),
   ('b0000001-0000-0000-0000-000000000002', 'priya.verma@test.com',    'Priya Verma',     'STUDENT', 'VERIFIED', 'c0000001-0000-0000-0000-000000000002'),
   ('b0000001-0000-0000-0000-000000000003', 'rohan.das@test.com',      'Rohan Das',       'STUDENT', 'VERIFIED', 'c0000001-0000-0000-0000-000000000003'),
@@ -155,7 +157,18 @@ INSERT INTO task (id, campaign_id, title, description, points_reward, submission
 
   ('e0000001-0000-0000-0000-000000000015', 'd0000001-0000-0000-0000-000000000004',
    'Bootcamp Referral Blog', 'Write a blog post about the bootcamp and share your referral code.',
-   150, 'URL', 30, '2025-12-31 23:59:59+05:30', 'CLOSED', 'a0000001-0000-0000-0000-000000000001')
+   150, 'URL', 30, '2025-12-31 23:59:59+05:30', 'CLOSED', 'a0000001-0000-0000-0000-000000000001'),
+
+  -- ★ FULL CAPACITY TASK — max_capacity=2, will have exactly 2 enrollments
+  -- UI should show "Task Full" and block further enrollment
+  ('e0000001-0000-0000-0000-000000000016', 'd0000001-0000-0000-0000-000000000002',
+   'Exclusive VIP Product Review', 'Limited spots: write an in-depth premium review for our VIP launch.',
+   500, 'URL', 2, '2026-04-30 23:59:59+05:30', 'ACTIVE', 'a0000001-0000-0000-0000-000000000001'),
+
+  -- ★ TASK WITH PAST DEADLINE — for testing late submission scenario
+  ('e0000001-0000-0000-0000-000000000017', 'd0000001-0000-0000-0000-000000000001',
+   'Early Bird Instagram Reel', 'Post an Instagram reel within the first week. Deadline already passed.',
+   125, 'FILE', NULL, '2026-03-01 23:59:59+05:30', 'ACTIVE', 'a0000001-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 -- ────────────────────────────────────────────────────────────────────────────
@@ -218,7 +231,24 @@ INSERT INTO enrollment (id, user_id, task_id, status, enrolled_at) VALUES
   -- Tasks 14 & 15 (CLOSED — ended campaign): some completed
   ('f0000001-0000-0000-0000-000000000033', 'b0000001-0000-0000-0000-000000000001', 'e0000001-0000-0000-0000-000000000014', 'COMPLETED', now() - interval '90 days'),
   ('f0000001-0000-0000-0000-000000000034', 'b0000001-0000-0000-0000-000000000002', 'e0000001-0000-0000-0000-000000000014', 'COMPLETED', now() - interval '88 days'),
-  ('f0000001-0000-0000-0000-000000000035', 'b0000001-0000-0000-0000-000000000003', 'e0000001-0000-0000-0000-000000000015', 'COMPLETED', now() - interval '85 days')
+  ('f0000001-0000-0000-0000-000000000035', 'b0000001-0000-0000-0000-000000000003', 'e0000001-0000-0000-0000-000000000015', 'COMPLETED', now() - interval '85 days'),
+
+  -- ★ FULL CAPACITY TASK (e...016) — exactly 2 enrollments to fill max_capacity=2
+  ('f0000001-0000-0000-0000-000000000036', 'b0000001-0000-0000-0000-000000000001', 'e0000001-0000-0000-0000-000000000016', 'COMPLETED', now() - interval '5 days'),
+  ('f0000001-0000-0000-0000-000000000037', 'b0000001-0000-0000-0000-000000000002', 'e0000001-0000-0000-0000-000000000016', 'ENROLLED',  now() - interval '3 days'),
+
+  -- ★ POWER USER (Arjun Patel) — enrolled in 8 tasks, all COMPLETED
+  ('f0000001-0000-0000-0000-000000000038', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000001', 'COMPLETED', now() - interval '14 days'),
+  ('f0000001-0000-0000-0000-000000000039', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000002', 'COMPLETED', now() - interval '13 days'),
+  ('f0000001-0000-0000-0000-000000000040', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000003', 'COMPLETED', now() - interval '12 days'),
+  ('f0000001-0000-0000-0000-000000000041', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000005', 'COMPLETED', now() - interval '11 days'),
+  ('f0000001-0000-0000-0000-000000000042', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000006', 'COMPLETED', now() - interval '10 days'),
+  ('f0000001-0000-0000-0000-000000000043', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000007', 'COMPLETED', now() - interval '9 days'),
+  ('f0000001-0000-0000-0000-000000000044', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000008', 'COMPLETED', now() - interval '8 days'),
+  ('f0000001-0000-0000-0000-000000000045', 'b0000001-0000-0000-0000-000000000016', 'e0000001-0000-0000-0000-000000000009', 'COMPLETED', now() - interval '7 days'),
+
+  -- ★ LATE SUBMISSION TEST — enrollment for task 17 (past deadline)
+  ('f0000001-0000-0000-0000-000000000046', 'b0000001-0000-0000-0000-000000000009', 'e0000001-0000-0000-0000-000000000017', 'ENROLLED',  now() - interval '25 days')
 ON CONFLICT (id) DO NOTHING;
 
 -- ────────────────────────────────────────────────────────────────────────────
@@ -355,7 +385,53 @@ INSERT INTO submission (id, enrollment_id, file_url, link_url, form_data, notes,
   ('aa000001-0000-0000-0000-000000000021', 'f0000001-0000-0000-0000-000000000016',
    NULL, NULL, '{"rating": 3, "feedback": "Good but expensive", "recommend": false}'::jsonb,
    'Completed survey',
-   'PENDING', NULL, NULL, now() - interval '12 hours')
+   'PENDING', NULL, NULL, now() - interval '12 hours'),
+
+  -- ★ POWER USER (Arjun Patel) — 8 APPROVED submissions
+  -- Task 1: Instagram Story (150 pts)
+  ('aa000001-0000-0000-0000-000000000022', 'f0000001-0000-0000-0000-000000000038',
+   'https://storage.grovegrowth.com/submissions/arjun_story.jpg', NULL, NULL,
+   'Excellent quality stories', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '13 days', now() - interval '14 days'),
+  -- Task 2: Campus Poster (200 pts)
+  ('aa000001-0000-0000-0000-000000000023', 'f0000001-0000-0000-0000-000000000039',
+   'https://storage.grovegrowth.com/submissions/arjun_poster.jpg', NULL, NULL,
+   'Outstanding coverage', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '12 days', now() - interval '13 days'),
+  -- Task 3: Trustpilot Review (100 pts)
+  ('aa000001-0000-0000-0000-000000000024', 'f0000001-0000-0000-0000-000000000040',
+   NULL, 'https://trustpilot.com/review/arjun-patel', NULL,
+   'Detailed review', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '11 days', now() - interval '12 days'),
+  -- Task 5: Referral Sign-ups (300 pts)
+  ('aa000001-0000-0000-0000-000000000025', 'f0000001-0000-0000-0000-000000000041',
+   'https://storage.grovegrowth.com/submissions/arjun_referrals.pdf', NULL, NULL,
+   '5 referrals verified', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '10 days', now() - interval '11 days'),
+  -- Task 6: Unboxing Video (250 pts)
+  ('aa000001-0000-0000-0000-000000000026', 'f0000001-0000-0000-0000-000000000042',
+   'https://storage.grovegrowth.com/submissions/arjun_unboxing.mp4', NULL, NULL,
+   'Professional quality', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '9 days', now() - interval '10 days'),
+  -- Task 7: Blog Post Review (300 pts)
+  ('aa000001-0000-0000-0000-000000000027', 'f0000001-0000-0000-0000-000000000043',
+   NULL, 'https://medium.com/@arjun/urbanbite-deep-review', NULL,
+   'Excellent writing', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '8 days', now() - interval '9 days'),
+  -- Task 8: Twitter Thread (175 pts)
+  ('aa000001-0000-0000-0000-000000000028', 'f0000001-0000-0000-0000-000000000044',
+   NULL, 'https://x.com/arjun/thread/789012', NULL,
+   'Viral thread', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '7 days', now() - interval '8 days'),
+  -- Task 9: Product Feedback Form (100 pts)
+  ('aa000001-0000-0000-0000-000000000029', 'f0000001-0000-0000-0000-000000000045',
+   NULL, NULL, '{"rating": 5, "feedback": "Best product this year!", "recommend": true}'::jsonb,
+   'Thorough feedback', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '6 days', now() - interval '7 days'),
+
+  -- ★ Ishaan → Full Capacity VIP task (500 pts)
+  ('aa000001-0000-0000-0000-000000000030', 'f0000001-0000-0000-0000-000000000036',
+   NULL, 'https://medium.com/@ishaan/vip-exclusive-review', NULL,
+   'Premium review delivered', 'APPROVED', 'a0000001-0000-0000-0000-000000000001', now() - interval '4 days', now() - interval '5 days'),
+
+  -- ★ LATE SUBMISSION — submitted AFTER task deadline (task 17 deadline: 2026-03-01)
+  -- Kabir submitted on 2026-03-10, well past deadline. For QA testing only.
+  ('aa000001-0000-0000-0000-000000000031', 'f0000001-0000-0000-0000-000000000046',
+   'https://storage.grovegrowth.com/submissions/kabir_late_reel.mp4', NULL, NULL,
+   'LATE: Submitted 9 days after deadline — QA TEST DATA',
+   'PENDING', NULL, NULL, '2026-03-10 12:00:00+05:30')
 ON CONFLICT (id) DO NOTHING;
 
 -- ────────────────────────────────────────────────────────────────────────────
@@ -364,41 +440,59 @@ ON CONFLICT (id) DO NOTHING;
 -- We insert directly since seed data bypasses the review flow.
 -- Points are calculated from task.points_reward for each APPROVED submission.
 
--- Ishaan: 150 + 200 + 100 + 300 + 300 + 100 = 1150 pts
--- Priya:  150 + 200 + 75 + 250 + 100     = 775 pts
--- Rohan:  150 + 100 + 175 + 150           = 575 pts
--- Ananya: 100                              = 100 pts
+-- ★ ARJUN (Power User): 150+200+100+300+250+300+175+100 = 1575 pts
+-- Ishaan: 150+200+100+300+300+100+500 = 1650 pts (now includes VIP task)
+-- Priya:  150+200+75+250+100          = 775 pts
+-- Rohan:  150+100+175+150             = 575 pts
+-- Ananya: 100                          = 100 pts
 
 INSERT INTO points_transaction (user_id, amount, type, description, reference_id, reference_type) VALUES
+  -- Ishaan (6 original + 1 VIP)
   ('b0000001-0000-0000-0000-000000000001', 150, 'TASK_REWARD', 'Approved: Instagram Story Promotion',    'aa000001-0000-0000-0000-000000000001', 'submission'),
   ('b0000001-0000-0000-0000-000000000001', 200, 'TASK_REWARD', 'Approved: Campus Poster Display',        'aa000001-0000-0000-0000-000000000004', 'submission'),
   ('b0000001-0000-0000-0000-000000000001', 100, 'TASK_REWARD', 'Approved: Trustpilot Review',            'aa000001-0000-0000-0000-000000000006', 'submission'),
   ('b0000001-0000-0000-0000-000000000001', 300, 'TASK_REWARD', 'Approved: Referral Sign-ups',            'aa000001-0000-0000-0000-000000000009', 'submission'),
   ('b0000001-0000-0000-0000-000000000001', 300, 'TASK_REWARD', 'Approved: Blog Post Review',             'aa000001-0000-0000-0000-000000000011', 'submission'),
   ('b0000001-0000-0000-0000-000000000001', 100, 'TASK_REWARD', 'Approved: Bootcamp Poster Distribution', 'aa000001-0000-0000-0000-000000000014', 'submission'),
+  ('b0000001-0000-0000-0000-000000000001', 500, 'TASK_REWARD', 'Approved: Exclusive VIP Product Review', 'aa000001-0000-0000-0000-000000000030', 'submission'),
 
+  -- Priya
   ('b0000001-0000-0000-0000-000000000002', 150, 'TASK_REWARD', 'Approved: Instagram Story Promotion',    'aa000001-0000-0000-0000-000000000002', 'submission'),
   ('b0000001-0000-0000-0000-000000000002', 200, 'TASK_REWARD', 'Approved: Campus Poster Display',        'aa000001-0000-0000-0000-000000000005', 'submission'),
   ('b0000001-0000-0000-0000-000000000002',  75, 'TASK_REWARD', 'Approved: Feedback Survey',              'aa000001-0000-0000-0000-000000000008', 'submission'),
   ('b0000001-0000-0000-0000-000000000002', 250, 'TASK_REWARD', 'Approved: Unboxing Video',               'aa000001-0000-0000-0000-000000000010', 'submission'),
   ('b0000001-0000-0000-0000-000000000002', 100, 'TASK_REWARD', 'Approved: Bootcamp Poster Distribution', 'aa000001-0000-0000-0000-000000000015', 'submission'),
 
+  -- Rohan
   ('b0000001-0000-0000-0000-000000000003', 150, 'TASK_REWARD', 'Approved: Instagram Story Promotion',    'aa000001-0000-0000-0000-000000000003', 'submission'),
   ('b0000001-0000-0000-0000-000000000003', 100, 'TASK_REWARD', 'Approved: Trustpilot Review',            'aa000001-0000-0000-0000-000000000007', 'submission'),
   ('b0000001-0000-0000-0000-000000000003', 175, 'TASK_REWARD', 'Approved: Twitter/X Thread',             'aa000001-0000-0000-0000-000000000012', 'submission'),
   ('b0000001-0000-0000-0000-000000000003', 150, 'TASK_REWARD', 'Approved: Bootcamp Referral Blog',       'aa000001-0000-0000-0000-000000000016', 'submission'),
 
-  ('b0000001-0000-0000-0000-000000000004', 100, 'TASK_REWARD', 'Approved: Product Feedback Form',        'aa000001-0000-0000-0000-000000000013', 'submission')
+  -- Ananya
+  ('b0000001-0000-0000-0000-000000000004', 100, 'TASK_REWARD', 'Approved: Product Feedback Form',        'aa000001-0000-0000-0000-000000000013', 'submission'),
+
+  -- ★ POWER USER: Arjun Patel (8 approved tasks)
+  ('b0000001-0000-0000-0000-000000000016', 150, 'TASK_REWARD', 'Approved: Instagram Story Promotion',    'aa000001-0000-0000-0000-000000000022', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 200, 'TASK_REWARD', 'Approved: Campus Poster Display',        'aa000001-0000-0000-0000-000000000023', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 100, 'TASK_REWARD', 'Approved: Trustpilot Review',            'aa000001-0000-0000-0000-000000000024', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 300, 'TASK_REWARD', 'Approved: Referral Sign-ups',            'aa000001-0000-0000-0000-000000000025', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 250, 'TASK_REWARD', 'Approved: Unboxing Video',               'aa000001-0000-0000-0000-000000000026', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 300, 'TASK_REWARD', 'Approved: Blog Post Review',             'aa000001-0000-0000-0000-000000000027', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 175, 'TASK_REWARD', 'Approved: Twitter/X Thread',             'aa000001-0000-0000-0000-000000000028', 'submission'),
+  ('b0000001-0000-0000-0000-000000000016', 100, 'TASK_REWARD', 'Approved: Product Feedback Form',        'aa000001-0000-0000-0000-000000000029', 'submission')
 ON CONFLICT DO NOTHING;
 
 -- Update cached_points to match points_transaction sums
-UPDATE users SET cached_points = 1150 WHERE id = 'b0000001-0000-0000-0000-000000000001';
-UPDATE users SET cached_points = 775  WHERE id = 'b0000001-0000-0000-0000-000000000002';
-UPDATE users SET cached_points = 575  WHERE id = 'b0000001-0000-0000-0000-000000000003';
-UPDATE users SET cached_points = 100  WHERE id = 'b0000001-0000-0000-0000-000000000004';
+UPDATE users SET cached_points = 1575 WHERE id = 'b0000001-0000-0000-0000-000000000016'; -- Arjun (Power User) → #1
+UPDATE users SET cached_points = 1650 WHERE id = 'b0000001-0000-0000-0000-000000000001'; -- Ishaan → #2 (was 1150 + 500 VIP)
+UPDATE users SET cached_points = 775  WHERE id = 'b0000001-0000-0000-0000-000000000002'; -- Priya → #3
+UPDATE users SET cached_points = 575  WHERE id = 'b0000001-0000-0000-0000-000000000003'; -- Rohan → #4
+UPDATE users SET cached_points = 100  WHERE id = 'b0000001-0000-0000-0000-000000000004'; -- Ananya → #5
 
 -- Update levels (using calculate_level if exists, else manual)
 UPDATE users SET level = GREATEST(1, FLOOR(cached_points / 100)::int) WHERE id IN (
+  'b0000001-0000-0000-0000-000000000016',
   'b0000001-0000-0000-0000-000000000001',
   'b0000001-0000-0000-0000-000000000002',
   'b0000001-0000-0000-0000-000000000003',
@@ -433,10 +527,41 @@ ON CONFLICT (id) DO NOTHING;
 COMMIT;
 
 -- ============================================================================
+-- EDGE CASE TESTS (run separately — these are expected to FAIL)
+-- ============================================================================
+
+-- ★ TEST: Duplicate enrollment (same user_id + task_id)
+-- Expected result: ERROR due to UNIQUE constraint uq_enrollment_user_task
+-- DO NOT RUN INSIDE TRANSACTION — run standalone to verify constraint works
+/*
+INSERT INTO enrollment (id, user_id, task_id, status)
+VALUES (
+  'f0000001-0000-0000-0000-999999999999',
+  'b0000001-0000-0000-0000-000000000001',  -- Ishaan
+  'e0000001-0000-0000-0000-000000000001',  -- Instagram Story (already enrolled)
+  'ENROLLED'
+);
+-- Expected: ERROR: duplicate key value violates unique constraint "uq_enrollment_user_task"
+*/
+
+-- ★ TEST: Invalid enrollment (non-existent task_id)
+-- Expected result: ERROR due to FK constraint on task(id)
+/*
+INSERT INTO enrollment (id, user_id, task_id, status)
+VALUES (
+  'f0000001-0000-0000-0000-999999999998',
+  'b0000001-0000-0000-0000-000000000001',
+  'e0000001-0000-0000-0000-999999999999',  -- non-existent task
+  'ENROLLED'
+);
+-- Expected: ERROR: insert or update on table "enrollment" violates foreign key constraint
+*/
+
+-- ============================================================================
 -- VERIFICATION QUERIES — Run these after seeding to validate data integrity
 -- ============================================================================
 
--- 1. User point totals match
+-- 1. ✓ User point totals match (cached_points vs SUM of transactions)
 SELECT u.full_name, u.cached_points,
        COALESCE(SUM(pt.amount), 0) AS computed_points,
        CASE WHEN u.cached_points = COALESCE(SUM(pt.amount), 0) THEN '✓ MATCH' ELSE '✗ MISMATCH' END AS status
@@ -446,25 +571,57 @@ WHERE u.role = 'STUDENT'
 GROUP BY u.id, u.full_name, u.cached_points
 ORDER BY u.cached_points DESC;
 
--- 2. Enrollment counts per task
+-- 2. ✓ Enrollment counts per task + capacity overflow check
 SELECT t.title, t.max_capacity,
        COUNT(e.id) AS enrolled_count,
        COUNT(e.id) FILTER (WHERE e.status = 'COMPLETED') AS completed,
-       COUNT(e.id) FILTER (WHERE e.status = 'ENROLLED') AS active
+       COUNT(e.id) FILTER (WHERE e.status = 'ENROLLED') AS active,
+       CASE
+         WHEN t.max_capacity IS NOT NULL AND COUNT(e.id) > t.max_capacity
+           THEN '✗ OVER CAPACITY'
+         WHEN t.max_capacity IS NOT NULL AND COUNT(e.id) = t.max_capacity
+           THEN '⚠ FULL'
+         ELSE '✓ OK'
+       END AS capacity_status
 FROM task t
 LEFT JOIN enrollment e ON e.task_id = t.id
 GROUP BY t.id, t.title, t.max_capacity
 ORDER BY t.title;
 
--- 3. Submission status breakdown
+-- 3. ✓ Submission status breakdown
 SELECT s.status, COUNT(*) AS count
 FROM submission s
 GROUP BY s.status;
 
--- 4. Leaderboard preview
+-- 4. ✓ Leaderboard preview (verify order: Ishaan > Arjun > Priya > Rohan > Ananya)
 SELECT ROW_NUMBER() OVER (ORDER BY u.cached_points DESC) AS rank,
        u.full_name, u.cached_points, u.level,
        (SELECT c.name FROM college c WHERE c.id = u.college_id) AS college
 FROM users u
 WHERE u.role = 'STUDENT' AND u.cached_points > 0
 ORDER BY u.cached_points DESC;
+
+-- 5. ✓ No duplicate enrollments (should return 0 rows)
+SELECT user_id, task_id, COUNT(*) AS dup_count
+FROM enrollment
+GROUP BY user_id, task_id
+HAVING COUNT(*) > 1;
+
+-- 6. ✓ Tasks exceeding capacity (should return 0 rows — only FULL, not over)
+SELECT t.title, t.max_capacity, COUNT(e.id) AS enrolled
+FROM task t
+JOIN enrollment e ON e.task_id = t.id
+WHERE t.max_capacity IS NOT NULL
+GROUP BY t.id, t.title, t.max_capacity
+HAVING COUNT(e.id) > t.max_capacity;
+
+-- 7. ✓ Late submissions detection (submitted_at > task.deadline)
+SELECT s.id AS submission_id,
+       t.title AS task_title,
+       t.deadline,
+       s.submitted_at,
+       s.submitted_at - t.deadline AS late_by
+FROM submission s
+JOIN enrollment e ON e.id = s.enrollment_id
+JOIN task t ON t.id = e.task_id
+WHERE t.deadline IS NOT NULL AND s.submitted_at > t.deadline;

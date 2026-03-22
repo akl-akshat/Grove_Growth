@@ -38,7 +38,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  -- FIX #1: Compute rank in subquery FIRST, then paginate
+  -- FIX #1+#6: Rank in subquery, pre-limit rows for performance
   SELECT ranked.* FROM (
     SELECT
       ROW_NUMBER() OVER (ORDER BY u.cached_points DESC, u.created_at ASC) AS rank,
@@ -49,13 +49,17 @@ AS $$
       u.cached_points,
       u.level,
       COALESCE(b.cnt, 0) AS badge_count
-    FROM users u
+    FROM (
+      -- FIX #6: Pre-limit rows BEFORE joins to avoid ranking entire table
+      SELECT * FROM users
+      WHERE is_active = true AND role = 'STUDENT'
+      ORDER BY cached_points DESC, created_at ASC
+      LIMIT p_limit + p_offset
+    ) u
     LEFT JOIN college c ON c.id = u.college_id
     LEFT JOIN LATERAL (
       SELECT COUNT(*) AS cnt FROM user_badge WHERE user_id = u.id
     ) b ON true
-    WHERE u.is_active = true
-      AND u.role = 'STUDENT'
   ) ranked
   ORDER BY ranked.rank
   LIMIT p_limit
@@ -93,7 +97,6 @@ AS $$
       u.avatar_url,
       COALESCE(w.weekly_points, 0) AS weekly_points
     FROM users u
-    -- FIX #3: LEFT JOIN so users with 0 weekly activity still appear
     LEFT JOIN LATERAL (
       SELECT SUM(pt.amount) FILTER (WHERE pt.amount > 0) AS weekly_points
       FROM points_transaction pt
@@ -355,7 +358,8 @@ DECLARE
   _badge              RECORD;
   _newly_earned       TEXT[] := '{}';
   _met                BOOLEAN;
-  _relevant_types     TEXT[];
+  -- FIX #7: Track which criteria types have un-earned badges
+  _needed_types       TEXT[];
 BEGIN
   -- Get user stats in one query
   SELECT cached_points, streak_days INTO _user
@@ -363,33 +367,54 @@ BEGIN
 
   IF _user IS NULL THEN RETURN '{"badges_earned":[]}'::jsonb; END IF;
 
-  -- Pre-compute all stats needed for badge evaluation
-  SELECT COUNT(*) INTO _completed_tasks
-  FROM enrollment
-  WHERE user_id = p_user_id AND status = 'COMPLETED';
+  -- FIX #7: First discover WHICH criteria_types have un-earned badges
+  -- This avoids computing expensive stats (campaigns, post_likes, rank)
+  -- when no badges of that type exist or all are already earned.
+  SELECT array_agg(DISTINCT b.criteria_type) INTO _needed_types
+  FROM badge b
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_badge ub
+    WHERE ub.user_id = p_user_id AND ub.badge_id = b.id
+  );
 
-  SELECT COUNT(DISTINCT t.campaign_id) INTO _campaigns_completed
-  FROM enrollment e
-  JOIN task t ON t.id = e.task_id
-  WHERE e.user_id = p_user_id AND e.status = 'COMPLETED';
+  -- Early exit: user has all existing badges
+  IF _needed_types IS NULL THEN
+    RETURN '{"badges_earned":[]}'::jsonb;
+  END IF;
 
-  SELECT COALESCE(MAX(p.likes_count), 0) INTO _max_post_likes
-  FROM post p
-  WHERE p.user_id = p_user_id;
+  -- Only compute stats for criteria types that have un-earned badges
+  _completed_tasks := 0;
+  _campaigns_completed := 0;
+  _max_post_likes := 0;
+  _percentile := 0;
 
-  _rank_data := public.get_user_rank(p_user_id);
-  _percentile := COALESCE((_rank_data ->> 'percentile')::NUMERIC, 0);
+  IF 'tasks_completed' = ANY(_needed_types) THEN
+    SELECT COUNT(*) INTO _completed_tasks
+    FROM enrollment WHERE user_id = p_user_id AND status = 'COMPLETED';
+  END IF;
 
-  -- FIX #4: Build list of criteria types worth checking
-  -- Only fetch badges whose criteria_type matters given the user's stats
-  _relevant_types := ARRAY['tasks_completed', 'streak_days', 'total_points',
-                           'leaderboard_pct', 'post_likes', 'campaigns_completed'];
+  IF 'campaigns_completed' = ANY(_needed_types) THEN
+    SELECT COUNT(DISTINCT t.campaign_id) INTO _campaigns_completed
+    FROM enrollment e
+    JOIN task t ON t.id = e.task_id
+    WHERE e.user_id = p_user_id AND e.status = 'COMPLETED';
+  END IF;
 
-  -- FIX #4: Only loop over un-earned badges with relevant criteria types
+  IF 'post_likes' = ANY(_needed_types) THEN
+    SELECT COALESCE(MAX(p.likes_count), 0) INTO _max_post_likes
+    FROM post p WHERE p.user_id = p_user_id;
+  END IF;
+
+  IF 'leaderboard_pct' = ANY(_needed_types) THEN
+    _rank_data := public.get_user_rank(p_user_id);
+    _percentile := COALESCE((_rank_data ->> 'percentile')::NUMERIC, 0);
+  END IF;
+
+  -- Loop only un-earned badges with needed criteria types
   FOR _badge IN
     SELECT b.*
     FROM badge b
-    WHERE b.criteria_type = ANY(_relevant_types)
+    WHERE b.criteria_type = ANY(_needed_types)
       AND NOT EXISTS (
         SELECT 1 FROM user_badge ub
         WHERE ub.user_id = p_user_id AND ub.badge_id = b.id
@@ -401,8 +426,6 @@ BEGIN
       WHEN 'tasks_completed'     THEN _met := _completed_tasks >= _badge.criteria_value;
       WHEN 'streak_days'         THEN _met := _user.streak_days >= _badge.criteria_value;
       WHEN 'total_points'        THEN _met := _user.cached_points >= _badge.criteria_value;
-      -- FIX #5: criteria_value IS the percentile threshold directly
-      -- e.g. criteria_value=99 means "must be in top 1%" (percentile >= 99)
       WHEN 'leaderboard_pct'     THEN _met := _percentile >= _badge.criteria_value;
       WHEN 'post_likes'          THEN _met := _max_post_likes >= _badge.criteria_value;
       WHEN 'campaigns_completed' THEN _met := _campaigns_completed >= _badge.criteria_value;

@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/authStore";
+import { useCurrentUser } from "@/hooks/useSupabase";
 
 export default function StudentSettingsPage() {
   const router = useRouter();
-  const { user, logout, isLoading } = useAuthStore();
+  const { logout, isLoading } = useAuthStore();
+  const { data: user } = useCurrentUser();
 
   async function handleLogout() {
     await logout();
@@ -32,7 +34,7 @@ export default function StudentSettingsPage() {
               <span className="material-symbols-outlined text-primary text-3xl leading-none">person</span>
             </div>
             <div>
-              <p className="font-headline font-black text-xl">{user?.name ?? "Student"}</p>
+              <p className="font-headline font-black text-xl">{user?.full_name ?? "Student"}</p>
               <p className="text-slate-500 text-sm mt-0.5">{user?.email ?? "—"}</p>
               <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-label font-bold uppercase tracking-widest">
                 Campus Ambassador
@@ -42,7 +44,7 @@ export default function StudentSettingsPage() {
 
           <div className="space-y-3">
             {[
-              { label: "Name", value: user?.name ?? "—" },
+              { label: "Name", value: user?.full_name ?? "—" },
               { label: "Email", value: user?.email ?? "—" },
               { label: "User ID", value: user?.id ?? "—", mono: true },
             ].map((row) => (

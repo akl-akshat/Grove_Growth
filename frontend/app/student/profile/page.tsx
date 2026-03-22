@@ -1,12 +1,12 @@
 "use client";
 
-import { useAuthStore } from "@/lib/authStore";
+import { useCurrentUser } from "@/hooks/useSupabase";
 
 export default function StudentProfilePage() {
-  const { user } = useAuthStore();
+  const { data: user } = useCurrentUser();
 
   const MOCK = {
-    name: user?.name ?? "Arjun Mehta",
+    name: user?.full_name ?? "Arjun Mehta",
     email: user?.email ?? "student@grovegrowth.com",
     college: "IIT Bombay",
     level: 12,

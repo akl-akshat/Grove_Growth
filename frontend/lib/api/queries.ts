@@ -30,14 +30,21 @@ function throwOnError<T>(result: { data: T | null; error: unknown }): T {
 // ─── Campaign Queries ───────────────────────────────────────────
 
 export async function getCampaigns(status?: string) {
-  let query = supabase.from("campaign").select("*").order("created_at", { ascending: false });
+  let query = supabase
+    .from("campaign")
+    .select("id, title, description, brand_name, status, start_date, end_date, created_by, created_at")
+    .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   return throwOnError<Campaign[]>(await query);
 }
 
 export async function getCampaignById(id: string) {
   return throwOnError<Campaign>(
-    await supabase.from("campaign").select("*").eq("id", id).single()
+    await supabase
+      .from("campaign")
+      .select("id, title, description, brand_name, status, start_date, end_date, created_by, created_at")
+      .eq("id", id)
+      .single()
   );
 }
 
@@ -63,19 +70,47 @@ export async function deleteCampaign(id: string) {
 export async function getTasks(filters?: { campaign_id?: string; status?: string }) {
   let query = supabase
     .from("task")
-    .select("*, campaign:campaign_id(id, name)")
+    // Join campaign for title, count enrollments
+    .select(`
+      id, campaign_id, title, description, points_reward,
+      submission_type, max_capacity, deadline, status, created_by, created_at,
+      campaign:campaign_id(id, title),
+      enrollment_count:enrollment(count)
+    `)
     .order("created_at", { ascending: false });
 
   if (filters?.campaign_id) query = query.eq("campaign_id", filters.campaign_id);
   if (filters?.status) query = query.eq("status", filters.status);
 
-  return throwOnError<Task[]>(await query);
+  const raw = throwOnError<Record<string, unknown>[]>(await query);
+  // Supabase returns enrollment count as [{count: N}] — flatten to a number
+  return raw.map((t) => ({
+    ...t,
+    enrollment_count: Array.isArray(t.enrollment_count)
+      ? Number((t.enrollment_count as { count: number }[])[0]?.count ?? 0)
+      : 0,
+  })) as Task[];
 }
 
 export async function getTaskById(id: string) {
-  return throwOnError<Task>(
-    await supabase.from("task").select("*, campaign:campaign_id(id, name)").eq("id", id).single()
+  const raw = throwOnError<Record<string, unknown>>(
+    await supabase
+      .from("task")
+      .select(`
+        id, campaign_id, title, description, points_reward,
+        submission_type, max_capacity, deadline, status, created_by, created_at,
+        campaign:campaign_id(id, title),
+        enrollment_count:enrollment(count)
+      `)
+      .eq("id", id)
+      .single()
   );
+  return {
+    ...raw,
+    enrollment_count: Array.isArray(raw.enrollment_count)
+      ? Number((raw.enrollment_count as { count: number }[])[0]?.count ?? 0)
+      : 0,
+  } as Task;
 }
 
 export async function createTask(task: Partial<Task>) {
@@ -97,17 +132,25 @@ export async function deleteTask(id: string) {
 
 // ─── Enrollment Queries ─────────────────────────────────────────
 
-export async function getMyEnrollments() {
+export async function getMyEnrollments(): Promise<Enrollment[]> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  return throwOnError<Enrollment[]>(
-    await supabase
-      .from("enrollment")
-      .select("*, task:task_id(*, campaign:campaign_id(id, name))")
-      .eq("user_id", user.id)
-      .order("enrolled_at", { ascending: false })
-  );
+  const { data, error } = await supabase
+    .from("enrollment")
+    .select(`
+      id, user_id, task_id, status, enrolled_at, completed_at,
+      task:task_id(
+        id, title, description, points_reward, submission_type,
+        max_capacity, deadline, status, created_by, created_at,
+        campaign:campaign_id(id, title)
+      )
+    `)
+    .eq("user_id", user.id)
+    .order("enrolled_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as unknown as Enrollment[];
 }
 
 export async function getEnrollmentForTask(taskId: string) {

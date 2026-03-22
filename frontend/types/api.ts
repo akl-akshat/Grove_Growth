@@ -123,12 +123,13 @@ export interface TaskDetail {
 
 export interface Campaign {
   id: string;
-  name: string;
+  title: string;           // DB column is `title`, not `name`
   description: string | null;
-  status: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  brand_name: string | null;
+  status: "DRAFT" | "ACTIVE" | "ENDED";  // actual enum values
   start_date: string | null;
   end_date: string | null;
-  image_url: string | null;
+  created_by: string;
   created_at: string;
 }
 
@@ -138,21 +139,24 @@ export interface Task {
   title: string;
   description: string | null;
   points_reward: number;
-  submission_type: "FILE" | "URL" | "FORM";
+  submission_type: "FILE" | "URL" | "FORM";  // uppercase enum, matches DB
   max_capacity: number | null;
-  deadline: string | null;
-  status: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
+  deadline: string | null;                   // TIMESTAMPTZ
+  status: "DRAFT" | "ACTIVE" | "CLOSED";    // actual enum values
+  created_by: string;
   created_at: string;
-  campaign?: Campaign;
-  enrollment_count?: number;
+  // Joined fields
+  campaign?: Pick<Campaign, "id" | "title">; // joined `campaign:campaign_id(id,title)`
+  enrollment_count?: number;                 // from count subquery
 }
 
 export interface Enrollment {
   id: string;
   user_id: string;
   task_id: string;
-  status: "ENROLLED" | "SUBMITTED" | "COMPLETED" | "DROPPED";
+  status: "ENROLLED" | "COMPLETED" | "DROPPED";  // actual enum values
   enrolled_at: string;
+  completed_at: string | null;
   task?: Task;
 }
 

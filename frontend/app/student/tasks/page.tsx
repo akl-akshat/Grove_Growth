@@ -48,7 +48,7 @@ export default function TaskListPage() {
   const filtered = (tasks ?? []).filter(
     (t: Task) =>
       t.title.toLowerCase().includes(search.toLowerCase()) ||
-      (t.campaign?.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
+      (t.campaign?.title ?? "").toLowerCase().includes(search.toLowerCase()) ||
       (t.description ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
@@ -87,7 +87,7 @@ export default function TaskListPage() {
                 >
                   <option value="">All Campaigns</option>
                   {campaigns.map((c: Campaign) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.id} value={c.id}>{c.title}</option>
                   ))}
                 </select>
               )}
@@ -103,7 +103,7 @@ export default function TaskListPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-3">
-                    <h3 className="text-lg font-bold text-white truncate">{activeCampaign.name}</h3>
+                    <h3 className="text-lg font-bold text-white truncate">{activeCampaign.title}</h3>
                     <span className="flex-shrink-0 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-bold uppercase tracking-wider border border-emerald-500/20">
                       {activeCampaign.status}
                     </span>

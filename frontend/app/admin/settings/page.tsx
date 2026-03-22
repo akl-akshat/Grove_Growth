@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/authStore";
+import { useCurrentUser } from "@/hooks/useSupabase";
 
 export default function AdminSettingsPage() {
   const router = useRouter();
-  const { user, logout, isLoading } = useAuthStore();
+  const { logout, isLoading } = useAuthStore();
+  const { data: user } = useCurrentUser();
 
   async function handleLogout() {
     await logout();
@@ -37,12 +39,10 @@ export default function AdminSettingsPage() {
               </span>
             </div>
             <div>
-              <p className="font-headline font-black text-xl">
-                {user?.name ?? "Admin User"}
-              </p>
+              <p className="font-headline font-black text-xl">{user?.full_name ?? "Admin User"}</p>
               <p className="text-slate-500 text-sm mt-0.5">{user?.email ?? "—"}</p>
               <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-label font-bold uppercase tracking-widest">
-                {user?.role ?? "admin"}
+                {user?.role ?? "ADMIN"}
               </span>
             </div>
           </div>
@@ -51,7 +51,7 @@ export default function AdminSettingsPage() {
             <div className="flex items-center justify-between py-3 border-t border-[#222222]">
               <div>
                 <p className="font-label text-[10px] uppercase tracking-widest text-slate-500 mb-0.5">Name</p>
-                <p className="text-sm font-medium">{user?.name ?? "—"}</p>
+                <p className="text-sm font-medium">{user?.full_name ?? "—"}</p>
               </div>
               <button className="text-xs text-primary font-label uppercase tracking-widest hover:brightness-125 transition-all">
                 Edit

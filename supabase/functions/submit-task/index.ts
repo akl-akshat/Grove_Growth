@@ -1,7 +1,9 @@
 // supabase/functions/submit-task/index.ts
 // ─────────────────────────────────────────────────────────────────────────────
 // Submit proof for an enrolled task.
-// Validates: auth, enrollment ownership, task active, submission type matching.
+// HARDENED: Strong storage path validation, enrollment ownership check,
+// submission type matching, and respects partial unique index
+// (only one PENDING/APPROVED submission per enrollment).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
@@ -13,6 +15,41 @@ import {
   errorResponse,
   successResponse,
 } from "../_shared/supabase.ts";
+
+// ── FIX #5: Strong storage path validation ──
+function validateStoragePath(
+  fileUrl: string,
+  userId: string,
+  enrollmentId: string
+): { valid: boolean; reason?: string } {
+  // Expected format: submissions/{user_id}/{enrollment_id}/filename
+  // The URL from Supabase storage contains the bucket + path
+
+  // Extract path after /storage/v1/object/
+  // or validate raw path format
+  const pathParts = fileUrl.split("/");
+
+  // Find the user_id segment in the path
+  const userIdIndex = pathParts.indexOf(userId);
+  if (userIdIndex === -1) {
+    return { valid: false, reason: "File path must contain your user ID" };
+  }
+
+  // Verify enrollment_id follows user_id in the path
+  if (pathParts[userIdIndex + 1] !== enrollmentId) {
+    return {
+      valid: false,
+      reason: "File path must be in format: {user_id}/{enrollment_id}/filename",
+    };
+  }
+
+  // Ensure the path is within the 'submissions' bucket
+  if (!fileUrl.includes("submissions")) {
+    return { valid: false, reason: "File must be in the 'submissions' bucket" };
+  }
+
+  return { valid: true };
+}
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -61,7 +98,8 @@ serve(async (req: Request) => {
       .single();
 
     if (taskErr || !task) return errorResponse("Task not found", 404);
-    if (task.status !== "ACTIVE") return errorResponse("Task is no longer active");
+    if (task.status !== "ACTIVE")
+      return errorResponse("Task is no longer active");
 
     if (task.deadline && new Date(task.deadline) < new Date()) {
       return errorResponse("Task deadline has passed");
@@ -80,39 +118,45 @@ serve(async (req: Request) => {
       return errorResponse("form_data is required for FORM submissions");
     }
 
-    // Ensure no cross-type data
+    // ── FIX #5: Validate storage path for FILE submissions ──
+    if (subType === "FILE" && file_url) {
+      const pathCheck = validateStoragePath(file_url, userId, enrollment_id);
+      if (!pathCheck.valid) {
+        return errorResponse(
+          `Invalid file path: ${pathCheck.reason}`,
+          403
+        );
+      }
+    }
+
+    // Build clean submission payload — only the correct type field
     const submissionPayload: Record<string, unknown> = {
       enrollment_id,
       notes: notes || null,
       status: "PENDING",
+      file_url: subType === "FILE" ? file_url : null,
+      link_url: subType === "URL" ? link_url : null,
+      form_data: subType === "FORM" ? form_data : null,
     };
 
-    if (subType === "FILE") {
-      // Validate the file path starts with user's folder
-      if (file_url && !file_url.includes(`/${userId}/`)) {
-        return errorResponse("Invalid file path: must be in your storage folder", 403);
-      }
-      submissionPayload.file_url = file_url;
-      submissionPayload.link_url = null;
-      submissionPayload.form_data = null;
-    } else if (subType === "URL") {
-      submissionPayload.link_url = link_url;
-      submissionPayload.file_url = null;
-      submissionPayload.form_data = null;
-    } else if (subType === "FORM") {
-      submissionPayload.form_data = form_data;
-      submissionPayload.file_url = null;
-      submissionPayload.link_url = null;
-    }
-
     // ── 6. Insert submission ──
+    // Partial unique index (uq_submission_pending_or_approved)
+    // prevents multiple active submissions per enrollment.
     const { data: submission, error: subErr } = await svc
       .from("submission")
       .insert(submissionPayload)
       .select("id, submitted_at")
       .single();
 
-    if (subErr) throw subErr;
+    if (subErr) {
+      // Handle partial unique index violation
+      if (subErr.code === "23505") {
+        return errorResponse(
+          "You already have an active submission for this task. Wait for review or contact admin."
+        );
+      }
+      throw subErr;
+    }
 
     return successResponse(
       {

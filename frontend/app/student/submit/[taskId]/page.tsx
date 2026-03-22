@@ -1,32 +1,157 @@
 "use client";
 
-import { useState, use } from "react";
+import { useState, use, useCallback } from "react";
 import Link from "next/link";
-import StudentSidebar from "@/components/navigation/StudentSidebar";
+import { useRouter } from "next/navigation";
+import { useTaskById, useEnrollmentForTask, useSubmitTask } from "@/hooks/useSupabase";
+import { useAuthStore } from "@/lib/authStore";
+import { supabase } from "@/lib/supabase";
+
+// ── Page ─────────────────────────────────────────────────────────
 
 export default function SubmissionPage({ params }: { params: Promise<{ taskId: string }> }) {
-  const unwrappedParams = use(params);
-  const taskId = unwrappedParams.taskId;
-  const [form, setForm] = useState({ url: "", notes: "", agreed: false });
+  const { taskId } = use(params);
+  const router = useRouter();
+  const userId = useAuthStore((s) => s.userId);
+
+  const { data: task, isLoading: taskLoading } = useTaskById(taskId);
+  const { data: enrollment, isLoading: enrollLoading } = useEnrollmentForTask(taskId);
+  const submitMutation = useSubmitTask();
+
+  // Form state
   const [file, setFile] = useState<File | null>(null);
+  const [url, setUrl] = useState("");
+  const [formText, setFormText] = useState("");
+  const [notes, setNotes] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value, type } = e.target;
-    setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  // ── Submission handler ──
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-  };
+    if (!enrollment || !task || !userId) return;
+    setSubmitError(null);
 
+    try {
+      let fileUrl: string | undefined;
+      let linkUrl: string | undefined;
+      let formData: Record<string, unknown> | undefined;
+
+      // Handle by submission type
+      switch (task.submission_type) {
+        case "FILE": {
+          if (!file) { setSubmitError("Please select a file to upload."); return; }
+          setUploading(true);
+
+          const ext = file.name.split(".").pop() ?? "bin";
+          const path = `${userId}/${enrollment.id}/${Date.now()}.${ext}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from("submissions")
+            .upload(path, file, { upsert: false });
+
+          if (uploadError) {
+            setSubmitError(`Upload failed: ${uploadError.message}`);
+            setUploading(false);
+            return;
+          }
+
+          // Get the full path (not signed URL — edge function stores the path)
+          fileUrl = path;
+          setUploading(false);
+          break;
+        }
+        case "URL": {
+          if (!url.trim()) { setSubmitError("Please enter a URL."); return; }
+          try { new URL(url); } catch { setSubmitError("Invalid URL format."); return; }
+          linkUrl = url.trim();
+          break;
+        }
+        case "FORM": {
+          if (!formText.trim()) { setSubmitError("Please enter a description."); return; }
+          formData = { description: formText.trim() };
+          break;
+        }
+      }
+
+      // Call edge function
+      submitMutation.mutate(
+        {
+          enrollment_id: enrollment.id,
+          ...(fileUrl && { file_url: fileUrl }),
+          ...(linkUrl && { link_url: linkUrl }),
+          ...(formData && { form_data: formData }),
+          ...(notes.trim() && { notes: notes.trim() }),
+        },
+        {
+          onSuccess: () => setSubmitted(true),
+          onError: (err) => setSubmitError(err instanceof Error ? err.message : "Submission failed"),
+        }
+      );
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Unexpected error");
+      setUploading(false);
+    }
+  }, [enrollment, task, userId, file, url, formText, notes, submitMutation]);
+
+  // ── Loading state ──
+  if (taskLoading || enrollLoading) {
+    return (
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-slate-500 text-sm">Loading task...</span>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Guard: Task not found ──
+  if (!task) {
+    return (
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <span className="material-symbols-outlined text-4xl text-slate-600 mb-4 block">error</span>
+          <p className="text-slate-400 text-lg">Task not found.</p>
+          <Link href="/student/tasks" className="text-primary text-sm mt-4 block hover:brightness-125">← Back to Tasks</Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Guard: Not enrolled ──
+  if (!enrollment) {
+    return (
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <span className="material-symbols-outlined text-4xl text-amber-500 mb-4 block">warning</span>
+          <p className="text-slate-400 text-lg">You must enroll in this task before submitting.</p>
+          <Link href={`/student/tasks/${taskId}`} className="text-primary text-sm mt-4 block hover:brightness-125">← Enroll in Task</Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Guard: Task not active ──
+  if (task.status !== "ACTIVE") {
+    return (
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <span className="material-symbols-outlined text-4xl text-slate-600 mb-4 block">lock</span>
+          <p className="text-slate-400 text-lg">This task is no longer accepting submissions.</p>
+          <Link href="/student/tasks" className="text-primary text-sm mt-4 block hover:brightness-125">← Back to Tasks</Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Success state ──
   if (submitted) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] text-[#f5f6f8] font-display flex items-center justify-center">
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-        <StudentSidebar />
-        <div className="lg:ml-20 flex flex-col items-center gap-6 text-center p-8 max-w-lg">
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-6 text-center max-w-lg">
           <div className="size-24 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center shadow-[0_0_40px_rgba(204,255,0,0.2)] animate-pulse">
             <span className="material-symbols-outlined text-primary text-5xl">task_alt</span>
           </div>
@@ -41,48 +166,55 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
+  // ── Derived ──
+  const isPending = uploading || submitMutation.isPending;
+  const canSubmit =
+    agreed &&
+    !isPending &&
+    (task.submission_type === "FILE" ? !!file
+      : task.submission_type === "URL" ? !!url.trim()
+      : !!formText.trim());
+
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-[#f5f6f8] font-display">
-      <StudentSidebar />
+    <main className="p-6 lg:p-12 pb-24 max-w-4xl mx-auto">
+      {/* ── BREADCRUMB ── */}
+      <div className="flex items-center gap-2 text-[#94a3b8] text-sm mb-8 font-label">
+        <Link href="/student/tasks" className="hover:text-primary transition-colors">Campaign Tasks</Link>
+        <span className="material-symbols-outlined text-sm">chevron_right</span>
+        <Link href={`/student/tasks/${taskId}`} className="hover:text-primary transition-colors">Task Details</Link>
+        <span className="material-symbols-outlined text-sm">chevron_right</span>
+        <span className="text-[#f5f6f8]">Submit Proof</span>
+      </div>
 
-      <main className="lg:ml-20 p-6 lg:p-12 pb-24 max-w-4xl mx-auto">
-        {/* ── BREADCRUMB ── */}
-        <div className="flex items-center gap-2 text-[#94a3b8] text-sm mb-8 font-label">
-          <Link href="/student/tasks" className="hover:text-primary transition-colors">Campaign Tasks</Link>
-          <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <Link href={`/student/tasks/${taskId}`} className="hover:text-primary transition-colors">Task Details</Link>
-          <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <span className="text-[#f5f6f8]">Submit Proof</span>
-        </div>
+      {/* ── HEADING ── */}
+      <div className="mb-10">
+        <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-3 block">Proof of Work</span>
+        <h1 className="font-accent text-4xl lg:text-5xl font-black uppercase tracking-tight leading-none mb-3">
+          Submit Proof
+        </h1>
+        <p className="text-[#94a3b8] text-lg">Provide evidence that you have completed the task requirements.</p>
+      </div>
 
-        {/* ── HEADING ── */}
-        <div className="mb-10">
-          <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-3 block">Proof of Work</span>
-          <h1 className="font-accent text-4xl lg:text-5xl font-black uppercase tracking-tight leading-none mb-3">
-            Submit Proof
-          </h1>
-          <p className="text-[#94a3b8] text-lg">Provide evidence that you have completed the task requirements.</p>
-        </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-
-          {/* Task Reference */}
-          <div className="bg-[#161616] rounded-2xl p-6 border border-[#222222] flex items-center gap-4">
-            <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-              <span className="material-symbols-outlined text-primary">task</span>
-            </div>
-            <div>
-              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Submitting for</p>
-              <p className="font-bold text-lg">Unboxing Reel (Instagram)</p>
-              <p className="text-[#94a3b8] text-sm">Summer Referral Blast · 500 XP</p>
-            </div>
+        {/* Task Reference Card */}
+        <div className="bg-[#161616] rounded-2xl p-6 border border-[#222222] flex items-center gap-4">
+          <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
+            <span className="material-symbols-outlined text-primary">task</span>
           </div>
+          <div>
+            <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Submitting for</p>
+            <p className="font-bold text-lg">{task.title}</p>
+            <p className="text-[#94a3b8] text-sm">{task.campaign?.title ?? "Campaign"} · {task.points_reward} XP</p>
+          </div>
+        </div>
 
-          {/* File Upload */}
+        {/* ── Submission Type: FILE ── */}
+        {task.submission_type === "FILE" && (
           <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">
             <h3 className="font-accent text-sm uppercase tracking-widest text-[#94a3b8] mb-6">Upload Proof File</h3>
             <label className="block w-full">
@@ -98,7 +230,9 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
                 </div>
                 <div className="text-center">
                   <p className="font-bold text-lg">{file ? file.name : "Drop your file here"}</p>
-                  <p className="text-[#94a3b8] text-sm mt-1">{file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Supports MP4, MOV, JPG, PNG, PDF — Max 100MB"}</p>
+                  <p className="text-[#94a3b8] text-sm mt-1">
+                    {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Supports MP4, MOV, JPG, PNG, PDF — Max 50MB"}
+                  </p>
                 </div>
                 {!file && (
                   <span className="px-6 py-2 bg-[#1a1a1a] border border-[#333333] rounded-full text-sm font-bold font-label uppercase tracking-wider hover:border-primary transition-colors">
@@ -108,70 +242,96 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
               </div>
             </label>
           </div>
+        )}
 
-          {/* OR Divider */}
-          <div className="flex items-center gap-4">
-            <div className="flex-1 h-px bg-[#222222]" />
-            <span className="font-label text-xs uppercase tracking-widest text-[#94a3b8]">or paste a link</span>
-            <div className="flex-1 h-px bg-[#222222]" />
-          </div>
-
-          {/* Public URL */}
+        {/* ── Submission Type: URL ── */}
+        {task.submission_type === "URL" && (
           <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">
             <h3 className="font-accent text-sm uppercase tracking-widest text-[#94a3b8] mb-6">Public Post URL</h3>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-[#94a3b8]">link</span>
               <input
                 type="url"
-                name="url"
-                value={form.url}
-                onChange={handleChange}
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://www.instagram.com/reel/..."
                 className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl pl-12 pr-4 py-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
               />
             </div>
           </div>
+        )}
 
-          {/* Notes */}
+        {/* ── Submission Type: FORM ── */}
+        {task.submission_type === "FORM" && (
           <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">
-            <h3 className="font-accent text-sm uppercase tracking-widest text-[#94a3b8] mb-6">Additional Notes <span className="text-[10px] normal-case tracking-normal text-[#94a3b8]/50">(Optional)</span></h3>
+            <h3 className="font-accent text-sm uppercase tracking-widest text-[#94a3b8] mb-6">Describe Your Work</h3>
             <textarea
-              name="notes"
-              value={form.notes}
-              onChange={handleChange}
-              rows={4}
-              placeholder="Describe the work you completed, any challenges, or additional context..."
+              value={formText}
+              onChange={(e) => setFormText(e.target.value)}
+              rows={6}
+              placeholder="Describe what you did, how you completed the task, and any relevant details..."
               className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm resize-none"
             />
           </div>
+        )}
 
-          {/* Agreement */}
-          <label className="flex items-start gap-4 cursor-pointer group">
-            <div className={`size-5 rounded flex items-center justify-center border-2 mt-0.5 transition-all ${form.agreed ? "bg-primary border-primary" : "border-[#333333] group-hover:border-[#94a3b8]"}`}>
-              {form.agreed && <span className="material-symbols-outlined text-black text-sm">check</span>}
-            </div>
-            <input type="checkbox" name="agreed" checked={form.agreed} onChange={handleChange} className="hidden" />
-            <p className="text-sm text-[#94a3b8] leading-relaxed">
-              I confirm that this submission is original work, meets all campaign requirements, and does not violate any platform terms of service.
-            </p>
-          </label>
+        {/* Notes (always shown) */}
+        <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">
+          <h3 className="font-accent text-sm uppercase tracking-widest text-[#94a3b8] mb-6">
+            Additional Notes <span className="text-[10px] normal-case tracking-normal text-[#94a3b8]/50">(Optional)</span>
+          </h3>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={4}
+            placeholder="Any extra context, challenges faced, or things the reviewer should know..."
+            className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm resize-none"
+          />
+        </div>
 
-          {/* Submit CTA */}
-          <div className="flex flex-col sm:flex-row gap-4 pt-4">
-            <button
-              type="submit"
-              disabled={!form.agreed || (!file && !form.url)}
-              className="flex-1 bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
-            >
-              <span className="material-symbols-outlined">send</span>
-              Submit Proof
-            </button>
-            <Link href={`/student/tasks/${taskId}`} className="sm:w-1/3 bg-[#1a1a1a] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#222222] transition-all text-center">
-              Cancel
-            </Link>
+        {/* Agreement */}
+        <label className="flex items-start gap-4 cursor-pointer group">
+          <div className={`size-5 rounded flex items-center justify-center border-2 mt-0.5 transition-all ${agreed ? "bg-primary border-primary" : "border-[#333333] group-hover:border-[#94a3b8]"}`}>
+            {agreed && <span className="material-symbols-outlined text-black text-sm">check</span>}
           </div>
-        </form>
-      </main>
-    </div>
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="hidden" />
+          <p className="text-sm text-[#94a3b8] leading-relaxed">
+            I confirm that this submission is original work, meets all campaign requirements, and does not violate any platform terms of service.
+          </p>
+        </label>
+
+        {/* Error */}
+        {submitError && (
+          <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-center gap-3">
+            <span className="material-symbols-outlined text-rose-400">error</span>
+            <p className="text-rose-400 text-sm">{submitError}</p>
+          </div>
+        )}
+
+        {/* Submit CTA */}
+        <div className="flex flex-col sm:flex-row gap-4 pt-4">
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="flex-1 bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
+          >
+            {isPending ? (
+              <>
+                <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                {uploading ? "Uploading..." : "Submitting..."}
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined">send</span>
+                Submit Proof
+              </>
+            )}
+          </button>
+          <Link href={`/student/tasks/${taskId}`} className="sm:w-1/3 bg-[#1a1a1a] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#222222] transition-all text-center">
+            Cancel
+          </Link>
+        </div>
+      </form>
+    </main>
   );
 }

@@ -1,4 +1,5 @@
 import StudentSidebar from "@/components/navigation/StudentSidebar";
+import Link from "next/link";
 
 export const metadata = { title: "Rewards — Grove Growth" };
 
@@ -43,7 +44,7 @@ export default function RewardsPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar activeIcon="redeem" />
+      <StudentSidebar />
 
       <main className="lg:ml-20 p-6 lg:p-12 pb-24 lg:pb-12">
 
@@ -148,10 +149,10 @@ export default function RewardsPage() {
             <h3 className="font-headline text-2xl font-black mb-2">Need more coins?</h3>
             <p className="text-[#94a3b8]">Complete active campaigns and tasks to earn more coins and unlock premium rewards.</p>
           </div>
-          <a href="/student/tasks" className="bg-primary text-black font-bold px-8 py-4 rounded-full hover:brightness-110 transition-all whitespace-nowrap shadow-[0_0_20px_rgba(204,255,0,0.2)] flex items-center gap-2">
+          <Link href="/student/tasks" className="bg-primary text-black font-bold px-8 py-4 rounded-full hover:brightness-110 transition-all whitespace-nowrap shadow-[0_0_20px_rgba(204,255,0,0.2)] flex items-center gap-2">
             Browse Campaigns
             <span className="material-symbols-outlined">arrow_forward</span>
-          </a>
+          </Link>
         </div>
       </main>
     </div>

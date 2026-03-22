@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, use } from "react";
 import Link from "next/link";
 import StudentSidebar from "@/components/navigation/StudentSidebar";
 
-export default function SubmissionPage({ params }: { params: { taskId: string } }) {
+export default function SubmissionPage({ params }: { params: Promise<{ taskId: string }> }) {
+  const unwrappedParams = use(params);
+  const taskId = unwrappedParams.taskId;
   const [form, setForm] = useState({ url: "", notes: "", agreed: false });
   const [file, setFile] = useState<File | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -29,7 +31,7 @@ export default function SubmissionPage({ params }: { params: { taskId: string } 
             <span className="material-symbols-outlined text-primary text-5xl">task_alt</span>
           </div>
           <h1 className="font-accent text-4xl font-black uppercase tracking-tight">Submission Received!</h1>
-          <p className="text-[#94a3b8] text-lg">Your proof has been submitted and is pending review. You'll be notified once it's approved.</p>
+          <p className="text-[#94a3b8] text-lg">Your proof has been submitted and is pending review. You&apos;ll be notified once it&apos;s approved.</p>
           <div className="flex flex-col sm:flex-row gap-4 mt-4 w-full">
             <Link href="/student/tasks" className="flex-1 bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all text-center">
               Back to Tasks
@@ -45,15 +47,14 @@ export default function SubmissionPage({ params }: { params: { taskId: string } 
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#f5f6f8] font-display">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar activeIcon="assignment" />
+      <StudentSidebar />
 
       <main className="lg:ml-20 p-6 lg:p-12 pb-24 max-w-4xl mx-auto">
         {/* ── BREADCRUMB ── */}
         <div className="flex items-center gap-2 text-[#94a3b8] text-sm mb-8 font-label">
           <Link href="/student/tasks" className="hover:text-primary transition-colors">Campaign Tasks</Link>
           <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <Link href={`/student/tasks/${params.taskId}`} className="hover:text-primary transition-colors">Task Details</Link>
+          <Link href={`/student/tasks/${taskId}`} className="hover:text-primary transition-colors">Task Details</Link>
           <span className="material-symbols-outlined text-sm">chevron_right</span>
           <span className="text-[#f5f6f8]">Submit Proof</span>
         </div>
@@ -165,7 +166,7 @@ export default function SubmissionPage({ params }: { params: { taskId: string } 
               <span className="material-symbols-outlined">send</span>
               Submit Proof
             </button>
-            <Link href={`/student/tasks/${params.taskId}`} className="sm:w-1/3 bg-[#1a1a1a] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#222222] transition-all text-center">
+            <Link href={`/student/tasks/${taskId}`} className="sm:w-1/3 bg-[#1a1a1a] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#222222] transition-all text-center">
               Cancel
             </Link>
           </div>

@@ -47,7 +47,7 @@ export default function LeaderboardPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar activeIcon="leaderboard" />
+      <StudentSidebar />
 
       {/* Top Bar */}
       <header className="fixed top-0 left-20 right-0 z-40 bg-[#080808]/90 backdrop-blur-xl flex justify-between items-center px-8 h-20 border-b border-[#222222]/50">

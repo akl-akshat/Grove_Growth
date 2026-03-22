@@ -24,7 +24,7 @@ export default function CommunityPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar activeIcon="groups" />
+      <StudentSidebar />
 
       {/* Top Bar */}
       <header className="fixed top-0 left-20 right-0 z-40 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)] flex justify-between items-center px-6 h-16">

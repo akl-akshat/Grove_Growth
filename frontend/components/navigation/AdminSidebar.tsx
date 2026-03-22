@@ -8,8 +8,8 @@ const adminNavItems = [
   { href: "/admin/dashboard", icon: "dashboard", label: "Dashboard" },
   { href: "/admin/campaigns", icon: "campaign", label: "Campaigns" },
   { href: "/admin/colleges", icon: "group_work", label: "Brand Family" },
-  { href: "/admin/monitoring", icon: "monitoring", label: "Monitoring" },
-  { href: "/admin/notifications", icon: "notifications", label: "Notifications" },
+  { href: "/admin/monitoring", icon: "monitoring", label: "Monitoring", badge: 4 },
+  { href: "/admin/notifications", icon: "notifications", label: "Notifications", badge: 3 },
 ];
 
 export default function AdminSidebar() {
@@ -17,15 +17,35 @@ export default function AdminSidebar() {
 
   return (
     <>
-      <nav className="fixed left-0 top-0 h-screen w-64 z-40 bg-[#080808] border-r border-[#222222] flex flex-col py-8 px-4 hidden md:flex">
-        {/* Logo area */}
-        <div className="mb-12 px-4">
-          <h1 className="text-primary font-black italic text-xl tracking-tighter">Blueprint Admin</h1>
-          <p className="font-label uppercase tracking-[0.2em] text-[0.6rem] text-slate-500 mt-1">Elite Management</p>
+      {/*
+        ── DESKTOP SIDEBAR ─────────────────────────────────────────────────────
+        • Collapsed by default → w-16 (icons only)
+        • Expands to w-56 on hover → overlays content (no layout shift)
+        • 'group' on the nav enables child selectors like group-hover:w-56
+        • All transitions on 'width' at 250ms ease
+      */}
+      <nav
+        className={cn(
+          "group fixed left-0 top-0 h-screen z-50",
+          "flex-col py-8 hidden md:flex",
+          "bg-[#080808] border-r border-[#222222]",
+          "w-16 hover:w-56",
+          "overflow-hidden",
+          "transition-[width] duration-250 ease-in-out"
+        )}
+      >
+        {/* ── Logo ── */}
+        <div className="mb-10 px-3.5 flex items-center gap-3 overflow-hidden flex-shrink-0 h-9">
+          <span className="material-symbols-outlined text-primary text-2xl flex-shrink-0">forest</span>
+          {/* Label fades/slides in only when expanded */}
+          <div className="overflow-hidden w-0 group-hover:w-auto transition-all duration-250 whitespace-nowrap opacity-0 group-hover:opacity-100">
+            <p className="text-primary font-black italic text-base leading-none tracking-tighter">Grove Growth</p>
+            <p className="text-slate-500 text-[0.5rem] uppercase tracking-[0.2em] font-label mt-0.5">Admin Console</p>
+          </div>
         </div>
 
-        {/* Links */}
-        <div className="flex-1 space-y-2">
+        {/* ── Nav Links ── */}
+        <div className="flex-1 flex flex-col gap-1 px-2">
           {adminNavItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
@@ -33,36 +53,57 @@ export default function AdminSidebar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-4 py-3 transition-all duration-300",
+                  "flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden",
                   isActive
-                    ? "text-primary border-r-2 border-primary bg-[#121212] font-bold"
-                    : "text-slate-500 hover:text-white hover:bg-[#1a1a1a] hover:translate-x-1"
+                    ? "text-primary bg-primary/10 border-r-2 border-primary"
+                    : "text-slate-500 hover:text-white hover:bg-white/5"
                 )}
               >
-                <span className="material-symbols-outlined">{item.icon}</span>
-                <span className="font-label uppercase tracking-[0.2em] text-[0.75rem]">{item.label}</span>
+                {/* Icon — always visible, fixed width */}
+                <span className="material-symbols-outlined text-[22px] flex-shrink-0 leading-none">
+                  {item.icon}
+                </span>
+
+                {/* Label — only visible when sidebar is wide */}
+                <span className="font-label text-[0.7rem] uppercase tracking-[0.15em] whitespace-nowrap overflow-hidden w-0 group-hover:w-auto opacity-0 group-hover:opacity-100 transition-all duration-250">
+                  {item.label}
+                </span>
+
+                {/* Badge */}
+                {item.badge && item.badge > 0 && (
+                  <span
+                    className={cn(
+                      "absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-full text-[0.5rem] font-black min-w-[16px] text-center",
+                      "opacity-0 group-hover:opacity-100 transition-opacity duration-200",
+                      isActive ? "bg-primary text-black" : "bg-primary/10 text-primary border border-primary/20"
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </Link>
             );
           })}
         </div>
 
-        {/* Profile Footer */}
-        <div className="mt-auto pt-8 border-t border-[#222222]">
-          <div className="flex items-center gap-4 px-4 py-3 text-slate-400 hover:text-primary transition-colors cursor-pointer group">
-            <div className="w-10 h-10 rounded-full border border-[#222222] group-hover:border-primary overflow-hidden bg-[#1a1a1a] flex items-center justify-center">
-              <span className="material-symbols-outlined text-xl">admin_panel_settings</span>
+        {/* ── Profile Footer ── */}
+        <div className="mt-auto px-2 border-t border-[#222222] pt-4">
+          <div className="flex items-center gap-3 px-2 py-2 rounded-xl cursor-pointer hover:bg-white/5 transition-colors overflow-hidden">
+            <div className="w-8 h-8 rounded-full border border-[#222222] bg-[#1a1a1a] flex items-center justify-center flex-shrink-0">
+              <span className="material-symbols-outlined text-slate-400 text-base leading-none">admin_panel_settings</span>
             </div>
-            <div>
-              <p className="font-label uppercase tracking-[0.1em] text-[0.7rem] font-bold">Admin Profile</p>
-              <p className="text-[0.65rem] text-slate-600">Superuser</p>
+            <div className="overflow-hidden w-0 group-hover:w-auto opacity-0 group-hover:opacity-100 transition-all duration-250 whitespace-nowrap">
+              <p className="font-label text-[0.65rem] font-bold text-slate-300 uppercase tracking-wider">Admin User</p>
+              <p className="text-[0.55rem] text-slate-600 font-label uppercase">Growth Admin</p>
             </div>
-            <span className="material-symbols-outlined ml-auto text-sm">settings</span>
           </div>
         </div>
       </nav>
 
-      {/* Mobile nav (placeholder for now, matching student style roughly) */}
-      <nav className="fixed bottom-0 left-0 w-full z-50 bg-[#080808]/90 backdrop-blur-xl border-t border-[#222222] flex items-center justify-around py-3 px-4 md:hidden">
+      {/*
+        ── MOBILE BOTTOM NAV ────────────────────────────────────────────────────
+      */}
+      <nav className="fixed bottom-0 left-0 w-full z-50 bg-[#080808]/95 backdrop-blur-xl border-t border-[#222222] flex items-center justify-around py-2 px-4 md:hidden">
         {adminNavItems.slice(0, 5).map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
@@ -70,14 +111,19 @@ export default function AdminSidebar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-0.5 transition-colors",
+                "flex flex-col items-center gap-0.5 transition-colors relative p-2",
                 isActive ? "text-primary" : "text-slate-500"
               )}
             >
-              <span className="material-symbols-outlined text-xl">{item.icon}</span>
-              <span className="text-[9px] uppercase font-bold tracking-wider font-label">
+              <span className="material-symbols-outlined text-xl leading-none">{item.icon}</span>
+              <span className="text-[8px] uppercase font-bold tracking-wider font-label">
                 {item.label}
               </span>
+              {item.badge && item.badge > 0 && (
+                <span className="absolute top-0.5 right-0 w-4 h-4 rounded-full bg-primary text-black text-[8px] font-black flex items-center justify-center">
+                  {item.badge}
+                </span>
+              )}
             </Link>
           );
         })}

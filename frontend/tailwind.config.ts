@@ -59,6 +59,12 @@ const config: Config = {
         "neon-xl":  "0 0 40px rgba(204, 255, 0, 0.15)",
         "progress": "0 0 15px rgba(217, 255, 0, 0.5)",
       },
+      transitionDuration: {
+        "250": "250ms",
+      },
+      transitionProperty: {
+        width: "width",
+      },
     },
   },
   plugins: [],

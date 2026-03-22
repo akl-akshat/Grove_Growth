@@ -1,4 +1,3 @@
-import StudentSidebar from "@/components/navigation/StudentSidebar";
 import Link from "next/link";
 
 export const metadata = { title: "Rewards — Grove Growth" };
@@ -43,10 +42,7 @@ const USER_COINS = 2450;
 export default function RewardsPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar />
-
-      <main className="lg:ml-20 p-6 lg:p-12 pb-24 lg:pb-12">
+      <main className="p-6 lg:p-12 pb-24 lg:pb-12 min-w-0">
 
         {/* ── HEADER ── */}
         <header className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-12">

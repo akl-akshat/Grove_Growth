@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import StudentSidebar from "@/components/navigation/StudentSidebar";
 
 const POSTS = [
   {
@@ -23,33 +22,7 @@ export default function CommunityPage() {
 
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar />
-
-      {/* Top Bar */}
-      <header className="fixed top-0 left-20 right-0 z-40 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)] flex justify-between items-center px-6 h-16">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center justify-center text-primary">
-            <span className="material-symbols-outlined text-3xl">bolt</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <button className="text-[#94a3b8] hover:text-primary transition-colors active:scale-95">
-            <span className="material-symbols-outlined">notifications</span>
-          </button>
-          <button className="text-[#94a3b8] hover:text-primary transition-colors active:scale-95">
-            <span className="material-symbols-outlined">mail</span>
-          </button>
-          <button className="text-[#94a3b8] hover:text-primary transition-colors active:scale-95">
-            <span className="material-symbols-outlined">settings</span>
-          </button>
-          <div className="h-8 w-8 rounded-full border-2 border-primary bg-[#1a1a1a] flex items-center justify-center text-primary font-bold text-sm">
-            P
-          </div>
-        </div>
-      </header>
-
-      <main className="lg:ml-20 pt-16 min-h-screen grid grid-cols-12 gap-0">
+      <main className="min-h-screen grid grid-cols-12 gap-0 min-w-0">
 
         {/* ── FEED COLUMN ── */}
         <section className="col-span-12 xl:col-span-8 px-6 py-8 border-r border-[#222222]">

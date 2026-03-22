@@ -1,5 +1,3 @@
-import StudentSidebar from "@/components/navigation/StudentSidebar";
-
 export const metadata = { title: "Leaderboard — Grove Growth" };
 
 const PODIUM = [
@@ -46,28 +44,7 @@ const TABLE_ROWS = [
 export default function LeaderboardPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar />
-
-      {/* Top Bar */}
-      <header className="fixed top-0 left-20 right-0 z-40 bg-[#080808]/90 backdrop-blur-xl flex justify-between items-center px-8 h-20 border-b border-[#222222]/50">
-        <div />
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-3 bg-[#121212] px-4 py-1.5 rounded-full border border-[#222222]/30">
-            <span className="text-[0.7rem] font-label font-bold text-[#94a3b8] tracking-[0.15em] uppercase">1,250 PTS</span>
-            <div className="w-px h-3.5 bg-[#222222]/50" />
-            <span className="text-[0.7rem] font-label font-bold text-primary tracking-[0.15em] uppercase">LVL 24</span>
-          </div>
-          <button className="p-2.5 rounded-lg hover:bg-[#121212] hover:text-primary transition-all">
-            <span className="material-symbols-outlined">notifications</span>
-          </button>
-          <div className="w-10 h-10 rounded-full border-2 border-primary shadow-[0_0_10px_rgba(204,255,0,0.2)] bg-[#1a1a1a] flex items-center justify-center text-primary font-bold">
-            P
-          </div>
-        </div>
-      </header>
-
-      <main className="lg:ml-20 pt-28 pb-20 px-8 max-w-7xl mx-auto">
+      <main className="p-6 lg:p-8 pb-24 min-w-0">
 
         {/* ── HEADING + FILTER ── */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">

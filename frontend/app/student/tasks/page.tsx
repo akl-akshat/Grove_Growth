@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import StudentSidebar from "@/components/navigation/StudentSidebar";
 
 interface Task {
   id: string;
@@ -94,10 +93,7 @@ export default function TaskListPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-slate-100 font-display">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar />
-
-      <div className="lg:ml-20 flex flex-col">
+      <div className="flex flex-col min-w-0">
         {/* ── HEADER ── */}
         <header className="p-8 lg:p-12">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">

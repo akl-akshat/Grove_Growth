@@ -1,4 +1,4 @@
-import StudentSidebar from "@/components/navigation/StudentSidebar";
+
 
 const MOCK_USER = { name: "Parsh", totalPts: 2450, level: 12, levelName: "Explorer", nextLevel: "Elite", ptsToNext: 150, levelProgress: 75 };
 const MOCK_ONGOING = [
@@ -28,10 +28,7 @@ export const metadata = { title: "Dashboard — Grove Growth" };
 export default function StudentDashboard() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] font-display text-slate-100">
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      <StudentSidebar />
-
-      <main className="lg:ml-20 p-4 lg:p-8 pb-24 lg:pb-8 max-w-7xl mx-auto">
+      <main className="p-4 lg:p-8 pb-24 lg:pb-8 min-w-0">
 
         {/* ── HEADER ── */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">

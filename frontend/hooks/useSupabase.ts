@@ -3,13 +3,12 @@
  *
  * React Query hooks — all data fetching goes through here.
  *
- * FIXES APPLIED:
- *   #2: useCurrentUser() caches profile in React Query (single DB call)
- *   #4: Hooks derive userId internally from auth store (no manual param)
- *   #6: All query keys from queryKeys factory
- *   #7: Mutations invalidate ALL affected queries (leaderboard, stats, etc.)
- *   #8: Optimistic updates for enroll + mark-read
- *   #9: All return types from @/types/api
+ * FINAL HARDENING:
+ *   - useCurrentUser() key includes userId → auto-clears on auth change
+ *   - ALL invalidations use queryKeys factory (no manual strings)
+ *   - Prefix keys used for bulk invalidation (all leaderboards, all stats)
+ *   - Optimistic updates use factory notification keys
+ *   - Hooks derive userId internally (no params)
  */
 
 "use client";
@@ -48,7 +47,6 @@ import {
   spinWheel,
 } from "@/lib/api/edge";
 import type {
-  AuthUser,
   LeaderboardEntry,
   WeeklyLeaderboardEntry,
   MonthlyLeaderboardEntry,
@@ -56,22 +54,23 @@ import type {
 } from "@/types/api";
 
 // ═══════════════════════════════════════════════════════════════
-// FIX #2 + #4: useCurrentUser — THE single source for user profile
+// useCurrentUser — THE single source for user profile
+// Key includes userId → cache auto-clears on login/logout
 // ═══════════════════════════════════════════════════════════════
 
 export function useCurrentUser() {
   const userId = useAuthStore((s) => s.userId);
 
   return useQuery({
-    queryKey: queryKeys.currentUser,
+    queryKey: queryKeys.currentUser(userId ?? "__none__"),
     queryFn: () => fetchUserProfile(userId!),
     enabled: !!userId,
-    staleTime: 5 * 60_000, // 5 min — profile rarely changes
+    staleTime: 5 * 60_000,
   });
 }
 
 // ═══════════════════════════════════════════════════════════════
-// FIX #4: useUserStats — derives userId internally
+// useUserStats — derives userId internally
 // ═══════════════════════════════════════════════════════════════
 
 export function useUserStats() {
@@ -219,8 +218,7 @@ export function useAdminStats() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// FIX #7: MUTATIONS — complete invalidation chains
-// FIX #8: Optimistic UI for enroll + mark-read
+// MUTATIONS — ALL invalidations use queryKeys factory
 // ═══════════════════════════════════════════════════════════════
 
 export function useEnrollInTask() {
@@ -243,8 +241,8 @@ export function useSubmitTask() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.myEnrollments });
       if (userId) qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
-      // FIX #7: Also invalidate leaderboard (points may have changed)
-      qc.invalidateQueries({ queryKey: ["leaderboard"] });
+      // Invalidate ALL leaderboard variants via prefix
+      qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
     },
   });
 }
@@ -256,9 +254,9 @@ export function useReviewSubmission() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.pendingSubmissions });
       qc.invalidateQueries({ queryKey: queryKeys.adminStats });
-      // FIX #7: Review affects points → invalidate leaderboard + user stats
-      qc.invalidateQueries({ queryKey: ["leaderboard"] });
-      qc.invalidateQueries({ queryKey: ["user-stats"] });
+      // Review affects points → invalidate ALL leaderboards + ALL user stats
+      qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys._userStatsPrefix });
     },
   });
 }
@@ -270,8 +268,10 @@ export function useRedeemReward() {
     mutationFn: (rewardId: string) => redeemReward(rewardId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.rewards });
-      if (userId) qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
-      qc.invalidateQueries({ queryKey: queryKeys.currentUser });
+      if (userId) {
+        qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
+        qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
+      }
     },
   });
 }
@@ -282,8 +282,10 @@ export function useDailyCheckin() {
   return useMutation({
     mutationFn: () => dailyCheckin(),
     onSuccess: () => {
-      if (userId) qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
-      qc.invalidateQueries({ queryKey: queryKeys.currentUser });
+      if (userId) {
+        qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
+        qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
+      }
     },
   });
 }
@@ -294,24 +296,33 @@ export function useSpinWheel() {
   return useMutation({
     mutationFn: () => spinWheel(),
     onSuccess: () => {
-      if (userId) qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
-      qc.invalidateQueries({ queryKey: queryKeys.currentUser });
+      if (userId) {
+        qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
+        qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
+      }
+      qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
     },
   });
 }
 
-// FIX #8: Optimistic update — mark notification as read instantly
+// Optimistic update — mark notification as read instantly
 export function useMarkNotificationRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (notifId: string) => markNotificationRead(notifId),
     onMutate: async (notifId) => {
-      // Cancel outgoing refetches
-      await qc.cancelQueries({ queryKey: ["notifications"] });
+      // Cancel outgoing refetches using prefix key
+      await qc.cancelQueries({ queryKey: queryKeys._notificationsPrefix });
+
+      // Snapshot for rollback
+      const prevNotifications = qc.getQueriesData<NotificationItem[]>({
+        queryKey: queryKeys._notificationsPrefix,
+      });
+      const prevCount = qc.getQueryData<number>(queryKeys.unreadCount);
 
       // Optimistically update all notification caches
       qc.setQueriesData<NotificationItem[]>(
-        { queryKey: ["notifications"] },
+        { queryKey: queryKeys._notificationsPrefix },
         (old) =>
           old?.map((n) => (n.id === notifId ? { ...n, is_read: true } : n))
       );
@@ -320,14 +331,22 @@ export function useMarkNotificationRead() {
       qc.setQueryData<number>(queryKeys.unreadCount, (old) =>
         old && old > 0 ? old - 1 : 0
       );
+
+      return { prevNotifications, prevCount };
     },
-    onError: () => {
-      // Rollback on error
-      qc.invalidateQueries({ queryKey: ["notifications"] });
-      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    onError: (_err, _notifId, context) => {
+      // Rollback to snapshots
+      if (context?.prevNotifications) {
+        for (const [key, data] of context.prevNotifications) {
+          qc.setQueryData(key, data);
+        }
+      }
+      if (context?.prevCount !== undefined) {
+        qc.setQueryData(queryKeys.unreadCount, context.prevCount);
+      }
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
       qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
     },
   });
@@ -338,19 +357,33 @@ export function useMarkAllRead() {
   return useMutation({
     mutationFn: () => markAllNotificationsRead(),
     onMutate: async () => {
-      await qc.cancelQueries({ queryKey: ["notifications"] });
+      await qc.cancelQueries({ queryKey: queryKeys._notificationsPrefix });
+
+      const prevNotifications = qc.getQueriesData<NotificationItem[]>({
+        queryKey: queryKeys._notificationsPrefix,
+      });
+      const prevCount = qc.getQueryData<number>(queryKeys.unreadCount);
+
       qc.setQueriesData<NotificationItem[]>(
-        { queryKey: ["notifications"] },
+        { queryKey: queryKeys._notificationsPrefix },
         (old) => old?.map((n) => ({ ...n, is_read: true }))
       );
       qc.setQueryData<number>(queryKeys.unreadCount, 0);
+
+      return { prevNotifications, prevCount };
     },
-    onError: () => {
-      qc.invalidateQueries({ queryKey: ["notifications"] });
-      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    onError: (_err, _vars, context) => {
+      if (context?.prevNotifications) {
+        for (const [key, data] of context.prevNotifications) {
+          qc.setQueryData(key, data);
+        }
+      }
+      if (context?.prevCount !== undefined) {
+        qc.setQueryData(queryKeys.unreadCount, context.prevCount);
+      }
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["notifications"] });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
       qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
     },
   });

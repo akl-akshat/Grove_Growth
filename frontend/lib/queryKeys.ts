@@ -7,7 +7,12 @@
 
 export const queryKeys = {
   // ── Auth / User ──
-  currentUser: ["current-user"] as const,
+  currentUser: (userId: string) => ["current-user", userId] as const,
+
+  // ── Prefix keys for bulk invalidation (e.g. invalidate ALL leaderboards) ──
+  _leaderboardPrefix: ["leaderboard"] as const,
+  _userStatsPrefix: ["user-stats"] as const,
+  _notificationsPrefix: ["notifications"] as const,
 
   // ── User Stats ──
   userStats: (userId: string) => ["user-stats", userId] as const,

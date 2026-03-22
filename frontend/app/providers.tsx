@@ -3,8 +3,10 @@
 /**
  * app/providers.tsx
  *
- * FIX #5: AuthGate — waits for auth initialization before rendering children.
- * FIX #10: React Query configured with retry:1, refetchOnWindowFocus:false.
+ * HARDENING:
+ *   - AuthGate blocks UI until auth initialized
+ *   - React Query: retry:1, refetchOnWindowFocus:false
+ *   - Cache clear on logout via _onLogout callback
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,9 +16,9 @@ import { useAuthStore } from "@/lib/authStore";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,                    // FIX #10
-      refetchOnWindowFocus: false, // FIX #10
-      staleTime: 30_000,           // Default 30s stale
+      retry: 1,
+      refetchOnWindowFocus: false,
+      staleTime: 30_000,
     },
     mutations: {
       retry: 0,
@@ -24,21 +26,18 @@ const queryClient = new QueryClient({
   },
 });
 
-// Export for use in mutation hooks to access queryClient outside of React
 export { queryClient };
 
-/**
- * AuthGate — renders children ONLY after auth state is initialized.
- * Shows a loading spinner during session check.
- * FIX #5: No UI renders before auth is ready.
- */
 function AuthGate({ children }: { children: ReactNode }) {
   const initialize = useAuthStore((s) => s.initialize);
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const setOnLogout = useAuthStore((s) => s.setOnLogout);
 
   useEffect(() => {
+    // FIX #7: Register cache-clear callback so logout/sign-out clears all queries
+    setOnLogout(() => queryClient.clear());
     initialize();
-  }, [initialize]);
+  }, [initialize, setOnLogout]);
 
   if (!isInitialized) {
     return (

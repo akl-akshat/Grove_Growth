@@ -1,0 +1,234 @@
+"use client";
+
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useCreateTask, useCampaigns } from "@/hooks/useSupabase";
+import type { Campaign } from "@/types/api";
+
+function CreateTaskForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedCampaign = searchParams.get("campaignId") ?? "";
+  const createMutation = useCreateTask();
+  const { data: campaigns } = useCampaigns();
+
+  const [campaignId, setCampaignId] = useState(preselectedCampaign);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [pointsReward, setPointsReward] = useState("");
+  const [submissionType, setSubmissionType] = useState<"FILE" | "URL" | "FORM">("FILE");
+  const [maxCapacity, setMaxCapacity] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!campaignId) { setError("Please select a campaign."); return; }
+    if (!title.trim()) { setError("Title is required."); return; }
+    const pts = Number(pointsReward);
+    if (!pts || pts <= 0) { setError("Points reward must be a positive number."); return; }
+    setError(null);
+
+    createMutation.mutate(
+      {
+        campaign_id: campaignId,
+        title: title.trim(),
+        description: description.trim() || null,
+        points_reward: pts,
+        submission_type: submissionType,
+        max_capacity: maxCapacity ? Number(maxCapacity) : null,
+        deadline: deadline || null,
+        status,
+      } as Parameters<typeof createMutation.mutate>[0],
+      {
+        onSuccess: () => router.push(preselectedCampaign ? `/admin/campaigns/${preselectedCampaign}` : "/admin/campaigns"),
+        onError: (err) => setError(err instanceof Error ? err.message : "Failed to create task"),
+      }
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Campaign */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Campaign *</label>
+        <select
+          value={campaignId}
+          onChange={(e) => setCampaignId(e.target.value)}
+          className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+        >
+          <option value="">Select a campaign...</option>
+          {(campaigns ?? []).map((c: Campaign) => (
+            <option key={c.id} value={c.id}>{c.title}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Title */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Task Title *</label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. Unboxing Reel (Instagram)"
+          className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+        />
+      </div>
+
+      {/* Description */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Description</label>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={4}
+          placeholder="Describe the task requirements..."
+          className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm resize-none"
+        />
+      </div>
+
+      {/* Points + Submission Type */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Points Reward * (XP)</label>
+          <input
+            type="number"
+            value={pointsReward}
+            onChange={(e) => setPointsReward(e.target.value)}
+            min="1"
+            placeholder="e.g. 500"
+            className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+          />
+        </div>
+
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Submission Type *</label>
+          <div className="flex gap-2">
+            {(["FILE", "URL", "FORM"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setSubmissionType(t)}
+                className={`flex-1 px-3 py-2.5 rounded-xl text-sm font-bold border transition-all ${
+                  submissionType === t
+                    ? "bg-primary/10 text-primary border-primary/20"
+                    : "bg-[#0a0a0a] text-[#94a3b8] border-[#222222] hover:border-[#333333]"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Capacity + Deadline */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Max Capacity <span className="text-[#94a3b8]/50 normal-case">(leave empty for ∞)</span></label>
+          <input
+            type="number"
+            value={maxCapacity}
+            onChange={(e) => setMaxCapacity(e.target.value)}
+            min="1"
+            placeholder="e.g. 50"
+            className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+          />
+        </div>
+
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Deadline</label>
+          <input
+            type="datetime-local"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+          />
+        </div>
+      </div>
+
+      {/* Status */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Status</label>
+        <div className="flex gap-3">
+          {(["DRAFT", "ACTIVE"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatus(s)}
+              className={`px-5 py-2.5 rounded-xl text-sm font-bold border transition-all ${
+                status === s
+                  ? s === "ACTIVE"
+                    ? "bg-primary/10 text-primary border-primary/20"
+                    : "bg-orange-500/10 text-orange-500 border-orange-500/20"
+                  : "bg-[#0a0a0a] text-[#94a3b8] border-[#222222] hover:border-[#333333]"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-center gap-3">
+          <span className="material-symbols-outlined text-rose-400">error</span>
+          <p className="text-rose-400 text-sm">{error}</p>
+        </div>
+      )}
+
+      {/* Submit */}
+      <div className="flex flex-col sm:flex-row gap-4 pt-4">
+        <button
+          type="submit"
+          disabled={createMutation.isPending}
+          className="flex-1 bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
+        >
+          {createMutation.isPending ? (
+            <>
+              <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+              Creating...
+            </>
+          ) : (
+            <>
+              <span className="material-symbols-outlined">add_circle</span>
+              Create Task
+            </>
+          )}
+        </button>
+        <Link
+          href={preselectedCampaign ? `/admin/campaigns/${preselectedCampaign}` : "/admin/campaigns"}
+          className="sm:w-1/3 bg-[#1a1a1a] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#222222] transition-all text-center"
+        >
+          Cancel
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+export default function CreateTaskPage() {
+  return (
+    <main className="p-6 lg:p-12 min-h-screen min-w-0 max-w-3xl mx-auto">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-[#94a3b8] text-sm mb-8 font-label">
+        <Link href="/admin/campaigns" className="hover:text-primary transition-colors">Campaigns</Link>
+        <span className="material-symbols-outlined text-sm">chevron_right</span>
+        <span className="text-[#f5f6f8]">Create Task</span>
+      </div>
+
+      <div className="mb-10">
+        <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-3 block">New Task</span>
+        <h1 className="font-headline text-4xl font-black tracking-tight">Create Task</h1>
+      </div>
+
+      <Suspense fallback={<div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>}>
+        <CreateTaskForm />
+      </Suspense>
+    </main>
+  );
+}

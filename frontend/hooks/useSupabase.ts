@@ -30,6 +30,7 @@ import {
 } from "@/lib/api/rpc";
 import {
   getCampaigns,
+  getCampaignById,
   getTasks,
   getTaskById,
   getMyEnrollments,
@@ -38,6 +39,8 @@ import {
   getSubmissionById,
   getRewards,
   getMyBadges,
+  createCampaign,
+  createTask,
 } from "@/lib/api/queries";
 import {
   enrollInTask,
@@ -223,6 +226,37 @@ export function useAdminStats() {
     queryKey: queryKeys.adminStats,
     queryFn: getAdminDashboardStats,
     staleTime: 30_000,
+  });
+}
+
+export function useCampaignById(id: string | undefined) {
+  return useQuery({
+    queryKey: ["campaign", id] as const,
+    queryFn: () => getCampaignById(id!),
+    enabled: !!id,
+  });
+}
+
+export function useCreateCampaign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Parameters<typeof createCampaign>[0]) => createCampaign(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
+  });
+}
+
+export function useCreateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Parameters<typeof createTask>[0]) => createTask(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys._tasksPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
   });
 }
 

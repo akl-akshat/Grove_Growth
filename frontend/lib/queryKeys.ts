@@ -14,6 +14,7 @@ export const queryKeys = {
   _userStatsPrefix: ["user-stats"] as const,
   _notificationsPrefix: ["notifications"] as const,
   _tasksPrefix: ["tasks"] as const,
+  _campaignsPrefix: ["campaigns"] as const,
 
   // ── User Stats ──
   userStats: (userId: string) => ["user-stats", userId] as const,

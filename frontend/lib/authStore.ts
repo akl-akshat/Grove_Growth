@@ -13,7 +13,7 @@
 
 import { create } from "zustand";
 import { supabase } from "./supabase";
-import { login as apiLogin, signup as apiSignup, logout as apiLogout } from "./api/auth";
+import { login as apiLogin, signup as apiSignup, logout as apiLogout, fetchUserProfile } from "./api/auth";
 
 interface AuthState {
   userId: string | null;
@@ -70,9 +70,18 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         const { data: { user } } = await supabase.auth.getUser();
 
         if (user) {
+          // Fetch actual role from public.users (not metadata)
+          let dbRole: "ADMIN" | "STUDENT" = roleFromMetadata(user);
+          try {
+            const profile = await fetchUserProfile(user.id);
+            dbRole = profile.role;
+          } catch {
+            // DB fetch failed — fall back to metadata role
+          }
+
           set({
             userId: user.id,
-            role: roleFromMetadata(user),
+            role: dbRole,
             isAuthenticated: true,
             isLoading: false,
             isInitialized: true,

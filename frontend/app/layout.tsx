@@ -7,6 +7,8 @@ import {
 } from "next/font/google";
 import "./globals.css";
 
+// Material Symbols is not available via next/font — load via link tag below
+
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -55,6 +57,13 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} ${bricolage.variable} dark`}
     >
+      <head>
+        {/* Material Symbols Outlined — required for all icon usage across the app */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+        />
+      </head>
       <body className="min-h-screen bg-[#080808] text-[#f5f6f8] antialiased">
         {children}
       </body>

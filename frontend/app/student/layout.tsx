@@ -2,18 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import StudentSidebar from "@/components/navigation/StudentSidebar";
-import { useAuthStore } from "@/lib/authStore";
+import RouteGuard from "@/components/auth/RouteGuard";
+import { useCurrentUser } from "@/hooks/useSupabase";
 
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { data: profile } = useCurrentUser();
 
   // Derive initials for avatar
-  const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+  const initials = profile?.full_name
+    ? profile.full_name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
     : "S";
 
   return (
+    <RouteGuard requiredRole="STUDENT">
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body selection:bg-primary selection:text-black">
       <StudentSidebar />
 
@@ -64,5 +66,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         {children}
       </div>
     </div>
+    </RouteGuard>
   );
 }

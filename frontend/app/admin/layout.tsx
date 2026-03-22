@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import AdminSidebar from "@/components/navigation/AdminSidebar";
+import RouteGuard from "@/components/auth/RouteGuard";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   return (
+    <RouteGuard requiredRole="ADMIN">
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body selection:bg-primary selection:text-black">
       <AdminSidebar />
 
@@ -52,5 +54,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {children}
       </div>
     </div>
+    </RouteGuard>
   );
 }

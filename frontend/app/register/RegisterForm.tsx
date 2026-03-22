@@ -1,27 +1,66 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import NeonButton from "@/components/ui/NeonButton";
-
-const MOCK_COLLEGES = [
-  "IIT Bombay", "IIT Delhi", "IIT Madras", "IIT Kharagpur", "BITS Pilani",
-  "SRCC Delhi", "DTU Delhi", "NIT Trichy", "IIIT Hyderabad", "Jadavpur University",
-  "VIT Vellore", "Manipal Institute", "Christ University", "Amity University",
-];
+import { useAuthStore } from "@/lib/authStore";
+import { supabase } from "@/lib/supabase";
+import GuestGuard from "@/components/auth/GuestGuard";
 
 export default function RegisterForm() {
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const { signup, isLoading, error, clearError } = useAuthStore();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [admissionNo, setAdmissionNo] = useState("");
+  const [college, setCollege] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [colleges, setColleges] = useState<{ id: string; name: string }[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Fetch real colleges from Supabase
+  useEffect(() => {
+    async function loadColleges() {
+      const { data } = await supabase
+        .from("college")
+        .select("id, name")
+        .order("name", { ascending: true });
+      if (data) setColleges(data);
+    }
+    loadColleges();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setLoading(false);
-    setSuccess(true);
+    clearError();
+    setValidationError(null);
+
+    // Client-side validation
+    if (password !== confirmPassword) {
+      setValidationError("Passwords do not match");
+      return;
+    }
+    if (password.length < 8) {
+      setValidationError("Password must be at least 8 characters");
+      return;
+    }
+
+    try {
+      const result = await signup(email, password, fullName, college || undefined);
+
+      if (result.needsEmailConfirmation) {
+        setSuccess(true);
+      } else {
+        // Auto-logged in — but student needs verification, show success
+        setSuccess(true);
+      }
+    } catch {
+      // Error displayed from store.error below
+    }
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -31,6 +70,7 @@ export default function RegisterForm() {
 
   if (success) {
     return (
+      <GuestGuard>
       <div className="text-center py-8">
         <div className="w-16 h-16 rounded-full bg-[#ccff00]/10 border border-[#ccff00]/30 flex items-center justify-center mx-auto mb-6">
           <span className="material-symbols-outlined text-[#ccff00] text-3xl">check_circle</span>
@@ -46,10 +86,14 @@ export default function RegisterForm() {
           <NeonButton variant="ghost">Back to Login</NeonButton>
         </Link>
       </div>
+      </GuestGuard>
     );
   }
 
+  const displayError = validationError || error;
+
   return (
+    <GuestGuard>
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Row: Full Name + Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -61,6 +105,8 @@ export default function RegisterForm() {
             type="text"
             placeholder="Parsh Jain"
             required
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
@@ -72,6 +118,8 @@ export default function RegisterForm() {
             type="email"
             placeholder="you@college.edu"
             required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
@@ -87,6 +135,8 @@ export default function RegisterForm() {
             type="tel"
             placeholder="+91 98765 43210"
             required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
@@ -98,23 +148,27 @@ export default function RegisterForm() {
             type="text"
             placeholder="2024BTCS001"
             required
+            value={admissionNo}
+            onChange={(e) => setAdmissionNo(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
       </div>
 
-      {/* College dropdown */}
+      {/* College dropdown — real data from Supabase */}
       <div>
         <label className="block font-label text-[0.65rem] tracking-[0.2em] text-[#94a3b8] uppercase mb-2">
           College
         </label>
         <select
           required
+          value={college}
+          onChange={(e) => setCollege(e.target.value)}
           className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-sm outline-none transition-all text-[#f5f6f8] appearance-none cursor-pointer"
         >
           <option value="" className="bg-[#121212] text-slate-500">Select your college…</option>
-          {MOCK_COLLEGES.map((col) => (
-            <option key={col} value={col} className="bg-[#121212]">{col}</option>
+          {colleges.map((col) => (
+            <option key={col.id} value={col.id} className="bg-[#121212]">{col.name}</option>
           ))}
         </select>
       </div>
@@ -130,6 +184,8 @@ export default function RegisterForm() {
             placeholder="Min 8 characters"
             required
             minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
@@ -141,6 +197,8 @@ export default function RegisterForm() {
             type="password"
             placeholder="Repeat password"
             required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             className="w-full bg-[#121212] border border-[#333333] focus:border-[#ccff00] focus:shadow-[0_0_0_2px_rgba(204,255,0,0.1)] rounded-xl px-4 py-3 text-[#f5f6f8] text-sm placeholder:text-slate-600 outline-none transition-all"
           />
         </div>
@@ -187,7 +245,14 @@ export default function RegisterForm() {
         </div>
       </div>
 
-      <NeonButton type="submit" loading={loading} className="w-full mt-2" size="lg">
+      {/* Error display */}
+      {displayError && (
+        <div className="bg-[#d53d18]/10 border border-[#d53d18]/30 rounded-xl px-4 py-3">
+          <p className="text-[#d53d18] text-xs font-body">{displayError}</p>
+        </div>
+      )}
+
+      <NeonButton type="submit" loading={isLoading} className="w-full mt-2" size="lg">
         Create Account
       </NeonButton>
 
@@ -195,5 +260,6 @@ export default function RegisterForm() {
         By registering, you agree to Grove Growth&apos;s Terms of Service and Privacy Policy.
       </p>
     </form>
+    </GuestGuard>
   );
 }

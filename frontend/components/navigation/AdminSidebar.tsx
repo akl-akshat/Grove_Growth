@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/lib/authStore";
 
 const adminNavItems = [
   { href: "/admin/dashboard", icon: "dashboard", label: "Dashboard" },
@@ -14,6 +15,13 @@ const adminNavItems = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const logoutAction = useAuthStore((s) => s.logout);
+
+  async function handleLogout() {
+    await logoutAction();
+    router.push("/login");
+  }
 
   return (
     <>
@@ -87,7 +95,7 @@ export default function AdminSidebar() {
         </div>
 
         {/* ── Profile Footer ── */}
-        <div className="mt-auto px-2 border-t border-[#222222] pt-4">
+        <div className="mt-auto px-2 border-t border-[#222222] pt-4 space-y-1">
           <div className="flex items-center gap-3 px-2 py-2 rounded-xl cursor-pointer hover:bg-white/5 transition-colors overflow-hidden">
             <div className="w-8 h-8 rounded-full border border-[#222222] bg-[#1a1a1a] flex items-center justify-center flex-shrink-0">
               <span className="material-symbols-outlined text-slate-400 text-base leading-none">admin_panel_settings</span>
@@ -97,6 +105,15 @@ export default function AdminSidebar() {
               <p className="text-[0.55rem] text-slate-600 font-label uppercase">Growth Admin</p>
             </div>
           </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-2.5 py-2.5 rounded-xl w-full text-slate-500 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 overflow-hidden"
+          >
+            <span className="material-symbols-outlined text-[22px] flex-shrink-0 leading-none">logout</span>
+            <span className="font-label text-[0.7rem] uppercase tracking-[0.15em] whitespace-nowrap overflow-hidden w-0 group-hover:w-auto opacity-0 group-hover:opacity-100 transition-all duration-250">
+              Logout
+            </span>
+          </button>
         </div>
       </nav>
 

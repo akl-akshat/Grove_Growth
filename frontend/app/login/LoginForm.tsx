@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import NeonButton from "@/components/ui/NeonButton";
 import { useAuthStore } from "@/lib/authStore";
+import GuestGuard from "@/components/auth/GuestGuard";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -17,9 +18,7 @@ export default function LoginForm() {
     clearError();
     try {
       const { role } = await login(email, password);
-      // Redirect based on role.
-      // When backend is connected: role comes from the JWT payload.
-      if (role === "admin") {
+      if (role === "ADMIN") {
         router.push("/admin/dashboard");
       } else {
         router.push("/student/dashboard");
@@ -30,6 +29,7 @@ export default function LoginForm() {
   }
 
   return (
+    <GuestGuard>
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Email */}
       <div>
@@ -95,5 +95,6 @@ export default function LoginForm() {
         </NeonButton>
       </Link>
     </form>
+    </GuestGuard>
   );
 }

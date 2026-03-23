@@ -163,7 +163,7 @@ export default function StudentDashboard() {
                 <span className="material-symbols-outlined text-2xl">leaderboard</span>
                 <div>
                   <span className="font-bold uppercase tracking-tight block">View Leaderboard</span>
-                  {rank > 0 && <span className="text-xs opacity-70">You're ranked #{rank}</span>}
+                  {rank > 0 && <span className="text-xs opacity-70">You&apos;re ranked #{rank}</span>}
                 </div>
               </div>
               <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>

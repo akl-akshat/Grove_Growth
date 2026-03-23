@@ -56,7 +56,7 @@ function AuthGate({ children }: { children: ReactNode }) {
 export default function Providers({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => { setMounted(true); }, []);
   if (!mounted) return null;
 
   return (

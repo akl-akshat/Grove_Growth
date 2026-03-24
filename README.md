@@ -20,7 +20,7 @@ Students complete brand tasks to earn points, climb leaderboards, and redeem rew
 
 ## 🎥 Demo
 
-### Live Application
+### Live Application (Demo Credentials)
 
 > **Student login:** `ishaan.sharma@test.com` / `password123`
 > **Admin login:** `admin@grovegrowth.com` / `password123`

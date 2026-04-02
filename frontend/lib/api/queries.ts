@@ -15,6 +15,8 @@ import type {
   Submission,
   Reward,
   UserBadge,
+  Redemption,
+  RedemptionRequest,
 } from "@/types/api";
 
 // ─── Helper ─────────────────────────────────────────────────────
@@ -219,7 +221,7 @@ export async function getSubmissionForEnrollment(enrollmentId: string) {
   return data as Submission | null;
 }
 
-// ─── Reward Queries ─────────────────────────────────────────────
+// ─── Reward Queries ─────────────────────────────────────────
 
 export async function getRewards() {
   return throwOnError<Reward[]>(
@@ -227,8 +229,105 @@ export async function getRewards() {
       .from("reward")
       .select("*")
       .eq("is_active", true)
-      .order("points_cost", { ascending: true })
+      .order("cost_points", { ascending: true })
   );
+}
+
+// Fetch the current user's own redemptions (for duplicate-request guard)
+export async function getMyRedemptions(): Promise<Redemption[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("redemption")
+    .select("id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at")
+    .eq("user_id", user.id)
+    .order("redeemed_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as Redemption[];
+}
+
+// Fetch all PENDING redemptions with user + reward details (admin only)
+export async function getPendingRedemptions(): Promise<RedemptionRequest[]> {
+  const { data, error } = await supabase
+    .from("redemption")
+    .select(`
+      id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at,
+      user:user_id(id, full_name, email, avatar_url),
+      reward:reward_id(id, name, icon, category)
+    `)
+    .eq("status", "PENDING")
+    .order("redeemed_at", { ascending: true });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as unknown as RedemptionRequest[];
+}
+
+// Admin: fetch ALL rewards (including inactive) for management page
+export async function getAllRewards(): Promise<Reward[]> {
+  return throwOnError<Reward[]>(
+    await supabase
+      .from("reward")
+      .select("*")
+      .order("created_at", { ascending: false })
+  );
+}
+
+export interface CreateRewardInput {
+  name: string;
+  description: string;
+  cost_points: number;
+  stock: number;
+  is_active: boolean;
+  icon?: string;
+  category?: string;
+}
+
+export async function createReward(input: CreateRewardInput): Promise<Reward> {
+  // Frontend duplicate-name check (best-effort; DB has no unique constraint)
+  const { data: existing } = await supabase
+    .from("reward")
+    .select("id")
+    .ilike("name", input.name.trim())
+    .limit(1);
+  if (existing && existing.length > 0) {
+    throw new Error(`A reward named "${input.name.trim()}" already exists.`);
+  }
+  return throwOnError<Reward>(
+    await supabase
+      .from("reward")
+      .insert({
+        name: input.name.trim(),
+        description: input.description.trim(),
+        cost_points: input.cost_points,
+        stock: input.stock,
+        is_active: input.is_active,
+        icon: input.icon?.trim() || null,
+        category: input.category?.trim() || null,
+      })
+      .select()
+      .single()
+  );
+}
+
+export async function updateReward(
+  id: string,
+  updates: Partial<CreateRewardInput>
+): Promise<Reward> {
+  return throwOnError<Reward>(
+    await supabase
+      .from("reward")
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select()
+      .single()
+  );
+}
+
+export async function deleteReward(id: string): Promise<void> {
+  const { error } = await supabase.from("reward").delete().eq("id", id);
+  if (error) throw new Error(normalizeError(error).message);
 }
 
 // ─── Badge Queries ──────────────────────────────────────────────

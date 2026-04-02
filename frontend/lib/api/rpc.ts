@@ -20,6 +20,7 @@ import type {
   NotificationItem,
   AdminDashboardStats,
   TaskDetail,
+  ProcessRedemptionResult,
 } from "@/types/api";
 
 // ─── Helper ─────────────────────────────────────────────────────
@@ -76,3 +77,8 @@ export const getAdminDashboardStats = () =>
 
 export const getTaskDetail = (taskId: string) =>
   rpc<TaskDetail>("get_task_detail", { p_task_id: taskId });
+
+export const processRedemption = (params: {
+  p_redemption_id: string;
+  p_action: "APPROVE" | "REJECT";
+}) => rpc<ProcessRedemptionResult>("process_redemption", params);

@@ -182,11 +182,52 @@ export interface Reward {
   id: string;
   name: string;
   description: string | null;
-  points_cost: number;
-  stock: number | null;
-  image_url: string | null;
+  cost_points: number;       // actual DB column (migration: cost_points)
+  stock: number;
+  icon: string | null;
+  category: string | null;
   is_active: boolean;
   created_at: string;
+  updated_at: string;
+}
+
+export interface Redemption {
+  id: string;
+  user_id: string;
+  reward_id: string;
+  points_spent: number;
+  status: "PENDING" | "FULFILLED" | "CANCELLED";
+  redeemed_at: string;
+  fulfilled_at: string | null;
+}
+
+export interface RedemptionRequest {
+  id: string;
+  user_id: string;
+  reward_id: string;
+  points_spent: number;
+  status: "PENDING" | "FULFILLED" | "CANCELLED";
+  redeemed_at: string;
+  fulfilled_at: string | null;
+  user: {
+    id: string;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+  };
+  reward: {
+    id: string;
+    name: string;
+    icon: string | null;
+    category: string | null;
+  };
+}
+
+export interface ProcessRedemptionResult {
+  success: boolean;
+  action: "APPROVE" | "REJECT";
+  redemption_id: string;
+  refunded_points: number;
 }
 
 export interface Badge {

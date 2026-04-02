@@ -41,7 +41,14 @@ import {
   getMyBadges,
   createCampaign,
   createTask,
+  getMyRedemptions,
+  getPendingRedemptions,
+  getAllRewards,
+  createReward,
+  updateReward,
+  deleteReward,
 } from "@/lib/api/queries";
+import type { CreateRewardInput } from "@/lib/api/queries";
 import {
   enrollInTask,
   submitTask,
@@ -50,6 +57,7 @@ import {
   dailyCheckin,
   spinWheel,
 } from "@/lib/api/edge";
+import { processRedemption } from "@/lib/api/rpc";
 import type {
   LeaderboardEntry,
   WeeklyLeaderboardEntry,
@@ -458,6 +466,98 @@ export function useMarkAllRead() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
       qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REDEMPTION HOOKS
+// ═══════════════════════════════════════════════════════════════
+
+// Student: own redemptions (for duplicate-request guard on rewards page)
+export function useMyRedemptions() {
+  return useQuery({
+    queryKey: queryKeys.myRedemptions,
+    queryFn: getMyRedemptions,
+    staleTime: 30_000,
+  });
+}
+
+// Admin: all PENDING redemptions with user + reward details
+export function usePendingRedemptions() {
+  return useQuery({
+    queryKey: queryKeys.pendingRedemptions,
+    queryFn: getPendingRedemptions,
+    staleTime: 15_000,
+  });
+}
+
+// Admin: approve or reject a redemption
+export function useProcessRedemption() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { redemptionId: string; action: "APPROVE" | "REJECT" }) =>
+      processRedemption({
+        p_redemption_id: params.redemptionId,
+        p_action: params.action,
+      }),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys._redemptionsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+      if (variables.action === "REJECT") {
+        qc.invalidateQueries({ queryKey: queryKeys._userStatsPrefix });
+        qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
+      }
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ADMIN REWARD MANAGEMENT HOOKS
+// ═══════════════════════════════════════════════════════════════
+
+export function useAllRewards() {
+  return useQuery({
+    queryKey: queryKeys.allRewards,
+    queryFn: getAllRewards,
+    staleTime: 30_000,
+  });
+}
+
+export function useCreateReward() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateRewardInput) => createReward(input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+      qc.invalidateQueries({ queryKey: queryKeys.rewards });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
+  });
+}
+
+export function useUpdateReward() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<CreateRewardInput> }) =>
+      updateReward(id, updates),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+      qc.invalidateQueries({ queryKey: queryKeys.rewards });
+    },
+  });
+}
+
+export function useDeleteReward() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteReward(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+      qc.invalidateQueries({ queryKey: queryKeys.rewards });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
     },
   });
 }

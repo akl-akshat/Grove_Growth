@@ -6,10 +6,11 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/authStore";
 
 const adminNavItems = [
-  { href: "/admin/dashboard", icon: "dashboard", label: "Dashboard" },
-  { href: "/admin/campaigns", icon: "campaign", label: "Campaigns" },
-  { href: "/admin/colleges", icon: "group_work", label: "Brand Family" },
-  { href: "/admin/monitoring", icon: "monitoring", label: "Monitoring", badge: 4 },
+  { href: "/admin/dashboard",     icon: "dashboard",     label: "Dashboard" },
+  { href: "/admin/campaigns",     icon: "campaign",      label: "Campaigns" },
+  { href: "/admin/rewards",       icon: "redeem",        label: "Rewards" },
+  { href: "/admin/colleges",      icon: "group_work",    label: "Brand Family" },
+  { href: "/admin/monitoring",    icon: "monitoring",    label: "Monitoring", badge: 4 },
   { href: "/admin/notifications", icon: "notifications", label: "Notifications", badge: 3 },
 ];
 

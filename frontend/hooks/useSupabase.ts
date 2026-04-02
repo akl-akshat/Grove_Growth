@@ -16,7 +16,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/authStore";
 import { queryKeys } from "@/lib/queryKeys";
-import { fetchUserProfile } from "@/lib/api/auth";
+import { fetchUserProfile, updateProfile, updateEmail } from "@/lib/api/auth";
 import {
   getLeaderboard,
   getWeeklyLeaderboard,
@@ -458,6 +458,42 @@ export function useMarkAllRead() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
       qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Profile Updates
+// ═══════════════════════════════════════════════════════════════
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  
+  return useMutation({
+    mutationFn: (updates: { full_name?: string; notification_preferences?: Record<string, boolean> }) => {
+      if (!userId) throw new Error("Not logged in");
+      return updateProfile(userId, updates);
+    },
+    onSuccess: () => {
+      if (userId) {
+        qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
+        qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
+      }
+    },
+  });
+}
+
+export function useUpdateEmail() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+
+  return useMutation({
+    mutationFn: (newEmail: string) => updateEmail(newEmail),
+    onSuccess: () => {
+      if (userId) {
+        qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
+      }
     },
   });
 }

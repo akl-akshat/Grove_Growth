@@ -18,6 +18,7 @@ export interface AuthUser {
   cached_points: number;
   level: number;
   streak_days: number;
+  notification_preferences?: Record<string, boolean> | null;
 }
 
 // ─── Leaderboard ────────────────────────────────────────────────

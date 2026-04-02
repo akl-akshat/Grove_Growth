@@ -18,7 +18,7 @@ import type { AuthUser, AppError } from "@/types/api";
 export async function fetchUserProfile(userId: string): Promise<AuthUser> {
   const { data, error } = await supabase
     .from("users")
-    .select("id, full_name, email, role, avatar_url, verification_status, cached_points, level, streak_days")
+    .select("id, full_name, email, role, avatar_url, verification_status, cached_points, level, streak_days, notification_preferences")
     .eq("id", userId)
     .single();
 
@@ -107,4 +107,42 @@ export async function logout(): Promise<void> {
 export async function getCurrentUserId(): Promise<string | null> {
   const { data: { user } } = await supabase.auth.getUser();
   return user?.id ?? null;
+}
+
+// ─── Update Profile ─────────────────────────────────────────────
+
+export async function updateProfile(userId: string, updates: { full_name?: string; notification_preferences?: Record<string, boolean> }): Promise<AuthUser> {
+  // Update the Auth metadata if full_name is present
+  if (updates.full_name) {
+    const { error: authError } = await supabase.auth.updateUser({
+      data: { full_name: updates.full_name },
+    });
+    if (authError) {
+      throw new Error(normalizeError(authError).message);
+    }
+  }
+
+  // Update the database record
+  const { data, error } = await supabase
+    .from("users")
+    .update(updates)
+    .eq("id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(normalizeError(error).message);
+  }
+
+  return data as AuthUser;
+}
+
+// ─── Update Email ───────────────────────────────────────────────
+
+export async function updateEmail(newEmail: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ email: newEmail });
+  
+  if (error) {
+    throw new Error(normalizeError(error).message);
+  }
 }

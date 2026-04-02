@@ -1,18 +1,69 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/authStore";
-import { useCurrentUser } from "@/hooks/useSupabase";
+import { useCurrentUser, useUpdateProfile, useUpdateEmail } from "@/hooks/useSupabase";
 
 export default function StudentSettingsPage() {
   const router = useRouter();
   const { logout, isLoading } = useAuthStore();
   const { data: user } = useCurrentUser();
+  
+  const updateProfileMutation = useUpdateProfile();
+  const updateEmailMutation = useUpdateEmail();
+
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [emailMsg, setEmailMsg] = useState("");
 
   async function handleLogout() {
     await logout();
     router.push("/login");
   }
+
+  async function handleSaveName() {
+    if (!nameInput.trim() || nameInput === user?.full_name) {
+      setEditingName(false);
+      return;
+    }
+    await updateProfileMutation.mutateAsync({ full_name: nameInput });
+    setEditingName(false);
+  }
+
+  async function handleSaveEmail() {
+    if (!emailInput.trim() || emailInput === user?.email) {
+      setEditingEmail(false);
+      return;
+    }
+    await updateEmailMutation.mutateAsync(emailInput);
+    setEmailMsg("A confirmation link has been sent to both your old and new email addresses.");
+    setEditingEmail(false);
+  }
+
+  async function handleTogglePref(key: string) {
+    const currentPrefs = user?.notification_preferences || {
+      campaign_updates: true,
+      task_deadlines: true,
+      leaderboard_changes: false,
+      new_reward_alerts: true,
+    };
+    const newPrefs = {
+      ...currentPrefs,
+      [key]: !currentPrefs[key],
+    };
+    await updateProfileMutation.mutateAsync({ notification_preferences: newPrefs });
+  }
+
+  const prefs = user?.notification_preferences || {
+    campaign_updates: true,
+    task_deadlines: true,
+    leaderboard_changes: false,
+    new_reward_alerts: true,
+  };
 
   return (
     <main className="p-6 lg:p-12 min-h-screen min-w-0">
@@ -22,6 +73,12 @@ export default function StudentSettingsPage() {
         <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-3 block">Account</span>
         <h1 className="font-headline text-4xl font-black tracking-tight mb-2">Settings</h1>
         <p className="text-slate-500 text-sm">Manage your account and preferences.</p>
+        
+        {emailMsg && (
+          <div className="mt-4 p-4 bg-primary/10 border border-primary text-primary rounded text-sm">
+            {emailMsg}
+          </div>
+        )}
       </div>
 
       <div className="max-w-2xl space-y-6">
@@ -43,23 +100,73 @@ export default function StudentSettingsPage() {
           </div>
 
           <div className="space-y-3">
-            {[
-              { label: "Name", value: user?.full_name ?? "—" },
-              { label: "Email", value: user?.email ?? "—" },
-              { label: "User ID", value: user?.id ?? "—", mono: true },
-            ].map((row) => (
-              <div key={row.label} className="flex items-center justify-between py-3 border-t border-[#222222]">
-                <div>
-                  <p className="font-label text-[10px] uppercase tracking-widest text-slate-500 mb-0.5">{row.label}</p>
-                  <p className={`text-sm font-medium ${row.mono ? "font-mono text-slate-400" : ""}`}>{row.value}</p>
-                </div>
-                {!row.mono && (
-                  <button className="text-xs text-primary font-label uppercase tracking-widest hover:brightness-125 transition-all">
+            {/* NAME ROW */}
+            <div className="flex items-center justify-between py-3 border-t border-[#222222]">
+              <div className="flex-1">
+                <p className="font-label text-[10px] uppercase tracking-widest text-slate-500 mb-0.5">Name</p>
+                {editingName ? (
+                  <input
+                    autoFocus
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    className="bg-transparent border-b border-primary text-sm font-medium focus:outline-none w-full max-w-xs"
+                  />
+                ) : (
+                  <p className="text-sm font-medium">{user?.full_name ?? "—"}</p>
+                )}
+              </div>
+              <div>
+                {editingName ? (
+                  <div className="flex gap-3">
+                    <button onClick={() => setEditingName(false)} className="text-xs text-slate-500 uppercase font-label">Cancel</button>
+                    <button onClick={handleSaveName} disabled={updateProfileMutation.isPending} className="text-xs text-primary uppercase font-label">Save</button>
+                  </div>
+                ) : (
+                  <button onClick={() => { setNameInput(user?.full_name || ""); setEditingName(true); }} className="text-xs text-primary font-label uppercase tracking-widest hover:brightness-125 transition-all">
                     Edit
                   </button>
                 )}
               </div>
-            ))}
+            </div>
+
+            {/* EMAIL ROW */}
+            <div className="flex items-center justify-between py-3 border-t border-[#222222]">
+              <div className="flex-1">
+                <p className="font-label text-[10px] uppercase tracking-widest text-slate-500 mb-0.5">Email</p>
+                {editingEmail ? (
+                  <input
+                    autoFocus
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    className="bg-transparent border-b border-primary text-sm font-medium focus:outline-none w-full max-w-xs"
+                  />
+                ) : (
+                  <p className="text-sm font-medium">{user?.email ?? "—"}</p>
+                )}
+              </div>
+              <div>
+                {editingEmail ? (
+                  <div className="flex gap-3">
+                    <button onClick={() => setEditingEmail(false)} className="text-xs text-slate-500 uppercase font-label">Cancel</button>
+                    <button onClick={handleSaveEmail} disabled={updateEmailMutation.isPending} className="text-xs text-primary uppercase font-label">Save</button>
+                  </div>
+                ) : (
+                  <button onClick={() => { setEmailInput(user?.email || ""); setEditingEmail(true); }} className="text-xs text-primary font-label uppercase tracking-widest hover:brightness-125 transition-all">
+                    Edit
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* USER ID ROW */}
+            <div className="flex items-center justify-between py-3 border-t border-[#222222]">
+              <div>
+                <p className="font-label text-[10px] uppercase tracking-widest text-slate-500 mb-0.5">User ID</p>
+                <p className="text-sm font-medium font-mono text-slate-400">{user?.id ?? "—"}</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -68,20 +175,25 @@ export default function StudentSettingsPage() {
           <h2 className="font-label text-xs uppercase tracking-[0.2em] text-slate-500 mb-6">Notifications</h2>
           <div className="space-y-3">
             {[
-              { label: "Campaign updates", on: true },
-              { label: "Task deadlines", on: true },
-              { label: "Leaderboard changes", on: false },
-              { label: "New reward alerts", on: true },
-            ].map((pref) => (
-              <div key={pref.label} className="flex items-center justify-between py-3 border-t border-[#222222]">
-                <p className="text-sm font-medium">{pref.label}</p>
-                <div
-                  className={`w-10 h-5 rounded-full flex items-center px-0.5 cursor-pointer transition-colors ${pref.on ? "bg-primary" : "bg-[#333333]"}`}
-                >
-                  <div className={`w-4 h-4 rounded-full bg-black transition-transform ${pref.on ? "translate-x-5" : "translate-x-0"}`} />
+              { key: "campaign_updates", label: "Campaign updates" },
+              { key: "task_deadlines", label: "Task deadlines" },
+              { key: "leaderboard_changes", label: "Leaderboard changes" },
+              { key: "new_reward_alerts", label: "New reward alerts" },
+            ].map((pref) => {
+              const isOn = !!prefs[pref.key];
+              return (
+                <div key={pref.key} className="flex items-center justify-between py-3 border-t border-[#222222]">
+                  <p className="text-sm font-medium">{pref.label}</p>
+                  <button
+                    onClick={() => handleTogglePref(pref.key)}
+                    disabled={updateProfileMutation.isPending}
+                    className={`w-10 h-5 rounded-full flex items-center px-0.5 cursor-pointer transition-colors ${isOn ? "bg-primary" : "bg-[#333333]"} disabled:opacity-50`}
+                  >
+                    <div className={`w-4 h-4 rounded-full bg-black transition-transform ${isOn ? "translate-x-5" : "translate-x-0"}`} />
+                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

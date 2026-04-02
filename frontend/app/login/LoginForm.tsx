@@ -47,12 +47,12 @@ export default function LoginForm() {
           <label className="block font-label text-[0.65rem] tracking-[0.2em] text-[#94a3b8] uppercase">
             Password
           </label>
-          <button
-            type="button"
+          <Link
+            href="/forgot-password"
             className="font-label text-[0.6rem] tracking-widest text-[#ccff00] uppercase hover:brightness-125 transition-all"
           >
             Forgot Password
-          </button>
+          </Link>
         </div>
         <div className="relative">
           <input

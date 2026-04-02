@@ -52,4 +52,12 @@ export const queryKeys = {
   // ── Admin ──
   adminStats: ["admin-stats"] as const,
   taskDetail: (taskId: string) => ["task-detail", taskId] as const,
+
+  // ── Redemptions ──
+  _redemptionsPrefix: ["redemptions"] as const,
+  myRedemptions: ["redemptions", "mine"] as const,
+  pendingRedemptions: ["redemptions", "pending"] as const,
+
+  // ── Admin Rewards ──
+  allRewards: ["all-rewards"] as const,
 } as const;

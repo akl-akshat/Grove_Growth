@@ -19,6 +19,7 @@ export default function StudentSettingsPage() {
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [emailMsg, setEmailMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   async function handleLogout() {
     await logout();
@@ -30,8 +31,13 @@ export default function StudentSettingsPage() {
       setEditingName(false);
       return;
     }
-    await updateProfileMutation.mutateAsync({ full_name: nameInput });
-    setEditingName(false);
+    setErrorMsg("");
+    try {
+      await updateProfileMutation.mutateAsync({ full_name: nameInput });
+      setEditingName(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update name");
+    }
   }
 
   async function handleSaveEmail() {
@@ -39,9 +45,15 @@ export default function StudentSettingsPage() {
       setEditingEmail(false);
       return;
     }
-    await updateEmailMutation.mutateAsync(emailInput);
-    setEmailMsg("A confirmation link has been sent to both your old and new email addresses.");
-    setEditingEmail(false);
+    setErrorMsg("");
+    setEmailMsg("");
+    try {
+      await updateEmailMutation.mutateAsync(emailInput);
+      setEmailMsg("A confirmation link has been sent to both your old and new email addresses.");
+      setEditingEmail(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update email");
+    }
   }
 
   async function handleTogglePref(key: string) {
@@ -55,7 +67,12 @@ export default function StudentSettingsPage() {
       ...currentPrefs,
       [key]: !currentPrefs[key],
     };
-    await updateProfileMutation.mutateAsync({ notification_preferences: newPrefs });
+    setErrorMsg("");
+    try {
+      await updateProfileMutation.mutateAsync({ notification_preferences: newPrefs });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update preferences");
+    }
   }
 
   const prefs = user?.notification_preferences || {
@@ -74,7 +91,13 @@ export default function StudentSettingsPage() {
         <h1 className="font-headline text-4xl font-black tracking-tight mb-2">Settings</h1>
         <p className="text-slate-500 text-sm">Manage your account and preferences.</p>
         
-        {emailMsg && (
+        {errorMsg && (
+          <div className="mt-4 p-4 bg-[#d53d18]/10 border border-[#d53d18]/50 text-[#d53d18] rounded text-sm font-medium">
+            {errorMsg}
+          </div>
+        )}
+
+        {emailMsg && !errorMsg && (
           <div className="mt-4 p-4 bg-primary/10 border border-primary text-primary rounded text-sm">
             {emailMsg}
           </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import HeroScrollSequence from "../components/HeroScrollSequence";
 import BrandScroll from "../components/BrandScroll";
 import BlueprintScroll from "../components/BlueprintScroll";
+import BentoScroll from "../components/BentoScroll";
 
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
@@ -59,67 +60,8 @@ export default function LandingPage() {
         <BlueprintScroll />
       </div>
 
-      {/* ── BENTO VALUE PROP ── */}
-      <section className="py-24 px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[600px]">
-          {/* Earn While You Learn — 8 col */}
-          <div className="md:col-span-8 bg-[#121212] border border-[#222222] rounded-[2rem] p-10 flex flex-col justify-between overflow-hidden relative hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] group transition-all">
-            <div className="relative z-10">
-              <span className="font-label text-primary tracking-widest text-xs uppercase mb-4 block">Professional Growth</span>
-              <h3 className="font-headline text-4xl font-black mb-4">Earn While You <span className="italic">Learn.</span></h3>
-              <p className="text-[#94a3b8] max-w-md">Build real-world marketing experience with global top-tier brands while earning income on your own schedule.</p>
-            </div>
-            <div className="absolute bottom-0 right-0 w-2/3 h-2/3 opacity-20 group-hover:opacity-40 transition-opacity">
-              <span className="material-symbols-outlined text-[300px] text-primary translate-x-1/4 translate-y-1/4">monitoring</span>
-            </div>
-          </div>
-
-          {/* Gamified — 4 col */}
-          <div className="md:col-span-4 bg-primary text-black border border-primary rounded-[2rem] p-8 flex flex-col justify-center items-center text-center hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] group">
-            <div className="bg-black/10 w-20 h-20 rounded-full flex items-center justify-center mb-6">
-              <span className="material-symbols-outlined text-4xl">casino</span>
-            </div>
-            <h3 className="font-headline text-2xl font-black mb-2 uppercase italic">Gamified</h3>
-            <p className="font-medium text-black/70">Spin wheels, unlock badges, and level up your influence.</p>
-          </div>
-
-          {/* Compete & Grow — 4 col */}
-          <div className="md:col-span-4 bg-[#121212] border border-[#222222] rounded-[2rem] p-8 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all">
-            <div className="flex items-center gap-4 mb-6">
-              <span className="material-symbols-outlined text-primary text-3xl">leaderboard</span>
-              <h3 className="font-headline text-xl font-bold">Compete &amp; Grow</h3>
-            </div>
-            <p className="text-[#94a3b8] mb-6">Track your rank on national leaderboards and benchmark against the best.</p>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center text-xs font-label opacity-60">
-                <span>TOP 1% PEER GROUP</span>
-                <span>98th PERCENTILE</span>
-              </div>
-              <div className="h-1 bg-[#222222] rounded-full w-full">
-                <div className="h-full bg-primary w-[98%]" />
-              </div>
-            </div>
-          </div>
-
-          {/* Rewards Marketplace — 8 col */}
-          <div className="md:col-span-8 bg-[#121212] border border-[#222222] rounded-[2rem] p-10 flex items-center gap-12 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all overflow-hidden relative">
-            <div className="flex-1">
-              <h3 className="font-headline text-3xl font-black mb-4 uppercase">
-                Rewards <br /><span className="italic text-primary">Marketplace.</span>
-              </h3>
-              <p className="text-[#94a3b8] mb-8">Redeem earned points for limited-edition swag, exclusive vouchers, and event access.</p>
-              <button className="bg-white text-black font-bold px-6 py-3 rounded-full hover:bg-primary transition-colors">
-                Browse Store
-              </button>
-            </div>
-            <div className="hidden md:block w-1/3">
-              <div className="bg-[#1a1a1a] p-4 rounded-xl border border-[#222222] rotate-6 translate-y-4 flex items-center justify-center h-40">
-                <span className="material-symbols-outlined text-primary text-6xl">redeem</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ── BENTO VALUE PROP (ANIMATED) ── */}
+      <BentoScroll />
 
       {/* ── GAMIFICATION SECTION ── */}
       <section id="ambassadors" className="py-24 bg-[#0c0c0c]">

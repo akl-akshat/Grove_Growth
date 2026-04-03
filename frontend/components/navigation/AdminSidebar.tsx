@@ -10,6 +10,7 @@ const adminNavItems = [
   { href: "/admin/campaigns",     icon: "campaign",      label: "Campaigns" },
   { href: "/admin/rewards",       icon: "redeem",        label: "Rewards" },
   { href: "/admin/colleges",      icon: "group_work",    label: "Brand Family" },
+  { href: "/admin/verifications", icon: "verified_user", label: "Verifications" },
   { href: "/admin/monitoring",    icon: "monitoring",    label: "Monitoring", badge: 4 },
   { href: "/admin/notifications", icon: "notifications", label: "Notifications", badge: 3 },
 ];

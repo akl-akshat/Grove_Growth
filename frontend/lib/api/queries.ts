@@ -350,13 +350,66 @@ export async function getMyBadges() {
 export async function getUsers(filters?: { role?: string; verification_status?: string }) {
   let query = supabase
     .from("users")
-    .select("id, full_name, email, avatar_url, role, verification_status, cached_points, level, is_active, created_at")
+    .select("id, full_name, email, avatar_url, role, verification_status, verification_doc_url, cached_points, level, is_active, created_at, college:college_id(id, name)")
     .order("created_at", { ascending: false });
 
   if (filters?.role) query = query.eq("role", filters.role);
   if (filters?.verification_status) query = query.eq("verification_status", filters.verification_status);
 
-  return throwOnError(await query);
+  const raw = throwOnError(await query) as any[];
+  
+  return raw.map(u => ({
+    ...u,
+    college: Array.isArray(u.college) ? u.college[0] : u.college
+  }));
+}
+
+export async function updateUserVerification(userId: string, status: "VERIFIED" | "REJECTED") {
+  const { data, error } = await supabase
+    .from("users")
+    .update({ verification_status: status })
+    .eq("id", userId)
+    .select()
+    .single();
+  if (error) throw new Error(normalizeError(error).message);
+
+  if (status === "REJECTED") {
+    // Notify the student that their document was rejected
+    await supabase.from("notification").insert({
+      user_id: userId,
+      type: "SYSTEM",
+      title: "Verification Rejected",
+      message: "There was an issue with your identity verification. Please review and re-upload your valid College ID.",
+      reference_type: "user",
+    });
+  }
+
+  return data;
+}
+
+// ─── Storage / Verifications ────────────────────────────────────
+
+export async function uploadVerificationDoc(userId: string, file: File) {
+  // Use upsert to replace any older rejected document
+  const filePath = `${userId}/${file.name}`;
+  const { data, error } = await supabase.storage
+    .from("verification-docs")
+    .upload(filePath, file, { cacheControl: "3600", upsert: true });
+
+  if (error) throw new Error(normalizeError(error).message);
+
+  // Once uploaded, reset the user's status back to PENDING so Admin can re-review
+  const { error: updateError } = await supabase
+    .from("users")
+    .update({ 
+      verification_status: "PENDING", 
+      verification_doc_url: data.path 
+    })
+    .eq("id", userId);
+
+  if (updateError) throw new Error(normalizeError(updateError).message);
+  
+  return data.path;
 }
 
 // ─── Storage ────────────────────────────────────────────────────

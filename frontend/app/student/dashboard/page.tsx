@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useUserStats, useMyEnrollments } from "@/hooks/useSupabase";
+import { useState } from "react";
+import { useUserStats, useMyEnrollments, useCurrentUser } from "@/hooks/useSupabase";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { uploadVerificationDoc } from "@/lib/api/queries";
 
 export default function StudentDashboard() {
+  const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
   const { data: stats, isLoading } = useUserStats();
   const { data: enrollments } = useMyEnrollments();
+  const [isUploading, setIsUploading] = useState(false);
 
   // Derived
   const name = stats?.full_name?.split(" ")[0] ?? "Champ";
@@ -37,6 +43,56 @@ export default function StudentDashboard() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] font-display text-slate-100">
       <main className="p-4 lg:p-8 pb-24 lg:pb-8 min-w-0">
+
+        {/* ── ALERTS / BANNERS ── */}
+        {user?.verification_status === "REJECTED" && (
+          <div className="mb-8 bg-[#1a0a0a] border border-[#d53d18]/50 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex gap-4 items-start">
+              <span className="material-symbols-outlined text-[#d53d18] mt-1">warning</span>
+              <div>
+                <h3 className="text-white font-bold text-lg leading-tight">Verification Rejected</h3>
+                <p className="text-[#d53d18] text-sm mt-1 max-w-xl">
+                  There was an issue with your submitted identity or college document, and your verification request was rejected. Please re-upload a clear, valid document to get verified.
+                </p>
+              </div>
+            </div>
+            <div>
+              <label className="bg-[#d53d18] hover:bg-[#ff4e22] text-white font-bold text-sm px-6 py-3 rounded-lg cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 inline-flex items-center gap-2">
+                {isUploading ? (
+                  <>
+                    <span className="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-[18px]">upload</span>
+                    Re-upload Document
+                  </>
+                )}
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/*,application/pdf"
+                  disabled={isUploading}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file || !user?.id) return;
+                    setIsUploading(true);
+                    try {
+                      await uploadVerificationDoc(user.id, file);
+                      queryClient.invalidateQueries({ queryKey: ["current_user"] });
+                      alert("Document uploaded successfully! Your status is back to Pending.");
+                    } catch (err: any) {
+                      alert(`Upload failed: ${err.message}`);
+                    } finally {
+                      setIsUploading(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
 
         {/* ── HEADER ── */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">

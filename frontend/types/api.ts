@@ -19,6 +19,10 @@ export interface AuthUser {
   level: number;
   streak_days: number;
   notification_preferences?: Record<string, boolean> | null;
+  verification_doc_url?: string | null;
+  is_active?: boolean;
+  created_at?: string;
+  college?: { id: string; name: string } | null;
 }
 
 // ─── Leaderboard ────────────────────────────────────────────────

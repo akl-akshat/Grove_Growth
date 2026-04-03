@@ -1,17 +1,12 @@
 import Link from "next/link";
 import HeroScrollSequence from "../components/HeroScrollSequence";
 import BrandScroll from "../components/BrandScroll";
+import BlueprintScroll from "../components/BlueprintScroll";
+
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
   description: "Become a Campus Ambassador. Complete brand campaigns, earn points, climb leaderboards, and unlock rewards.",
-};const STEPS = [
-  { num: "01", title: "Register & Verify", desc: "Upload student ID for instant verification." },
-  { num: "02", title: "Browse Campaigns", desc: "Filter by brands and interest categories." },
-  { num: "03", title: "Enroll & Activate", desc: "Single-click activation for selected tasks." },
-  { num: "04", title: "Submit Proof", desc: "Link socials or upload evidence files." },
-  { num: "05", title: "Earn & Redeem", desc: "Get approved and unlock marketplace rewards." },
-];
-
+};
 const ACTIVITY_FEED = [
   { task: "Adobe Workshop", pts: "+250 PTS", time: "2h ago" },
   { task: "Spotify Social Post", pts: "+100 PTS", time: "Yesterday" },
@@ -59,28 +54,10 @@ export default function LandingPage() {
       {/* ── BRAND SCROLL ── */}
       <BrandScroll />
 
-      {/* ── HOW IT WORKS ── */}
-      <section id="process" className="py-24 px-8 max-w-7xl mx-auto">
-        <div className="text-center mb-20">
-          <span className="font-label uppercase tracking-[0.4em] text-primary text-xs">The Protocol</span>
-          <h2 className="font-headline text-4xl md:text-5xl font-extrabold mt-4">
-            5-Step Ambassador <span className="italic">Blueprint</span>
-          </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 relative">
-          {/* connector line */}
-          <div className="hidden md:block absolute top-1/2 left-0 w-full h-px bg-[#222222] -z-10" />
-          {STEPS.map((step) => (
-            <div key={step.num} className="bg-[#121212] p-6 rounded-2xl border border-[#222222] hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all">
-              <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6">
-                {step.num}
-              </div>
-              <h3 className="font-headline font-bold mb-2">{step.title}</h3>
-              <p className="text-[#94a3b8] text-sm">{step.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* ── HOW IT WORKS (SCROLL SEQUENCE) ── */}
+      <div id="process">
+        <BlueprintScroll />
+      </div>
 
       {/* ── BENTO VALUE PROP ── */}
       <section className="py-24 px-8 max-w-7xl mx-auto">

@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSubmissionById, useReviewSubmission } from "@/hooks/useSupabase";
+import { supabase } from "@/lib/supabase";
 
 // ── Page ─────────────────────────────────────────────────────────
 
@@ -16,6 +17,28 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
   const [reviewNotes, setReviewNotes] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [fileLoading, setFileLoading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  // Generate a signed URL valid for 30 min and open in new tab
+  const handleViewFile = useCallback(async (filePath: string) => {
+    setFileLoading(true);
+    setFileError(null);
+    try {
+      const { data, error } = await supabase.storage
+        .from("submissions")
+        .createSignedUrl(filePath, 60 * 30); // 30 minutes
+
+      if (error || !data?.signedUrl) {
+        throw new Error(error?.message || "Could not generate file link");
+      }
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : "Failed to open file");
+    } finally {
+      setFileLoading(false);
+    }
+  }, []);
 
   function handleReview(action: "APPROVED" | "REJECTED") {
     setReviewError(null);
@@ -130,17 +153,26 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-white truncate">{submission.file_url?.split("/").pop() ?? "File"}</p>
-                    <p className="text-[#94a3b8] text-xs">Uploaded file</p>
+                    <p className="text-[#94a3b8] text-xs">Uploaded file — click to open with secure signed link</p>
                   </div>
-                  <a
-                    href={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/sign/submissions/${submission.file_url}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-label uppercase tracking-wider hover:bg-primary/20 transition-all"
+                  <button
+                    onClick={() => handleViewFile(submission.file_url!)}
+                    disabled={fileLoading}
+                    className="px-4 py-2 rounded-lg bg-primary/10 border border-primary/20 text-primary text-xs font-bold font-label uppercase tracking-wider hover:bg-primary/20 transition-all disabled:opacity-50 disabled:cursor-wait flex items-center gap-1.5"
                   >
-                    View File
-                  </a>
+                    {fileLoading ? (
+                      <><div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" /> Opening...</>
+                    ) : (
+                      <><span className="material-symbols-outlined text-sm">open_in_new</span> View File</>
+                    )}
+                  </button>
                 </div>
+                {fileError && (
+                  <div className="mt-3 flex items-center gap-2 bg-rose-500/10 border border-rose-500/20 rounded-lg p-3">
+                    <span className="material-symbols-outlined text-rose-400 text-sm">error</span>
+                    <p className="text-rose-400 text-xs">{fileError}</p>
+                  </div>
+                )}
               </div>
             )}
 

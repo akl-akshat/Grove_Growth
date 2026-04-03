@@ -487,6 +487,12 @@ export function useUpdateProfile() {
       if (userId) {
         qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
         qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
+      }
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
 // REDEMPTION HOOKS
 // ═══════════════════════════════════════════════════════════════
 
@@ -540,6 +546,10 @@ export function useUpdateEmail() {
       if (userId) {
         qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
       }
+    },
+  });
+}
+
 // ═══════════════════════════════════════════════════════════════
 // ADMIN REWARD MANAGEMENT HOOKS
 // ═══════════════════════════════════════════════════════════════

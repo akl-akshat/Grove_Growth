@@ -14,51 +14,16 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <main className="p-6 lg:p-8 min-h-screen flex items-center justify-center">
+      <main className="p-6 lg:p-8 min-h-[60vh] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </main>
     );
   }
 
   return (
-    <main className="p-6 lg:p-8 min-h-screen min-w-0 overflow-x-hidden">
+    <main className="p-6 lg:p-8 min-w-0 overflow-x-hidden">
 
-      {/* ═══ 1. ACTION REQUIRED BANNER ═══ */}
-      <section className="mb-10">
-        <div className="flex items-center gap-2 mb-5">
-          <span className="material-symbols-outlined text-primary text-lg">priority_high</span>
-          <h2 className="font-label text-xs tracking-[0.25em] text-primary uppercase font-bold">Action Required</h2>
-          <span className="font-label text-[0.6rem] text-slate-500 tracking-widest ml-auto">UPDATED JUST NOW</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { icon: "rate_review", label: "Submissions to Review", count: pendingCount, href: "/admin/submissions", urgent: pendingCount > 0 },
-            { icon: "campaign", label: "Active Campaigns", count: stats?.active_campaigns ?? 0, href: "/admin/campaigns", urgent: false },
-            { icon: "assignment", label: "Active Tasks", count: stats?.active_tasks ?? 0, href: "/admin/campaigns", urgent: false },
-          ].map((item, i) => (
-            <Link
-              key={i}
-              href={item.href}
-              className={`group relative p-5 rounded-2xl border transition-all duration-300 hover:translate-y-[-2px] ${
-                item.urgent
-                  ? "border-primary/20 bg-primary/5 hover:border-primary/40 hover:shadow-[0_0_25px_rgba(204,255,0,0.1)]"
-                  : "border-[#222222] bg-[#121212] hover:border-[#333333]"
-              }`}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                  item.urgent ? "bg-primary/10 text-primary" : "bg-[#1a1a1a] text-slate-400"
-                }`}>
-                  <span className="material-symbols-outlined">{item.icon}</span>
-                </div>
-                <span className="material-symbols-outlined text-slate-600 group-hover:text-primary transition-colors text-sm">arrow_forward</span>
-              </div>
-              <p className="text-2xl font-headline font-extrabold tracking-tighter">{item.count.toLocaleString()}</p>
-              <p className="text-sm text-slate-400 font-medium mt-0.5">{item.label}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+
 
       {/* ═══ 2. SYSTEM SUMMARY STRIP ═══ */}
       <section className="mb-10 overflow-x-auto hide-scrollbar">
@@ -124,23 +89,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* QUICK LINKS */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Link href="/admin/submissions" className="bg-primary/5 border border-primary/20 p-5 rounded-xl flex items-center justify-between group hover:bg-primary/10 transition-all">
-              <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-primary">rate_review</span>
-                <span className="font-bold text-sm text-primary">Review Submissions</span>
-              </div>
-              <span className="material-symbols-outlined text-primary group-hover:translate-x-1 transition-transform text-sm">arrow_forward</span>
-            </Link>
-            <Link href="/admin/campaigns" className="bg-[#121212] border border-[#222222] p-5 rounded-xl flex items-center justify-between group hover:border-[#333333] transition-all">
-              <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-slate-400">campaign</span>
-                <span className="font-bold text-sm">Manage Campaigns</span>
-              </div>
-              <span className="material-symbols-outlined text-slate-600 group-hover:text-primary group-hover:translate-x-1 transition-all text-sm">arrow_forward</span>
-            </Link>
-          </div>
+
         </div>
 
         {/* ═══ 4. RIGHT COLUMN — Leaderboard + Pending Queue ═══ */}

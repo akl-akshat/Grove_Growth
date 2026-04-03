@@ -19,6 +19,7 @@ export default function HeroScrollSequence() {
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const subheadingRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLDivElement>(null);
   
   const dashboardRef = useRef<HTMLDivElement>(null);
 
@@ -92,7 +93,7 @@ export default function HeroScrollSequence() {
       scrollTrigger: {
         trigger: containerRef.current,
         start: "top top",
-        end: "+=500%", // Expanded for extra linger time
+        end: "+=250%", // Reduced scroll distance for a faster, punchier animation sequence
         pin: true,
         scrub: 2, 
       }
@@ -102,6 +103,7 @@ export default function HeroScrollSequence() {
     
     // Initial static states
     gsap.set(canvasContainerRef.current, { width: '100vw', left: '0vw' });
+    gsap.set(logoRef.current, { left: '50vw', xPercent: -50, top: '50vh', yPercent: -50, scale: 1, opacity: 1, filter: 'blur(0px)' });
     gsap.set(dashboardRef.current, { opacity: 0, scale: 0.9, y: 30 });
     gsap.set([labelRef.current, headlineRef.current, subheadingRef.current, ctaRef.current], { 
       opacity: 0, y: 50 
@@ -126,6 +128,22 @@ export default function HeroScrollSequence() {
         ease: 'power2.inOut',
     }, 0.5); // Starts slightly after scrolling begins
 
+    // Logo moves synchronously with the canvas center (from 50vw to 75vw)
+    tl.to(logoRef.current, {
+        left: '75vw',
+        duration: 2.5,
+        ease: 'power2.inOut',
+    }, 0.5);
+
+    // Beautiful 'Pop' flash effect for the logo when it reaches its right destination
+    tl.to(logoRef.current, {
+        scale: 1.8,
+        opacity: 0,
+        filter: 'blur(12px)',
+        duration: 0.8,
+        ease: 'power2.in',
+    }, 2.5); // Fires exactly as it glides into final position
+
     // 3. Staggered Text Entrances dynamically on the left side
     // (Notice these animations start shortly after the canvas begins its shift right)
     tl.to(labelRef.current, { opacity: 1, y: 0, duration: 1.5, ease: 'power2.out' }, 1.5);
@@ -140,6 +158,12 @@ export default function HeroScrollSequence() {
     // 5. Add dead-space to the end of the timeline to make the final state "linger"
     tl.to({}, { duration: 3 });
 
+    // CRITICAL FIX: Since this massive 250vh pin is injected asynchronously (after 57 images load),
+    // we MUST force GSAP to globally re-measure all triggers on the page so downstream pinned sections
+    // (like BrandScroll) don't overlap or break.
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
+
   }, { dependencies: [images], scope: containerRef });
 
   return (
@@ -150,6 +174,13 @@ export default function HeroScrollSequence() {
         {/* Translates dynamically from 100vw/0vw to 50vw/50vw */}
         <div ref={canvasContainerRef} className="absolute h-screen z-0 top-0 flex items-center justify-center pt-20">
           <canvas ref={canvasRef} className="w-full h-full object-cover" />
+        </div>
+
+        {/* LOGO LAYER (Animates and Pops out) */}
+        <div ref={logoRef} className="absolute z-10 pointer-events-none text-center">
+          <div className="text-5xl md:text-8xl font-black font-headline tracking-tighter uppercase drop-shadow-[0_0_20px_rgba(204,255,0,0.4)]">
+            <span className="text-white">Grove</span><span className="text-primary italic">Growth</span>
+          </div>
         </div>
 
         {/* UI FOREGROUND LAYER */}

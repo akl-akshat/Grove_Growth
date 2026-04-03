@@ -29,14 +29,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             />
           </div>
           <div className="flex items-center gap-3">
-            {/* Notifications — routes to /admin/notifications */}
-            <button
-              onClick={() => router.push("/admin/notifications")}
-              title="Notifications"
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-white/5 transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl leading-none">notifications</span>
-            </button>
             {/* Settings — routes to /admin/settings */}
             <button
               onClick={() => router.push("/admin/settings")}

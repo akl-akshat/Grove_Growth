@@ -1,20 +1,21 @@
 "use client";
 
-import { useCurrentUser } from "@/hooks/useSupabase";
+import { useCurrentUser, useUserStats } from "@/hooks/useSupabase";
 
 export default function StudentProfilePage() {
   const { data: user } = useCurrentUser();
+  const { data: stats } = useUserStats();
 
   const MOCK = {
     name: user?.full_name ?? "Arjun Mehta",
     email: user?.email ?? "student@grovegrowth.com",
     college: "IIT Bombay",
-    level: 12,
+    level: stats?.level?.level ?? user?.level ?? 1,
     levelName: "Explorer",
-    totalPts: 2450,
-    rank: 42,
-    tasksCompleted: 18,
-    streak: 7,
+    totalPts: stats?.cached_points ?? user?.cached_points ?? 0,
+    rank: stats?.rank?.rank ?? "-",
+    tasksCompleted: stats?.tasks_completed ?? 0,
+    streak: stats?.streak_days ?? user?.streak_days ?? 0,
     badges: [
       { icon: "workspace_premium", label: "Early Bird", locked: false },
       { icon: "local_fire_department", label: "7 Day Streak", locked: false },
@@ -50,9 +51,9 @@ export default function StudentProfilePage() {
             <p className="text-slate-600 text-xs font-label uppercase tracking-widest mb-6">{MOCK.college}</p>
 
             <div className="w-full bg-white/5 rounded-full h-2 mb-2 overflow-hidden">
-              <div className="h-full bg-primary shadow-[0_0_10px_rgba(204,255,0,0.4)]" style={{ width: "75%" }} />
+              <div className="h-full bg-primary shadow-[0_0_10px_rgba(204,255,0,0.4)]" style={{ width: `${stats?.level?.progress_pct ?? 0}%` }} />
             </div>
-            <p className="text-xs text-slate-500 font-label">150 pts until Level {MOCK.level + 1} Elite</p>
+            <p className="text-xs text-slate-500 font-label">{stats?.level?.points_to_next ?? 0} pts until Level {MOCK.level + 1} Elite</p>
           </div>
         </div>
 

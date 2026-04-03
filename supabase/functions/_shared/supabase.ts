@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "./cors.ts";
 
 /**
  * Create a Supabase client using the requesting user's JWT token.
@@ -46,10 +47,11 @@ export async function getAuthUserId(
 /**
  * Standard JSON error response
  */
-export function errorResponse(message: string, status = 400): Response {
+export function errorResponse(message: string, status = 200): Response {
+  // Always return 200 to allow supabase-js wrapper to parse the JSON error payload
   return new Response(JSON.stringify({ error: message }), {
-    status,
-    headers: { "Content-Type": "application/json" },
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }
 
@@ -59,6 +61,6 @@ export function errorResponse(message: string, status = 400): Response {
 export function successResponse(data: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }

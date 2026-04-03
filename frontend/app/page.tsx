@@ -1,13 +1,10 @@
 import Link from "next/link";
-
+import HeroScrollSequence from "../components/HeroScrollSequence";
+import BrandScroll from "../components/BrandScroll";
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
   description: "Become a Campus Ambassador. Complete brand campaigns, earn points, climb leaderboards, and unlock rewards.",
-};
-
-const BRANDS = ["Apple", "Red Bull", "The North Face", "Spotify", "Nike", "Adobe", "Lululemon", "Tesla"];
-
-const STEPS = [
+};const STEPS = [
   { num: "01", title: "Register & Verify", desc: "Upload student ID for instant verification." },
   { num: "02", title: "Browse Campaigns", desc: "Filter by brands and interest categories." },
   { num: "03", title: "Enroll & Activate", desc: "Single-click activation for selected tasks." },
@@ -57,73 +54,10 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ── */}
-      <section id="features" className="relative pt-36 pb-20 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-8 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left */}
-          <div className="z-10">
-            <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-4 block">
-              Engineered for Influence
-            </span>
-            <h1 className="font-headline text-5xl md:text-7xl font-extrabold leading-[0.9] tracking-tight mb-6">
-              Become a Campus{" "}
-              <span className="italic text-primary">Ambassador.</span>
-              {" "}Earn Points. Unlock Rewards.
-            </h1>
-            <p className="text-[#94a3b8] text-lg md:text-xl max-w-xl mb-10 leading-relaxed">
-              Complete brand campaigns, earn points, climb leaderboards, and redeem exciting rewards—all in one high-performance platform.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link href="/register" className="bg-primary text-black font-bold px-8 py-4 rounded-full text-lg hover:scale-105 transition-transform flex items-center gap-2">
-                Register Now <span className="material-symbols-outlined">arrow_forward</span>
-              </Link>
-              <a href="#features" className="border border-[#222222] bg-[#121212]/50 backdrop-blur-md text-[#f5f6f8] font-bold px-8 py-4 rounded-full text-lg hover:bg-[#1a1a1a] transition-colors">
-                Explore Brands
-              </a>
-            </div>
-          </div>
-
-          {/* Right: dashboard preview card */}
-          <div className="relative">
-            <div className="absolute -inset-4 bg-primary/10 blur-[100px] rounded-full" />
-            <div className="bg-[#121212] border border-[#222222] p-4 rounded-[2rem] shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 overflow-hidden">
-              <div className="rounded-[1.5rem] w-full aspect-[4/3] bg-[#1a1a1a] flex items-center justify-center opacity-90">
-                <div className="text-center">
-                  <span className="material-symbols-outlined text-primary text-5xl mb-3 block">monitoring</span>
-                  <p className="font-headline font-black text-2xl text-white uppercase">Dashboard</p>
-                  <p className="text-[#94a3b8] text-sm mt-1">Your performance hub</p>
-                </div>
-              </div>
-            </div>
-            {/* Floating rank card */}
-            <div className="absolute -bottom-6 -left-10 bg-[#1a1a1a] border border-primary p-6 rounded-2xl shadow-xl hidden md:block max-w-[240px]">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                  <span className="material-symbols-outlined text-black">workspace_premium</span>
-                </div>
-                <div>
-                  <p className="font-label text-[10px] text-primary tracking-widest uppercase">Global Rank</p>
-                  <p className="font-headline font-bold text-white text-xl">#42</p>
-                </div>
-              </div>
-              <div className="h-1 bg-[#222222] rounded-full overflow-hidden">
-                <div className="w-3/4 h-full bg-primary" />
-              </div>
-              <p className="text-[10px] mt-2 text-[#94a3b8] uppercase tracking-tighter">750 / 1000 XP to Gold Tier</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroScrollSequence />
 
       {/* ── BRAND SCROLL ── */}
-      <section className="py-12 bg-[#000000] border-y border-[#222222] overflow-hidden">
-        <div className="flex gap-12 whitespace-nowrap items-center px-8 overflow-x-auto hide-scrollbar">
-          {BRANDS.concat(BRANDS).map((brand, i) => (
-            <span key={i} className="font-headline font-black text-4xl uppercase text-slate-400 shrink-0">
-              {brand}
-            </span>
-          ))}
-        </div>
-      </section>
+      <BrandScroll />
 
       {/* ── HOW IT WORKS ── */}
       <section id="process" className="py-24 px-8 max-w-7xl mx-auto">

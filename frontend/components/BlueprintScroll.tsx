@@ -24,7 +24,7 @@ export default function BlueprintScroll() {
       scrollTrigger: {
         trigger: containerRef.current,
         start: "center center", 
-        end: "+=350%", // Spans a massive height to give ample scrolling space for 5 cards
+        end: "+=275%", // Spans a height to give ample scrolling space for 5 cards
         pin: true,
         scrub: 1,
       }

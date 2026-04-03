@@ -15,89 +15,81 @@ export default function BentoScroll() {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: containerRef.current,
-        start: "center center", 
-        end: "+=150%", // Tighter scroll area for much faster perceived motion
+        start: "center center", // Fire when it locks perfectly into the center
+        end: "+=120%", // Pin the section for 1.2 scroll heights
         pin: true,
-        scrub: true, // `true` enforces instant 1:1 mapping directly off the hardware without tween smoothing interpolation lag
+        toggleActions: "play none none reverse", // Time-based fluid cinematic playback
       }
     });
 
-    // 1. Entry / Assembly Phase (0s - 1.5s)
-    // Zoom background context slowly using the inner wrapper, NEVER the pinned container
-    tl.fromTo('.bento-inner', { scale: 1.05 }, { scale: 1.0, duration: 1.5, ease: "none" }, 0);
+    // 1. Entry / Assembly Phase
+    // Zoom background context slowly using the inner wrapper
+    tl.fromTo('.bento-inner', { scale: 1.05 }, { scale: 1.0, duration: 2.5, ease: "power2.out" }, 0);
     
-    // Top Row
-    // Left card moves slower (dur 1.2)
+    // Top Row: Earn & Game
     tl.fromTo('.card-earn', 
-      { x: -1000, rotation: -3, opacity: 0, scale: 0.9 }, 
-      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.2, ease: "power2.out" }, 0);
-    // Right card moves faster (dur 0.9)
+      { x: -150, rotation: -4, opacity: 0, scale: 0.9 }, 
+      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.5, ease: "back.out(1.2)" }, 0);
     tl.fromTo('.card-game', 
-      { x: 1000, rotation: 3, opacity: 0, scale: 0.9 }, 
-      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 0.9, ease: "power2.out" }, 0);
+      { x: 150, rotation: 4, opacity: 0, scale: 0.9 }, 
+      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.5, ease: "back.out(1.2)" }, 0);
       
-    // Bottom Row (Staggered by 0.3s)
+    // Bottom Row: Compete & Rewards (Wait for Top Row to almost finish)
     tl.fromTo('.card-compete', 
-      { x: -1000, rotation: 3, opacity: 0, scale: 0.9 }, 
-      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.2, ease: "power2.out" }, 0.3);
+      { x: -150, rotation: 4, opacity: 0, scale: 0.9 }, 
+      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.5, ease: "back.out(1.2)" }, 1.0);
     tl.fromTo('.card-rewards', 
-      { x: 1000, rotation: -3, opacity: 0, scale: 0.9 }, 
-      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 0.9, ease: "power2.out" }, 0.3);
+      { x: 150, rotation: -4, opacity: 0, scale: 0.9 }, 
+      { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1.5, ease: "back.out(1.2)" }, 1.0);
 
-    // 2. Alignment & Lock Phase (1.5s - 2.0s)
-    tl.to(['.card-earn', '.card-game', '.card-compete', '.card-rewards'], { scale: 1.02, duration: 0.3, ease: "power1.inOut" }, 1.5);
-    tl.to(['.card-earn', '.card-game', '.card-compete', '.card-rewards'], { scale: 1.0, duration: 0.2, ease: "power1.out" }, 1.8);
-    
-    // Mandatory Scroll pause
-    tl.to({}, { duration: 0.5 }, 2.0); // 2.5s mark
+    // 2. Alignment & Lock Phase (Occurs exactly as Bottom Row snaps in)
+    tl.to(['.card-earn', '.card-game', '.card-compete', '.card-rewards'], { scale: 1.02, duration: 0.3, ease: "power1.inOut" }, 2.5);
+    tl.to(['.card-earn', '.card-game', '.card-compete', '.card-rewards'], { scale: 1.0, duration: 0.2, ease: "power1.out" }, 2.8);
 
-    // 3. Activation Phase (2.5s - 4.5s)
+    // 3. Activation Phase (Starts at 3.0s)
     
-    // --- GAMIFIED (Liquid Fill) ---
-    // Start clip path safely with percentages matching the destination
+    // --- GAMIFIED (Liquid Fill - Ultra Slow) ---
     tl.fromTo('.liquid-fill', 
       { clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)" },
-      { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", duration: 1.5, ease: "none" }, 
-    2.5);
-    // Liquid streak sweeps across
+      { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", duration: 3.5, ease: "power2.inOut" }, 
+    3.0);
     tl.fromTo('.liquid-streak', 
       { x: "-100%" }, 
-      { x: "200%", duration: 1.5, ease: "none" }, 
-    2.5);
-    // Icon pulse and text pop inside gamified
-    tl.to('.game-icon-pulse', { scale: 1.2, color: "#ffffff", duration: 0.5, yoyo: true, repeat: 1 }, 3.5);
-    tl.to('.game-text', { color: "#000000", filter: "brightness(2)", duration: 0.5 }, 3.5);
+      { x: "200%", duration: 3.5, ease: "power1.inOut" }, 
+    3.0);
+    // Icon pulse and text pop when liquid arrives
+    tl.to('.game-icon-pulse', { scale: 1.2, color: "#ffffff", duration: 0.5, yoyo: true, repeat: 1 }, 6.2);
+    tl.to('.game-text', { color: "#000000", filter: "brightness(2)", duration: 0.5 }, 6.2);
 
     // --- COMPETE (Rotation + Bar) ---
     // 180deg flip of the bar container
-    tl.fromTo('.compete-bar-wrapper', { rotationX: 180, opacity: 0 }, { rotationX: 0, opacity: 1, duration: 0.8, ease: "back.out(1.5)" }, 2.5);
-    // Fill the percentage
-    tl.fromTo('.compete-bar-fill', { width: "0%" }, { width: "98%", duration: 1.0, ease: "power2.out" }, 3.3);
-    tl.fromTo('.compete-label-left', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 4.3);
-    tl.fromTo('.compete-label-right', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 4.3);
+    tl.fromTo('.compete-bar-wrapper', { rotationX: 180, opacity: 0 }, { rotationX: 0, opacity: 1, duration: 0.8, ease: "back.out(1.5)" }, 3.0);
+    // Fill the percentage very deliberately over a long phase
+    tl.fromTo('.compete-bar-fill', { width: "0%" }, { width: "98%", duration: 3.0, ease: "power1.inOut" }, 3.8);
+    tl.fromTo('.compete-label-left', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 6.8);
+    tl.fromTo('.compete-label-right', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 6.8);
     
     // --- EARN (Flicker + Noise) ---
-    tl.fromTo('.earn-noise', { opacity: 0 }, { opacity: 0.2, duration: 1.0 }, 2.5);
+    tl.fromTo('.earn-noise', { opacity: 0 }, { opacity: 0.2, duration: 1.0 }, 3.0);
     tl.fromTo('.earn-learn-text', 
       { color: "white" }, 
       { color: "#ccff00", duration: 0.1, yoyo: true, repeat: 3 }, 
-    2.8);
-    tl.to('.earn-subtext', { opacity: 1, y: 0, duration: 0.8 }, 2.9);
+    3.3);
+    tl.to('.earn-subtext', { opacity: 1, y: 0, duration: 0.8 }, 3.4);
 
     // --- REWARDS (3D Tilt & Float) ---
-    tl.to('.card-rewards', { rotationX: 5, rotationY: -10, duration: 0.8, ease: "power1.out" }, 2.5);
-    tl.to('.rewards-icon', { rotation: 180, scale: 1.2, duration: 1.0, ease: "back.out(2)" }, 2.6);
-    tl.fromTo('.rewards-btn', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "power2.out" }, 3.5);
+    tl.to('.card-rewards', { rotationX: 5, rotationY: -10, duration: 0.8, ease: "power1.out" }, 3.0);
+    tl.to('.rewards-icon', { rotation: 180, scale: 1.2, duration: 1.0, ease: "back.out(2)" }, 3.1);
+    tl.fromTo('.rewards-btn', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "power2.out" }, 4.0);
 
     // Launch an independent CSS floating animation outside of the scroll timeline!
-    // ScrollTrigger timelines MUST have finite limits.
     gsap.to('.card-rewards', { 
         y: -15, 
         duration: 2, 
         ease: "sine.inOut", 
         yoyo: true, 
         repeat: -1, 
-        delay: 4.0 
+        delay: 5.0 
     });
 
     ScrollTrigger.sort();
@@ -105,10 +97,10 @@ export default function BentoScroll() {
   }, { scope: containerRef });
 
   return (
-    <section ref={containerRef} className="bg-[#080808] w-full h-screen flex flex-col justify-center items-center overflow-hidden origin-center pt-24">
+    <section ref={containerRef} className="bg-[#080808] w-full h-screen pt-24 flex flex-col justify-center items-center overflow-hidden origin-center">
       <div className="bento-inner w-full max-w-7xl mx-auto px-8 relative z-10">
         
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-[500px] perspective-[1000px]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-[auto] min-h-[500px] perspective-[1000px]">
           
           {/* EARN WHILE YOU LEARN (8 col) */}
           <div className="card-earn md:col-span-8 bg-[#121212] border border-[#222222] rounded-[1.5rem] p-8 flex flex-col justify-between overflow-hidden relative shadow-2xl transform-gpu will-change-transform">

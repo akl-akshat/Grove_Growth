@@ -223,7 +223,8 @@ export default function StudentSettingsPage() {
         {/* ── Danger Zone / Logout ── */}
         <section className="bg-[#121212] border border-[#3a1a1a] rounded-2xl p-8">
           <h2 className="font-label text-xs uppercase tracking-[0.2em] text-[#d53d18]/70 mb-4">Danger Zone</h2>
-          <div className="flex items-center justify-between">
+          
+          <div className="flex items-center justify-between pb-6 border-b border-[#222222] mb-6">
             <div>
               <p className="font-medium text-sm text-white">Sign out of your account</p>
               <p className="text-slate-500 text-xs mt-0.5">You will be redirected to the login page.</p>
@@ -231,10 +232,39 @@ export default function StudentSettingsPage() {
             <button
               onClick={handleLogout}
               disabled={isLoading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#d53d18]/10 border border-[#d53d18]/30 text-[#d53d18] text-sm font-bold font-label uppercase tracking-wider hover:bg-[#d53d18]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-bold font-label uppercase tracking-wider hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-base leading-none">logout</span>
               {isLoading ? "Signing out..." : "Sign Out"}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium text-sm text-[#d53d18]">Delete your account</p>
+              <p className="text-slate-500 text-xs mt-0.5 max-w-sm">
+                Permanently delete your account, stats, and submissions. This action cannot be undone.
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                const confirmed = window.confirm(
+                  "Are you absolutely sure you want to delete your account? All progress, badges, and submissions will be permanently wiped."
+                );
+                if (confirmed) {
+                  try {
+                    await useAuthStore.getState().deleteAccount();
+                    router.push("/login");
+                  } catch (err) {
+                    setErrorMsg(err instanceof Error ? err.message : "Failed to delete account");
+                  }
+                }
+              }}
+              disabled={isLoading}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#d53d18]/10 border border-[#d53d18]/30 text-[#d53d18] text-sm font-bold font-label uppercase tracking-wider hover:bg-[#d53d18]/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-base leading-none">delete</span>
+              Delete Account
             </button>
           </div>
         </section>

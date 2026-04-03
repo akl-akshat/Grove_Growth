@@ -13,7 +13,7 @@
 
 import { create } from "zustand";
 import { supabase } from "./supabase";
-import { login as apiLogin, signup as apiSignup, logout as apiLogout, fetchUserProfile, requestPasswordReset as apiRequestPasswordReset, updatePassword as apiUpdatePassword } from "./api/auth";
+import { login as apiLogin, signup as apiSignup, logout as apiLogout, fetchUserProfile, requestPasswordReset as apiRequestPasswordReset, updatePassword as apiUpdatePassword, deleteAccount as apiDeleteAccount } from "./api/auth";
 
 interface AuthState {
   userId: string | null;
@@ -30,6 +30,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<{ role: "ADMIN" | "STUDENT" }>;
   signup: (email: string, password: string, fullName: string, collegeId?: string, extra?: { phone?: string; admissionNo?: string }) => Promise<{ needsEmailConfirmation: boolean }>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   clearError: () => void;
@@ -169,6 +170,19 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       // Clear React Query cache BEFORE clearing state
       get()._onLogout?.();
       set({ userId: null, role: null, isAuthenticated: false, isLoading: false, error: null });
+    }
+  },
+
+  deleteAccount: async () => {
+    set({ isLoading: true });
+    try {
+      await apiDeleteAccount();
+      // Only clear state if deletion succeeds
+      get()._onLogout?.();
+      set({ userId: null, role: null, isAuthenticated: false, isLoading: false, error: null });
+    } catch (err: any) {
+      set({ isLoading: false, error: err.message });
+      throw err;
     }
   },
 

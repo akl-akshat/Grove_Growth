@@ -92,14 +92,24 @@ export async function signup(credentials: {
   return { needsEmailConfirmation: !data.session };
 }
 
-// ─── Logout ─────────────────────────────────────────────────────
-
 export async function logout(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) {
     const normalized: AppError = normalizeError(error);
     throw new Error(normalized.message);
   }
+}
+
+// ─── Delete Account ─────────────────────────────────────────────
+
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase.rpc('delete_own_account');
+  if (error) {
+    const normalized: AppError = normalizeError(error);
+    throw new Error(normalized.message);
+  }
+  // Immediately sign out to clear session now that row is gone
+  await supabase.auth.signOut();
 }
 
 // ─── Get current Supabase user ID (from session) ────────────────

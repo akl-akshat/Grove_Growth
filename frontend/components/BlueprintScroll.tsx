@@ -46,45 +46,70 @@ export default function BlueprintScroll() {
        ease: "none"
     }, 0);
 
+    // At the start, reveal the slider
+    tl.to(".blueprint-slider", { opacity: 1, duration: 1 }, 1.0);
+
     // 2. Sequential Card Storytelling
     const cards = gsap.utils.toArray<HTMLDivElement>('.b-card');
+    const indexItems = gsap.utils.toArray<HTMLDivElement>('.blueprint-index-item');
     
     cards.forEach((card, index) => {
         const startTime = 1.5 + (index * 2); // Start after title, spaced by 2 scroll units each
         const content = card.querySelector('.b-content');
         const glowBorder = card.querySelector('.b-border');
         
+        // Slide the glass block to current index
+        // height is 48px (h-12), gap is 16px (gap-4) => 64px offset
+        tl.to(".blueprint-slider", {
+            y: index * 64,
+            duration: 1,
+            ease: "power2.inOut"
+        }, startTime - 0.5);
+
+        // Highlight text color inside index
+        tl.to(indexItems[index], {
+            color: "#ffffff",
+            scale: 1.1,
+            duration: 0.5
+        }, startTime);
+
+        // Dim previous index item
+        if (index > 0) {
+            tl.to(indexItems[index - 1], {
+                color: "#64748b", // slate-500
+                scale: 1.0,
+                duration: 0.5
+            }, startTime);
+        }
+
         // Step A: Entry Motion (slide from left + rotation + momentum)
         tl.fromTo(card,
-            { x: -200, rotation: -12, opacity: 0, scale: 0.8 },
-            { x: 0, rotation: 0, opacity: 1, scale: 1.05, duration: 1, ease: "power2.out" },
+            { x: -50, rotation: -6, opacity: 0, scale: 0.9 },
+            { x: 0, rotation: 0, opacity: 1, scale: 1.0, duration: 1, ease: "power2.out" },
             startTime
         );
 
-        // Step B: Impact Feedback (Overshoot settle)
-        tl.to(card, { scale: 1.0, duration: 0.5, ease: "bounce.out" }, startTime + 1);
-
-        // Step C: Activation Glow (Border emits neon pulse)
+        // Step B: Activation Glow (Border emits neon pulse temporarily)
         tl.to(glowBorder, { 
             opacity: 1, 
-            boxShadow: "0 0 25px rgba(204,255,0,0.8)", 
+            boxShadow: "0 0 15px rgba(204,255,0,0.4)", 
             borderColor: "#ccff00",
             duration: 0.5 
-        }, startTime + 1);
+        }, startTime + 0.5);
         
         // settle back to subtle neon
         tl.to(glowBorder, { 
             opacity: 0.5, 
-            boxShadow: "0 0 5px rgba(204,255,0,0.2)",
-            borderColor: "#445500",
+            boxShadow: "0 0 5px rgba(204,255,0,0.1)",
+            borderColor: "#222222",
             duration: 0.5 
-        }, startTime + 3.0);
+        }, startTime + 2.0);
         
         // Step D: Content Reveal inside card
         tl.fromTo(content, 
-           { y: 30, opacity: 0 }, 
+           { y: 20, opacity: 0 }, 
            { y: 0, opacity: 1, duration: 0.8, ease: "power2.out" },
-           startTime + 1
+           startTime + 0.5
         );
     });
 
@@ -102,37 +127,52 @@ export default function BlueprintScroll() {
       {/* Background dark overlay for focus shift */}
       <div className="bg-darken absolute inset-0 bg-black opacity-0 z-0 pointer-events-none" />
       
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-8">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-8 flex flex-col md:flex-row gap-8 lg:gap-16 items-center">
         
-        {/* Title Block */}
-        <div className="text-center mb-16">
-          <span className="font-label uppercase tracking-[0.4em] text-primary text-xs block mb-4">The Protocol</span>
-          <h2 className="title-flicker font-headline text-4xl md:text-5xl font-extrabold opacity-0">
-            5-Step Ambassador <span className="italic">Blueprint</span>
-          </h2>
+        {/* Left Sidebar Index Tracker (Hidden on mobile) */}
+        <div className="hidden md:flex flex-col gap-4 relative w-24 shrink-0 justify-center">
+            {/* Sliding Frosted Glass Block */}
+            <div className="blueprint-slider absolute top-0 left-0 w-full h-12 bg-primary/20 backdrop-blur-md rounded-2xl border border-primary/50 z-0 opacity-0 pointer-events-none shadow-[0_4px_24px_rgba(204,255,0,0.2)]" />
+            
+            {STEPS.map((step, i) => (
+                <div key={"idx"+i} className="blueprint-index-item relative z-10 h-12 flex items-center justify-center font-headline font-black text-slate-500 text-xl transition-colors">
+                    {step.num}
+                </div>
+            ))}
         </div>
 
-        {/* Cards Wrapper */}
-        <div className="flex flex-col md:flex-row gap-4 w-full items-stretch">
-          {STEPS.map((step, i) => (
-             <div key={i} className="b-card bg-[#121212] p-8 rounded-[1.5rem] relative opacity-0 flex-1 flex flex-col transform-gpu">
-                
-                {/* Glowing border node triggered by GSAP */}
-                <div className="b-border absolute inset-0 rounded-[1.5rem] border border-[#222222] opacity-100 transition-colors pointer-events-none" />
-                
-                <div className="b-content flex flex-col relative z-10 opacity-0">
-                    <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-black font-black mb-6 shrink-0 shadow-[0_0_15px_rgba(204,255,0,0.4)]">
-                        {step.num}
-                    </div>
-                    <h3 className="font-headline font-bold text-xl mb-3 text-white leading-tight">
-                        {step.title}
-                    </h3>
-                    <p className="text-[#94a3b8] text-sm leading-relaxed">
-                        {step.desc}
-                    </p>
-                </div>
-             </div>
-          ))}
+        {/* Main Content Area */}
+        <div className="flex-1 w-full flex flex-col justify-center">
+          {/* Title Block */}
+          <div className="text-left mb-12">
+            <span className="font-label uppercase tracking-[0.4em] text-primary text-xs block mb-4">The Protocol</span>
+            <h2 className="title-flicker font-headline text-4xl md:text-5xl font-extrabold opacity-0">
+              5-Step Ambassador <span className="italic">Blueprint</span>
+            </h2>
+          </div>
+
+          {/* Cards Wrapper */}
+          <div className="flex flex-col md:flex-row gap-4 lg:gap-6 w-full items-stretch">
+            {STEPS.map((step, i) => (
+               <div key={i} className="b-card bg-[#121212] p-6 lg:p-8 rounded-[1.5rem] relative opacity-0 flex-1 flex flex-col transform-gpu">
+                  
+                  {/* Glowing border node triggered by GSAP */}
+                  <div className="b-border absolute inset-0 rounded-[1.5rem] border border-[#222222] opacity-100 transition-colors pointer-events-none" />
+                  
+                  <div className="b-content flex flex-col relative z-10 opacity-0">
+                      <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-black mb-6 shrink-0 shadow-inner">
+                          {step.num}
+                      </div>
+                      <h3 className="font-headline font-bold text-lg mb-3 text-white leading-tight">
+                          {step.title}
+                      </h3>
+                      <p className="text-[#94a3b8] text-xs lg:text-sm leading-relaxed">
+                          {step.desc}
+                      </p>
+                  </div>
+               </div>
+            ))}
+          </div>
         </div>
         
       </div>

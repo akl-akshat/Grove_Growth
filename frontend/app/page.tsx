@@ -4,6 +4,8 @@ import BrandScroll from "../components/BrandScroll";
 import BlueprintScroll from "../components/BlueprintScroll";
 import BentoScroll from "../components/BentoScroll";
 import GamificationScroll from "../components/GamificationScroll";
+import Navbar from "../components/Navbar";
+import SecuritySection from "../components/SecuritySection";
 
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
@@ -17,25 +19,7 @@ export default function LandingPage() {
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
 
       {/* ── NAVBAR ── */}
-      <nav className="fixed top-0 w-full z-50 bg-[#080808]/80 backdrop-blur-xl border-b border-[#222222] shadow-[0_0_20px_rgba(204,255,0,0.05)]">
-        <div className="flex justify-between items-center px-8 h-20 w-full max-w-7xl mx-auto font-headline tracking-tight">
-          <div className="text-xl font-black tracking-tighter text-primary uppercase">
-            Grove Growth
-          </div>
-          <div className="hidden md:flex gap-8 items-center">
-            <a className="text-primary font-bold border-b-2 border-primary pb-1" href="#features">Features</a>
-            <a className="text-[#94a3b8] hover:text-white transition-colors" href="#process">Process</a>
-            <a className="text-[#94a3b8] hover:text-white transition-colors" href="#ambassadors">Ambassadors</a>
-            <a className="text-[#94a3b8] hover:text-white transition-colors" href="#impact">Impact</a>
-          </div>
-          <div className="flex gap-4 items-center">
-            <Link href="/login" className="text-[#94a3b8] hover:text-white font-medium px-4 py-2 transition-all">Login</Link>
-            <Link href="/register" className="bg-primary text-black font-bold px-6 py-2.5 rounded-full hover:scale-95 active:scale-90 transition-transform">
-              Register
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* ── HERO ── */}
       <HeroIntro />
@@ -49,30 +33,19 @@ export default function LandingPage() {
       </div>
 
       {/* ── BENTO VALUE PROP (ANIMATED) ── */}
-      <BentoScroll />
+      <div id="features">
+        <BentoScroll />
+      </div>
 
       {/* ── GAMIFICATION SECTION ── */}
-      <GamificationScroll />
+      <div id="ambassadors">
+        <GamificationScroll />
+      </div>
 
 
 
       {/* ── SECURITY ── */}
-      <section id="impact" className="py-24 px-8 max-w-5xl mx-auto text-center">
-        <div className="inline-flex items-center gap-2 bg-[#121212] px-6 py-3 rounded-full border border-[#222222] mb-10">
-          <span className="material-symbols-outlined text-primary text-sm">verified_user</span>
-          <span className="font-label text-xs uppercase tracking-widest">Enterprise-Grade Security</span>
-        </div>
-        <div className="grid md:grid-cols-2 gap-12">
-          <div>
-            <h3 className="font-headline text-2xl font-bold mb-4">Secure Verification</h3>
-            <p className="text-[#94a3b8] leading-relaxed">Our multi-layered ID verification protocol ensures only active, genuine students enter the network.</p>
-          </div>
-          <div>
-            <h3 className="font-headline text-2xl font-bold mb-4">Verified Network</h3>
-            <p className="text-[#94a3b8] leading-relaxed">Join a curated elite circle of ambassadors who represent global standards of brand excellence.</p>
-          </div>
-        </div>
-      </section>
+      <SecuritySection />
 
       {/* ── FINAL CTA ── */}
       <section className="py-24 px-8">

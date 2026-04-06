@@ -26,6 +26,9 @@ export default function BentoScroll() {
     // Zoom background context slowly using the inner wrapper
     tl.fromTo('.bento-inner', { scale: 1.05 }, { scale: 1.0, duration: 2.5, ease: "power2.out" }, 0);
     
+    // Animate Section Title
+    tl.fromTo('.bento-heading', { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 1.5, ease: "power2.out" }, 0);
+    
     // Top Row: Earn & Game
     tl.fromTo('.card-earn', 
       { x: -150, rotation: -4, opacity: 0, scale: 0.9 }, 
@@ -100,6 +103,17 @@ export default function BentoScroll() {
     <section ref={containerRef} className="bg-[#080808] w-full h-screen pt-24 flex flex-col justify-center items-center overflow-hidden origin-center">
       <div className="bento-inner w-full max-w-7xl mx-auto px-8 relative z-10">
         
+        {/* Overarching Section Heading matching Navbar */}
+        <div className="bento-heading text-center mb-10">
+          <div className="inline-flex items-center gap-2 bg-[#121212] px-6 py-3 rounded-full border border-[#222222] mb-6">
+            <span className="material-symbols-outlined text-primary text-sm">stars</span>
+            <span className="font-label text-xs uppercase tracking-widest text-[#94a3b8]">Platform Capabilities</span>
+          </div>
+          <h2 className="font-headline text-3xl md:text-5xl font-black tracking-tight text-white mb-4 uppercase italic">
+            Core Features
+          </h2>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-[auto] min-h-[500px] perspective-[1000px]">
           
           {/* EARN WHILE YOU LEARN (8 col) */}

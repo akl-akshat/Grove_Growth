@@ -1,5 +1,5 @@
 import Link from "next/link";
-import HeroScrollSequence from "../components/HeroScrollSequence";
+import HeroIntro from "../components/HeroIntro";
 import BrandScroll from "../components/BrandScroll";
 import BlueprintScroll from "../components/BlueprintScroll";
 import BentoScroll from "../components/BentoScroll";
@@ -50,7 +50,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ── */}
-      <HeroScrollSequence />
+      <HeroIntro />
 
       {/* ── BRAND SCROLL ── */}
       <BrandScroll />
@@ -64,67 +64,71 @@ export default function LandingPage() {
       <BentoScroll />
 
       {/* ── GAMIFICATION SECTION ── */}
-      <section id="ambassadors" className="py-24 bg-[#0c0c0c]">
+      <section id="ambassadors" className="py-12 md:py-16 bg-[#0c0c0c]">
         <div className="max-w-7xl mx-auto px-8">
-          <div className="flex flex-col md:flex-row justify-between items-end gap-8 mb-16">
-            <div className="max-w-2xl">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-8">
+            <div className="flex-1 max-w-3xl">
               <span className="font-label uppercase tracking-[0.4em] text-primary text-xs">Gamification</span>
-              <h2 className="font-headline text-4xl md:text-6xl font-black mt-4">
+              <h2 className="font-headline text-4xl md:text-5xl lg:text-[3.5rem] font-black mt-4 leading-[1.1] tracking-tight">
                 Stay motivated with a fully <span className="italic">gamified experience</span>
               </h2>
             </div>
-            <p className="text-[#94a3b8] max-w-sm mb-2">Unlock achievements, climb ranks, and turn your brand advocacy into a rewarding journey.</p>
+            <div className="md:max-w-sm shrink-0">
+              <p className="text-[#94a3b8] text-sm md:text-base leading-relaxed border-l-2 border-primary/30 pl-5 py-1">
+                Unlock achievements, climb ranks, and turn your brand advocacy into a rewarding journey.
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             {/* Activity Feed — 4 col */}
-            <div className="md:col-span-4 bg-[#121212] border border-[#222222] rounded-3xl p-8 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all flex flex-col h-[480px]">
-              <div className="flex items-center justify-between mb-8">
-                <h4 className="font-headline text-xl font-bold">Activity Feed</h4>
-                <span className="material-symbols-outlined text-primary">history</span>
+            <div className="md:col-span-4 bg-[#121212] border border-[#222222] rounded-3xl p-5 md:p-6 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all flex flex-col h-[360px]">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="font-headline text-lg font-bold">Activity Feed</h4>
+                <span className="material-symbols-outlined text-primary text-sm">history</span>
               </div>
-              <div className="space-y-4 flex-1 overflow-hidden">
+              <div className="space-y-3 flex-1 overflow-hidden">
                 {ACTIVITY_FEED.map((item, i) => (
-                  <div key={i} className="flex items-center justify-between p-4 bg-[#080808]/50 rounded-2xl border border-[#222222]/50">
+                  <div key={i} className="flex items-center justify-between p-3 bg-[#080808]/50 rounded-2xl border border-[#222222]/50">
                     <div className="flex items-center gap-3">
-                      <span className="material-symbols-outlined text-primary">check_circle</span>
+                      <span className="material-symbols-outlined text-primary text-sm">check_circle</span>
                       <div>
-                        <p className="text-sm font-bold">{item.task}</p>
-                        <p className="text-[10px] text-[#94a3b8] uppercase">{item.time}</p>
+                        <p className="text-xs font-bold">{item.task}</p>
+                        <p className="text-[9px] text-[#94a3b8] uppercase">{item.time}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-primary">{item.pts}</span>
+                    <span className="text-[10px] font-bold text-primary">{item.pts}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Leaderboard — 5 col */}
-            <div className="md:col-span-5 bg-[#121212] border border-[#222222] rounded-3xl p-8 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all h-[480px]">
-              <div className="flex items-center justify-between mb-8">
-                <h4 className="font-headline text-xl font-bold">Top Ambassadors</h4>
-                <span className="bg-primary/20 text-primary text-[10px] px-3 py-1 rounded-full font-bold uppercase">Weekly</span>
+            <div className="md:col-span-5 bg-[#121212] border border-[#222222] rounded-3xl p-5 md:p-6 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all flex flex-col h-[360px]">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="font-headline text-lg font-bold">Top Ambassadors</h4>
+                <span className="bg-primary/20 text-primary text-[9px] px-2 py-1 rounded-full font-bold uppercase">Weekly</span>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-2 flex-1 overflow-hidden">
                 {TOP_AMBASSADORS.map((a) => (
-                  <div key={a.rank} className={`flex items-center gap-4 p-4 rounded-2xl font-bold ${a.top ? "bg-primary text-black" : "bg-[#080808]/50 border border-[#222222]/50"}`}>
-                    <span className={`w-6 text-center ${!a.top ? "text-[#94a3b8]" : ""}`}>{a.rank}</span>
-                    <div className={`w-10 h-10 rounded-full ${a.top ? "bg-black/10 border border-black/10" : "bg-[#1a1a1a]"}`} />
+                  <div key={a.rank} className={`flex items-center gap-3 p-3 rounded-2xl font-bold text-sm ${a.top ? "bg-primary text-black" : "bg-[#080808]/50 border border-[#222222]/50"}`}>
+                    <span className={`w-5 text-center text-xs ${!a.top ? "text-[#94a3b8]" : ""}`}>{a.rank}</span>
+                    <div className={`w-8 h-8 rounded-full ${a.top ? "bg-black/10 border border-black/10" : "bg-[#1a1a1a]"}`} />
                     <span className="flex-1">{a.name}</span>
-                    <span className={!a.top ? "text-[#94a3b8]" : ""}>{a.pts}</span>
+                    <span className={`text-xs ${!a.top ? "text-[#94a3b8]" : ""}`}>{a.pts}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Badges + Spin Wheel — 3 col */}
-            <div className="md:col-span-3 flex flex-col gap-8 h-[480px]">
+            <div className="md:col-span-3 flex flex-col gap-4 h-[360px]">
               {/* Badges */}
-              <div className="bg-[#121212] border border-[#222222] rounded-3xl p-6 flex-1 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all overflow-hidden">
-                <div className="flex items-center justify-between mb-4">
-                  <h4 className="font-headline text-lg font-bold">Badges</h4>
+              <div className="bg-[#121212] border border-[#222222] rounded-3xl p-4 md:p-5 flex-1 hover:border-primary hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] transition-all overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-headline text-base font-bold">Badges</h4>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 flex-1">
                   {[
                     { icon: "workspace_premium", label: "Early Bird", locked: false },
                     { icon: "local_fire_department", label: "Streak", locked: false },
@@ -135,28 +139,28 @@ export default function LandingPage() {
                       key={badge.label}
                       className={`aspect-square bg-[#080808]/50 rounded-2xl border flex flex-col items-center justify-center p-2 text-center transition-colors ${badge.locked ? "border-[#222222]/50 opacity-30" : "border-[#222222]/50 hover:border-primary"}`}
                     >
-                      <span className={`material-symbols-outlined text-3xl mb-1 ${badge.locked ? "text-[#94a3b8]" : "text-primary"}`}>
+                      <span className={`material-symbols-outlined text-2xl mb-1 ${badge.locked ? "text-[#94a3b8]" : "text-primary"}`}>
                         {badge.icon}
                       </span>
-                      <span className="text-[8px] font-label uppercase tracking-widest">{badge.label}</span>
+                      <span className="text-[7px] font-label uppercase tracking-widest">{badge.label}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Spin Wheel */}
-              <div className="bg-primary border border-primary rounded-3xl p-6 flex-1 flex flex-col items-center justify-center text-black cursor-pointer hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] relative overflow-hidden group">
+              <div className="bg-primary border border-primary rounded-3xl p-4 flex-1 flex flex-col items-center justify-center text-black cursor-pointer hover:shadow-[0_0_20px_rgba(204,255,0,0.15)] relative overflow-hidden group">
                 <div className="relative z-10 text-center">
-                  <div className="w-24 h-24 rounded-full bg-black/10 border-2 border-black/20 flex items-center justify-center mb-3 animate-spin" style={{ animationDuration: "10s" }}>
+                  <div className="w-16 h-16 rounded-full bg-black/10 border-2 border-black/20 flex items-center justify-center mb-2 mx-auto animate-spin" style={{ animationDuration: "10s" }}>
                     <div className="absolute inset-1 bg-primary rounded-full flex items-center justify-center border-2 border-black/10">
-                      <span className="material-symbols-outlined text-3xl">casino</span>
+                      <span className="material-symbols-outlined text-xl">casino</span>
                     </div>
                   </div>
-                  <h4 className="font-headline font-black uppercase text-sm tracking-tighter italic">Spin the Wheel</h4>
-                  <p className="text-[10px] font-bold opacity-70">DAILY REWARDS</p>
+                  <h4 className="font-headline font-black uppercase text-xs tracking-tighter italic">Spin the Wheel</h4>
+                  <p className="text-[8px] font-bold opacity-70">DAILY REWARDS</p>
                 </div>
                 <div className="absolute -right-4 -bottom-4 opacity-10">
-                  <span className="material-symbols-outlined text-[100px]">stars</span>
+                  <span className="material-symbols-outlined text-[80px]">stars</span>
                 </div>
               </div>
             </div>

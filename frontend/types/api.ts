@@ -296,3 +296,41 @@ export interface AppError {
   code?: string;
   status?: number;
 }
+
+// ─── Community Feed ──────────────────────────────────────────────
+
+export interface CommunityPost {
+  id: string;
+  user_id: string;
+  content: string;
+  media_url: string | null;
+  tag: string | null;
+  likes_count: number;
+  comments_count?: number;      // derived client-side
+  created_at: string;
+  updated_at: string;
+  // Joined
+  user?: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  };
+  // Client-side
+  liked_by_me?: boolean;
+}
+
+// ─── Community Comments ───────────────────────────────────────────
+
+export interface PostComment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  // Joined
+  user?: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  };
+}

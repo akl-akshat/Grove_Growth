@@ -426,3 +426,172 @@ export async function uploadSubmissionFile(
   if (error) throw new Error(normalizeError(error).message);
   return data.path;
 }
+
+// ─── Community Posts ─────────────────────────────────────────────
+
+import type { CommunityPost } from "@/types/api";
+
+export async function getCommunityPosts(limit = 30): Promise<CommunityPost[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const currentUserId = user?.id ?? null;
+
+  const { data: posts, error } = await supabase
+    .from("post")
+    .select(`
+      id, user_id, content, media_url, tag, likes_count, created_at, updated_at,
+      user:user_id(id, full_name, avatar_url)
+    `)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(normalizeError(error).message);
+
+  // Fetch which posts the current user has liked
+  let likedPostIds = new Set<string>();
+  if (currentUserId && posts && posts.length > 0) {
+    const { data: likes } = await supabase
+      .from("post_like")
+      .select("post_id")
+      .eq("user_id", currentUserId)
+      .in("post_id", posts.map((p) => p.id));
+    if (likes) likedPostIds = new Set(likes.map((l: { post_id: string }) => l.post_id));
+  }
+
+  return (posts ?? []).map((p) => ({
+    ...p,
+    user: Array.isArray(p.user) ? p.user[0] : p.user,
+    liked_by_me: likedPostIds.has(p.id),
+  })) as CommunityPost[];
+}
+
+export async function createPost(params: {
+  content: string;
+  media_url?: string;
+  tag?: string;
+}): Promise<CommunityPost> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  const { data, error } = await supabase
+    .from("post")
+    .insert({
+      user_id: user.id,
+      content: params.content,
+      media_url: params.media_url ?? null,
+      tag: params.tag ?? null,
+    })
+    .select(`id, user_id, content, media_url, tag, likes_count, created_at, updated_at,
+      user:user_id(id, full_name, avatar_url)`)
+    .single();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return { ...data, user: Array.isArray(data.user) ? data.user[0] : data.user } as CommunityPost;
+}
+
+export async function togglePostLike(postId: string): Promise<{ liked: boolean; likes_count: number }> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  // Check if already liked
+  const { data: existing } = await supabase
+    .from("post_like")
+    .select("id")
+    .eq("post_id", postId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (existing) {
+    // Unlike — delete the like row and decrement counter
+    await supabase.from("post_like").delete().eq("post_id", postId).eq("user_id", user.id);
+    const { data: p } = await supabase
+      .from("post")
+      .select("likes_count")
+      .eq("id", postId)
+      .single();
+    const newCount = Math.max(0, (p?.likes_count ?? 1) - 1);
+    await supabase.from("post").update({ likes_count: newCount }).eq("id", postId);
+    return { liked: false, likes_count: newCount };
+  } else {
+    // Like — insert the like row and increment counter
+    await supabase.from("post_like").insert({ post_id: postId, user_id: user.id });
+    const { data: p } = await supabase
+      .from("post")
+      .select("likes_count")
+      .eq("id", postId)
+      .single();
+    const newCount = (p?.likes_count ?? 0) + 1;
+    await supabase.from("post").update({ likes_count: newCount }).eq("id", postId);
+    return { liked: true, likes_count: newCount };
+  }
+}
+
+export async function uploadPostMedia(userId: string, file: File): Promise<string> {
+  const ext = file.name.split(".").pop() ?? "bin";
+  const filePath = `${userId}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("community-posts")
+    .upload(filePath, file, { cacheControl: "3600", upsert: false });
+  if (error) throw new Error(normalizeError(error).message);
+
+  const { data: urlData } = supabase.storage.from("community-posts").getPublicUrl(filePath);
+  return urlData.publicUrl;
+}
+
+// ─── Comment Queries ─────────────────────────────────────────────
+
+import type { PostComment } from "@/types/api";
+
+export async function getComments(postId: string): Promise<PostComment[]> {
+  const { data, error } = await supabase
+    .from("comment")
+    .select("id, post_id, user_id, content, created_at, user:user_id(id, full_name, avatar_url)")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []).map((c) => ({
+    ...c,
+    user: Array.isArray(c.user) ? c.user[0] : c.user,
+  })) as PostComment[];
+}
+
+export async function createComment(postId: string, content: string): Promise<PostComment> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  const { data, error } = await supabase
+    .from("comment")
+    .insert({ post_id: postId, user_id: user.id, content })
+    .select("id, post_id, user_id, content, created_at, user:user_id(id, full_name, avatar_url)")
+    .single();
+  if (error) throw new Error(normalizeError(error).message);
+  return { ...data, user: Array.isArray(data.user) ? data.user[0] : data.user } as PostComment;
+}
+
+export async function getPostById(postId: string): Promise<CommunityPost> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const currentUserId = user?.id ?? null;
+
+  const { data, error } = await supabase
+    .from("post")
+    .select("id, user_id, content, media_url, tag, likes_count, created_at, updated_at, user:user_id(id, full_name, avatar_url)")
+    .eq("id", postId)
+    .single();
+  if (error) throw new Error(normalizeError(error).message);
+
+  let liked_by_me = false;
+  if (currentUserId) {
+    const { data: like } = await supabase
+      .from("post_like")
+      .select("id")
+      .eq("post_id", postId)
+      .eq("user_id", currentUserId)
+      .maybeSingle();
+    liked_by_me = !!like;
+  }
+
+  return {
+    ...data,
+    user: Array.isArray(data.user) ? data.user[0] : data.user,
+    liked_by_me,
+  } as CommunityPost;
+}

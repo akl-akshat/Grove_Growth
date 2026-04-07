@@ -47,6 +47,13 @@ import {
   createReward,
   updateReward,
   deleteReward,
+  getCommunityPosts,
+  createPost,
+  togglePostLike,
+  uploadPostMedia,
+  getComments,
+  createComment,
+  getPostById,
 } from "@/lib/api/queries";
 import type { CreateRewardInput } from "@/lib/api/queries";
 import {
@@ -63,6 +70,8 @@ import type {
   WeeklyLeaderboardEntry,
   MonthlyLeaderboardEntry,
   NotificationItem,
+  CommunityPost,
+  PostComment,
 } from "@/types/api";
 
 // ═══════════════════════════════════════════════════════════════
@@ -597,3 +606,112 @@ export function useDeleteReward() {
     },
   });
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Community Posts
+// ═══════════════════════════════════════════════════════════════
+
+const COMMUNITY_POSTS_KEY = ["community", "posts"] as const;
+
+export function useCommunityPosts() {
+  return useQuery({
+    queryKey: COMMUNITY_POSTS_KEY,
+    queryFn: () => getCommunityPosts(50),
+    staleTime: 30_000,
+    refetchInterval: 60_000, // auto-refresh every 60s
+  });
+}
+
+export function useCreatePost() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+
+  return useMutation({
+    mutationFn: async (params: { content: string; file?: File; tag?: string }) => {
+      let media_url: string | undefined;
+      if (params.file && userId) {
+        media_url = await uploadPostMedia(userId, params.file);
+      }
+      return createPost({ content: params.content, media_url, tag: params.tag });
+    },
+    onSuccess: (newPost) => {
+      // Prepend the new post to the feed optimistically
+      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
+        old ? [newPost, ...old] : [newPost]
+      );
+    },
+  });
+}
+
+export function useToggleLike() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (postId: string) => togglePostLike(postId),
+    onMutate: async (postId) => {
+      await qc.cancelQueries({ queryKey: COMMUNITY_POSTS_KEY });
+      const prev = qc.getQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY);
+
+      // Optimistic update
+      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
+        old?.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                liked_by_me: !p.liked_by_me,
+                likes_count: p.liked_by_me
+                  ? Math.max(0, p.likes_count - 1)
+                  : p.likes_count + 1,
+              }
+            : p
+        )
+      );
+      return { prev };
+    },
+    onError: (_err, _postId, ctx) => {
+      if (ctx?.prev) qc.setQueryData(COMMUNITY_POSTS_KEY, ctx.prev);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_KEY });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Comments
+// ═══════════════════════════════════════════════════════════════
+
+export function useComments(postId: string) {
+  return useQuery({
+    queryKey: ["comments", postId],
+    queryFn: () => getComments(postId),
+    enabled: !!postId,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useCreateComment(postId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (content: string) => createComment(postId, content),
+    onSuccess: (newComment) => {
+      qc.setQueryData<PostComment[]>(["comments", postId], (old) =>
+        old ? [...old, newComment] : [newComment]
+      );
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["comments", postId] });
+    },
+  });
+}
+
+export function usePostById(postId: string) {
+  return useQuery({
+    queryKey: ["post", postId],
+    queryFn: () => getPostById(postId),
+    enabled: !!postId,
+    staleTime: 30_000,
+  });
+}
+

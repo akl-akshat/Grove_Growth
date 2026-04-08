@@ -250,7 +250,7 @@ export default function AdminNotificationsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight">Notifications</h2>
+              <h2 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight">Reward Verification</h2>
               {unreadCount > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full bg-primary text-black text-[10px] font-black">
                   {unreadCount}
@@ -258,7 +258,7 @@ export default function AdminNotificationsPage() {
               )}
             </div>
             <p className="text-slate-400 mt-1 text-lg">
-              Stay updated on submissions, reward requests, and system events.
+              Approve or reject student reward redemption requests.
             </p>
           </div>
           <button

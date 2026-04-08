@@ -45,17 +45,14 @@ export default function StudentDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] font-display text-slate-100">
-        <main className="p-4 lg:p-8 pb-24 flex items-center justify-center min-h-[60vh]">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-        </main>
-      </div>
+      <main className="p-4 lg:p-8 flex items-center justify-center min-h-[60vh]">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] font-display text-slate-100">
-      <main className="p-4 lg:p-8 pb-24 lg:pb-8 min-w-0">
+    <main className="p-4 lg:p-8 min-w-0">
 
         {/* ── ALERTS / BANNERS ── */}
         {user?.verification_status === "REJECTED" && (
@@ -274,6 +271,5 @@ export default function StudentDashboard() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

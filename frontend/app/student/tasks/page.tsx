@@ -52,8 +52,10 @@ export default function TaskListPage() {
       (t.description ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
-  // Pick first active campaign for the summary strip
-  const activeCampaign: Campaign | undefined = campaigns?.[0];
+  // Show the selected campaign in the banner, or the first one when "All" is selected
+  const activeCampaign: Campaign | undefined = campaignFilter
+    ? campaigns?.find((c: Campaign) => c.id === campaignFilter)
+    : campaigns?.[0];
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-slate-100 font-display">

@@ -54,6 +54,7 @@ import {
   getComments,
   createComment,
   getPostById,
+  getMyLastSpin,
 } from "@/lib/api/queries";
 import type { CreateRewardInput } from "@/lib/api/queries";
 import {
@@ -391,7 +392,17 @@ export function useSpinWheel() {
         qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
       }
       qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
+      qc.invalidateQueries({ queryKey: ["lastSpin"] });
     },
+  });
+}
+
+export function useLastSpin() {
+  return useQuery({
+    queryKey: ["lastSpin"] as const,
+    queryFn: getMyLastSpin,
+    staleTime: 30_000,
+    refetchInterval: 60_000, // re-check once a minute for cooldown
   });
 }
 

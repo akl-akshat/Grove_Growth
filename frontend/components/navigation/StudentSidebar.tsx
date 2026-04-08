@@ -10,6 +10,7 @@ const navItems = [
   { href: "/student/tasks", icon: "task_alt", label: "Tasks" },
   { href: "/student/leaderboard", icon: "leaderboard", label: "Leaderboard" },
   { href: "/student/rewards", icon: "redeem", label: "Marketplace" },
+  { href: "/student/spin", icon: "casino", label: "Spin" },
   { href: "/student/community", icon: "group", label: "Social" },
   { href: "/student/profile", icon: "person", label: "Profile" },
   { href: "/student/notifications", icon: "notifications", label: "Notifications" },

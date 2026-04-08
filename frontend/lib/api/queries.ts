@@ -330,6 +330,24 @@ export async function deleteReward(id: string): Promise<void> {
   if (error) throw new Error(normalizeError(error).message);
 }
 
+// Fetch the current user's spin record for today (cooldown / free-spin state)
+export async function getMyLastSpin() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
+
+  const { data, error } = await supabase
+    .from("spin_wheel_record")
+    .select("id, spin_date, spun_at, prize_label, points_won, xp_won, option_index, free_spin")
+    .eq("user_id", user.id)
+    .eq("spin_date", today)
+    .maybeSingle();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as import("@/types/api").SpinWheelRecord | null;
+}
+
 // ─── Badge Queries ──────────────────────────────────────────────
 
 export async function getMyBadges() {

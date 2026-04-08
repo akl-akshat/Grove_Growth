@@ -17,6 +17,10 @@ function CreateTaskForm() {
   const userId = useAuthStore((s) => s.userId);
 
   const [campaignId, setCampaignId] = useState(preselectedCampaign);
+
+  // Derive the selected campaign object to enforce deadline constraints
+  const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
+  const campaignEndDate = selectedCampaign?.end_date ? new Date(selectedCampaign.end_date) : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsReward, setPointsReward] = useState("");
@@ -64,7 +68,14 @@ function CreateTaskForm() {
         <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Campaign *</label>
         <select
           value={campaignId}
-          onChange={(e) => setCampaignId(e.target.value)}
+          onChange={(e) => {
+            setCampaignId(e.target.value);
+            // Clear deadline if it exceeds new campaign's end date
+            const newCampaign = (campaigns ?? []).find((c: Campaign) => c.id === e.target.value);
+            if (newCampaign?.end_date && deadline && deadline > new Date(newCampaign.end_date)) {
+              setDeadline(null);
+            }
+          }}
           className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
         >
           <option value="">Select a campaign...</option>
@@ -174,10 +185,15 @@ function CreateTaskForm() {
           <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
             Deadline <span className="normal-case tracking-normal text-slate-600">(optional)</span>
           </label>
-          <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">Leave empty for no deadline</p>
+          <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">
+            {campaignEndDate
+              ? `Must be on or before campaign end: ${campaignEndDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+              : "Leave empty for no deadline"}
+          </p>
           <DateTimePicker
             value={deadline}
             onChange={setDeadline}
+            maxDate={campaignEndDate}
             placeholder="Pick a deadline..."
           />
         </div>

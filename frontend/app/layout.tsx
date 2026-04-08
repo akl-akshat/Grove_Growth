@@ -7,7 +7,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-import GlobalSkateboardScroller from "@/components/GlobalSkateboardScroller";
+
 
 // Material Symbols is not available via next/font — load via link tag below
 
@@ -67,7 +67,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning className="min-h-screen bg-[#080808] text-[#f5f6f8] antialiased">
-        <GlobalSkateboardScroller />
+
         <Providers>{children}</Providers>
       </body>
     </html>

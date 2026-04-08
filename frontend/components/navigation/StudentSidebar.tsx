@@ -80,20 +80,8 @@ export default function StudentSidebar() {
           })}
         </div>
 
-        {/* ── Profile Footer ── */}
-        <div className="mt-auto px-2 border-t border-[#222222] pt-4 space-y-1">
-          <Link
-            href="/student/profile"
-            className="flex items-center gap-3 px-2 py-2 rounded-xl cursor-pointer hover:bg-white/5 transition-colors overflow-hidden"
-          >
-            <div className="w-8 h-8 rounded-full border-2 border-primary/30 bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <span className="material-symbols-outlined text-primary text-base leading-none">person</span>
-            </div>
-            <div className="overflow-hidden w-0 group-hover:w-auto opacity-0 group-hover:opacity-100 transition-all duration-250 whitespace-nowrap">
-              <p className="font-label text-[0.65rem] font-bold text-slate-300 uppercase tracking-wider">My Profile</p>
-              <p className="text-[0.55rem] text-slate-600 font-label uppercase">Ambassador</p>
-            </div>
-          </Link>
+        {/* ── Sidebar Footer — Logout only ── */}
+        <div className="mt-auto px-2 border-t border-[#222222] pt-4">
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 px-2.5 py-2.5 rounded-xl w-full text-slate-500 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200 overflow-hidden"

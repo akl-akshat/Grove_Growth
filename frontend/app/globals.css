@@ -35,7 +35,34 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Hide scrollbar but keep scroll */
+/* ── Custom scrollbar — dark theme with neon accent ─────────────── */
+
+/* Chromium / Safari */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111111;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(204, 255, 0, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(204, 255, 0, 0.6);
+}
+::-webkit-scrollbar-corner {
+  background: #111111;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(204, 255, 0, 0.35) #111111;
+}
+
+/* Hide scrollbar but keep scroll (utility class) */
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }

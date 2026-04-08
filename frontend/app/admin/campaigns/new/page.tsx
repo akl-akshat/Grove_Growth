@@ -4,20 +4,26 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCreateCampaign } from "@/hooks/useSupabase";
+import { useAuthStore } from "@/lib/authStore";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 
 export default function CreateCampaignPage() {
   const router = useRouter();
   const createMutation = useCreateCampaign();
+  const userId = useAuthStore((s) => s.userId);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [brandName, setBrandName] = useState("");
+  const [startDate, setStartDate] = useState<Date | null>(new Date()); // default: now
+  const [endDate, setEndDate] = useState<Date | null>(null);
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) { setError("Title is required."); return; }
+    if (!startDate) { setError("Start date is required."); return; }
     setError(null);
 
     createMutation.mutate(
@@ -25,6 +31,9 @@ export default function CreateCampaignPage() {
         title: title.trim(),
         description: description.trim() || null,
         brand_name: brandName.trim() || null,
+        start_date: startDate.toISOString(),
+        end_date: endDate ? endDate.toISOString() : null,
+        created_by: userId ?? undefined,
         status,
       },
       {
@@ -83,6 +92,39 @@ export default function CreateCampaignPage() {
             placeholder="Describe the campaign goals, expectations, and scope..."
             className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm resize-none"
           />
+        </div>
+
+        {/* Dates — calendar pickers */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+            <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
+              Start Date *
+            </label>
+            <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">When the campaign goes live</p>
+            <DateTimePicker
+              value={startDate}
+              onChange={(d) => {
+                setStartDate(d);
+                // If end date is before new start, clear it
+                if (endDate && d && endDate < d) setEndDate(null);
+              }}
+              required
+              placeholder="Pick start date & time"
+            />
+          </div>
+
+          <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+            <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
+              End Date <span className="normal-case tracking-normal text-slate-600">(optional)</span>
+            </label>
+            <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">Leave empty for open-ended campaigns</p>
+            <DateTimePicker
+              value={endDate}
+              onChange={setEndDate}
+              minDate={startDate ?? undefined}
+              placeholder="Pick end date & time"
+            />
+          </div>
         </div>
 
         {/* Status */}

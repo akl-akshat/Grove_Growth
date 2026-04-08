@@ -4,6 +4,8 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCreateTask, useCampaigns } from "@/hooks/useSupabase";
+import { useAuthStore } from "@/lib/authStore";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import type { Campaign } from "@/types/api";
 
 function CreateTaskForm() {
@@ -12,6 +14,7 @@ function CreateTaskForm() {
   const preselectedCampaign = searchParams.get("campaignId") ?? "";
   const createMutation = useCreateTask();
   const { data: campaigns } = useCampaigns();
+  const userId = useAuthStore((s) => s.userId);
 
   const [campaignId, setCampaignId] = useState(preselectedCampaign);
   const [title, setTitle] = useState("");
@@ -20,7 +23,7 @@ function CreateTaskForm() {
   const [xpReward, setXpReward] = useState("");
   const [submissionType, setSubmissionType] = useState<"FILE" | "URL" | "FORM">("FILE");
   const [maxCapacity, setMaxCapacity] = useState("");
-  const [deadline, setDeadline] = useState("");
+  const [deadline, setDeadline] = useState<Date | null>(null);
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +46,8 @@ function CreateTaskForm() {
         xp_reward: xp,
         submission_type: submissionType,
         max_capacity: maxCapacity ? Number(maxCapacity) : null,
-        deadline: deadline || null,
+        deadline: deadline ? deadline.toISOString() : null,
+        created_by: userId ?? undefined,
         status,
       } as Parameters<typeof createMutation.mutate>[0],
       {

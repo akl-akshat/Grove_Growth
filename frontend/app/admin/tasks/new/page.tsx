@@ -171,12 +171,14 @@ function CreateTaskForm() {
         </div>
 
         <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
-          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Deadline</label>
-          <input
-            type="datetime-local"
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
+            Deadline <span className="normal-case tracking-normal text-slate-600">(optional)</span>
+          </label>
+          <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">Leave empty for no deadline</p>
+          <DateTimePicker
             value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+            onChange={setDeadline}
+            placeholder="Pick a deadline..."
           />
         </div>
       </div>

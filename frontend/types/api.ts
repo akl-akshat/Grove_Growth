@@ -15,8 +15,9 @@ export interface AuthUser {
   role: "ADMIN" | "STUDENT";
   avatar_url: string | null;
   verification_status: string;
-  cached_points: number;
-  level: number;
+  cached_points: number;           // spendable points (can decrease on redemption)
+  cached_xp: number;               // XP for rank progression (never decreases)
+  level: number;                   // 1–5 legacy field (mapped from rank name)
   streak_days: number;
   notification_preferences?: Record<string, boolean> | null;
   verification_doc_url?: string | null;
@@ -33,7 +34,9 @@ export interface LeaderboardEntry {
   full_name: string;
   avatar_url: string | null;
   college_name: string | null;
-  cached_points: number;
+  cached_points: number;           // net spendable balance
+  cached_xp: number;               // XP used for ranking
+  rank_name: string;               // Pioneer | Advocate | Vanguard | Elite | Visionary
   level: number;
   badge_count: number;
 }
@@ -61,15 +64,25 @@ export interface UserRank {
   total_users: number;
   percentile: number;
   cached_points: number;
+  cached_xp: number;
 }
 
 export interface UserLevel {
-  level: number;
+  // New XP-based rank fields
+  rank_name: string;               // Pioneer | Advocate | Vanguard | Elite | Visionary
+  current_xp: number;             // total XP earned from task completions
+  rank_min_xp: number;            // XP needed to enter current rank
+  next_rank_name: string | null;  // null if at max rank (Visionary)
+  next_rank_xp: number | null;    // XP threshold for next rank
+  xp_to_next: number;             // XP remaining to reach next rank
+  progress_pct: number;           // 0–100 progress within current rank
+  is_max_rank: boolean;
+  // Legacy fields (kept for backward compat with existing components)
+  level: number;                   // 1–5 mapped from rank name
   current_points: number;
   level_min_points: number;
   next_level_points: number | null;
   points_to_next: number;
-  progress_pct: number;
   is_max_level: boolean;
 }
 
@@ -77,10 +90,11 @@ export interface UserStats {
   user_id: string;
   full_name: string;
   avatar_url: string | null;
-  cached_points: number;
+  cached_points: number;           // spendable points (net balance)
+  cached_xp: number;               // XP for rank progression (never decreases)
   streak_days: number;
   rank: UserRank;
-  level: UserLevel;
+  level: UserLevel;                // contains both XP rank fields and legacy level fields
   badge_count: number;
   tasks_enrolled: number;
   tasks_completed: number;
@@ -144,6 +158,7 @@ export interface Task {
   title: string;
   description: string | null;
   points_reward: number;
+  xp_reward: number;                         // XP for rank (always >= points_reward)
   submission_type: "FILE" | "URL" | "FORM";  // uppercase enum, matches DB
   max_capacity: number | null;
   deadline: string | null;                   // TIMESTAMPTZ

@@ -118,7 +118,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
         </div>
         <h1 className="font-headline text-3xl lg:text-4xl font-black tracking-tight">{task?.title ?? "Submission"}</h1>
         {task?.campaign && (
-          <p className="text-slate-500 mt-1">{task.campaign.title} · {task?.points_reward ?? 0} XP</p>
+          <p className="text-slate-500 mt-1">{task.campaign.title} · <span className="text-primary font-semibold">{task?.points_reward ?? 0} PTS + XP</span></p>
         )}
       </div>
 
@@ -238,8 +238,12 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
             <h3 className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-4">Task Info</h3>
             <div className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-[#94a3b8] text-sm">Points</span>
-                <span className="text-primary font-bold">{task?.points_reward ?? 0} XP</span>
+                <span className="text-[#94a3b8] text-sm">Reward</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-primary font-bold text-sm">{task?.points_reward ?? 0} PTS</span>
+                  <span className="text-slate-600 text-xs">+</span>
+                  <span className="text-primary font-bold text-sm">{task?.xp_reward ?? 0} XP</span>
+                </div>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#94a3b8] text-sm">Type</span>
@@ -291,7 +295,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                   ) : (
                     <>
                       <span className="material-symbols-outlined text-base">check_circle</span>
-                      Approve & Award {task?.points_reward ?? 0} XP
+                      Approve & Award {task?.points_reward ?? 0} PTS + {task?.xp_reward ?? 0} XP
                     </>
                   )}
                 </button>

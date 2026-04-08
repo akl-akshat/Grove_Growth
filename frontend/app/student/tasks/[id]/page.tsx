@@ -167,12 +167,33 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         {/* ── RIGHT SIDEBAR ── */}
         <div className="lg:col-span-4 space-y-6">
 
-          {/* Reward Card */}
-          <div className="bg-primary rounded-2xl p-8 text-black">
-            <p className="font-label text-[10px] uppercase tracking-widest opacity-70 mb-2">Estimated Reward</p>
-            <p className="font-accent text-5xl font-black leading-none mb-1">{task.points_reward}</p>
-            <p className="font-label font-bold uppercase tracking-widest opacity-70 text-sm">XP Points</p>
+          {/* Reward Card — split into Points (spendable) + XP (rank) */}
+          <div className="rounded-2xl overflow-hidden border border-primary/20">
+            {/* Header — total earning at a glance */}
+            <div className="bg-primary/10 px-6 pt-5 pb-3">
+              <p className="font-label text-[10px] uppercase tracking-widest text-primary/70">Estimated Reward</p>
+              <p className="font-accent text-4xl font-black text-primary leading-none mt-1 tabular-nums">
+                {task.points_reward} <span className="text-xl opacity-60">PTS</span>
+              </p>
+            </div>
+            {/* Two columns */}
+            <div className="grid grid-cols-2 divide-x divide-[#222222] bg-[#161616]">
+              <div className="px-5 py-4 flex flex-col items-center gap-1">
+                <span className="material-symbols-outlined text-primary text-xl">database</span>
+                <p className="font-accent text-xl font-black text-white leading-none tabular-nums">{task.points_reward}</p>
+                <p className="font-label text-[10px] uppercase tracking-widest text-slate-500">Pts (spendable)</p>
+              </div>
+              <div className="px-5 py-4 flex flex-col items-center gap-1">
+                <span className="material-symbols-outlined text-primary text-xl">military_tech</span>
+                <p className="font-accent text-xl font-black text-white leading-none tabular-nums">{task.xp_reward}</p>
+                <p className="font-label text-[10px] uppercase tracking-widest text-slate-500">XP (rank)</p>
+              </div>
+            </div>
+            <div className="bg-[#111111] px-5 py-2.5">
+              <p className="text-[9px] font-label text-slate-600 uppercase tracking-widest text-center">XP never decreases · spending won&apos;t affect your rank</p>
+            </div>
           </div>
+
 
           {/* Meta Info */}
           <div className="bg-[#161616] rounded-2xl p-6 border border-[#222222] space-y-5">

@@ -118,7 +118,7 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
                   <p className="text-slate-500 text-xs truncate">{task.description ?? ""}</p>
                 </div>
                 <div className="hidden sm:flex items-center gap-6 flex-shrink-0">
-                  <span className="text-primary font-bold text-sm">{task.points_reward} XP</span>
+                  <span className="text-primary font-bold text-sm">{task.points_reward} PTS + XP</span>
                   <span className="text-slate-400 text-xs">{maxCap ? `${enrolled}/${maxCap}` : "∞"}</span>
                   <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${STATUS_STYLES[task.status] ?? STATUS_STYLES.DRAFT}`}>
                     {task.status}

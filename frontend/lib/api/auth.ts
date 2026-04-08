@@ -18,7 +18,7 @@ import type { AuthUser, AppError } from "@/types/api";
 export async function fetchUserProfile(userId: string): Promise<AuthUser> {
   const { data, error } = await supabase
     .from("users")
-    .select("id, full_name, email, role, avatar_url, verification_status, cached_points, level, streak_days, notification_preferences")
+    .select("id, full_name, email, role, avatar_url, verification_status, cached_points, cached_xp, level, streak_days, notification_preferences")
     .eq("id", userId)
     .single();
 

@@ -128,7 +128,7 @@ export default function TaskListPage() {
                 <thead>
                   <tr className="border-b border-white/5 bg-white/[0.02]">
                     <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Task Title</th>
-                    <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Points</th>
+                    <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Reward</th>
                     <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Submission</th>
                     <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Deadline</th>
                     <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Capacity</th>
@@ -185,9 +185,15 @@ export default function TaskListPage() {
                           </Link>
                         </td>
                         <td className="px-6 py-6">
-                          <div className="flex items-center gap-2 text-primary whitespace-nowrap">
-                            <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
-                            <span className="font-bold">{task.points_reward} XP</span>
+                          <div className="flex flex-col gap-0.5 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5 text-primary">
+                              <span className="material-symbols-outlined text-[14px]">database</span>
+                              <span className="font-bold text-sm tabular-nums">{task.points_reward} PTS</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-primary/70">
+                              <span className="material-symbols-outlined text-[14px]">military_tech</span>
+                              <span className="font-bold text-sm tabular-nums">{task.xp_reward} XP</span>
+                            </div>
                           </div>
                         </td>
                         <td className="px-6 py-6">

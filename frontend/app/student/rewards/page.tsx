@@ -243,16 +243,16 @@ export default function RewardsPage() {
           </div>
 
           {/* Live Point Balance */}
-          <div className="flex items-center gap-4 bg-primary/10 border border-primary/20 rounded-2xl px-7 py-5 min-w-[220px]">
+          <div className="flex items-center gap-4 bg-primary/10 border border-primary/20 rounded-2xl px-7 py-5 min-w-[260px]">
             <div className="size-14 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <span className="material-symbols-outlined text-primary text-3xl">workspace_premium</span>
+              <span className="material-symbols-outlined text-primary text-3xl">database</span>
             </div>
             <div>
-              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Your Balance</p>
+              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Points Balance</p>
               <p className="font-headline text-3xl font-black text-primary">
                 {userPoints.toLocaleString()}
               </p>
-              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Points Available</p>
+              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Spendable · XP unaffected</p>
             </div>
           </div>
         </header>
@@ -350,7 +350,8 @@ export default function RewardsPage() {
             <div>
               <h3 className="font-headline text-2xl font-black mb-2">Need more points?</h3>
               <p className="text-[#94a3b8]">
-                Complete active tasks and campaigns to earn points and unlock premium rewards.
+                Complete active tasks to earn both points and XP.
+                Points are spent here; XP builds your rank and never decreases.
               </p>
             </div>
             <Link

@@ -17,6 +17,7 @@ function CreateTaskForm() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsReward, setPointsReward] = useState("");
+  const [xpReward, setXpReward] = useState("");
   const [submissionType, setSubmissionType] = useState<"FILE" | "URL" | "FORM">("FILE");
   const [maxCapacity, setMaxCapacity] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -29,6 +30,8 @@ function CreateTaskForm() {
     if (!title.trim()) { setError("Title is required."); return; }
     const pts = Number(pointsReward);
     if (!pts || pts <= 0) { setError("Points reward must be a positive number."); return; }
+    const xp = xpReward ? Number(xpReward) : pts * 2;
+    if (xp <= 0) { setError("XP reward must be a positive number."); return; }
     setError(null);
 
     createMutation.mutate(
@@ -37,6 +40,7 @@ function CreateTaskForm() {
         title: title.trim(),
         description: description.trim() || null,
         points_reward: pts,
+        xp_reward: xp,
         submission_type: submissionType,
         max_capacity: maxCapacity ? Number(maxCapacity) : null,
         deadline: deadline || null,
@@ -90,21 +94,45 @@ function CreateTaskForm() {
         />
       </div>
 
-      {/* Points + Submission Type */}
+      {/* Points + XP Reward */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
-          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Points Reward * (XP)</label>
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
+            Points Reward * <span className="normal-case tracking-normal text-primary/50">(spendable)</span>
+          </label>
+          <p className="text-[8px] text-slate-600 mb-3 font-label uppercase tracking-widest">What students can spend in the marketplace</p>
           <input
             type="number"
             value={pointsReward}
-            onChange={(e) => setPointsReward(e.target.value)}
+            onChange={(e) => {
+              setPointsReward(e.target.value);
+              // Auto-suggest XP = 2× PTS if XP hasn't been manually changed
+              if (!xpReward) setXpReward(String(Number(e.target.value) * 2));
+            }}
             min="1"
-            placeholder="e.g. 500"
+            placeholder="e.g. 100"
             className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
           />
         </div>
 
-        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <div className="bg-[#121212] border border-primary/10 rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-primary/70 mb-1 block">
+            XP Reward * <span className="normal-case tracking-normal text-primary/40">(rank progression)</span>
+          </label>
+          <p className="text-[8px] text-slate-600 mb-3 font-label uppercase tracking-widest">Used for leaderboard ranking · never decreases</p>
+          <input
+            type="number"
+            value={xpReward}
+            onChange={(e) => setXpReward(e.target.value)}
+            min="1"
+            placeholder={pointsReward ? String(Number(pointsReward) * 2) : "e.g. 200"}
+            className="w-full bg-[#0a0a0a] border border-primary/20 rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+          />
+        </div>
+      </div>
+
+      {/* Submission Type */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
           <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Submission Type *</label>
           <div className="flex gap-2">
             {(["FILE", "URL", "FORM"] as const).map((t) => (
@@ -123,7 +151,6 @@ function CreateTaskForm() {
             ))}
           </div>
         </div>
-      </div>
 
       {/* Capacity + Deadline */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

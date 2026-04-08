@@ -178,7 +178,7 @@ export default function AdminCampaignsPage() {
                       <td className="px-6 py-6">
                         <div className="flex items-center gap-2 text-primary whitespace-nowrap">
                           <span className="material-symbols-outlined text-[18px]">workspace_premium</span>
-                          <span className="font-bold">{task.points_reward} XP</span>
+                          <span className="font-bold">{task.points_reward} PTS + XP</span>
                         </div>
                       </td>
                       <td className="px-6 py-6">

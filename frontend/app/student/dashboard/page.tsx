@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useUserStats, useMyEnrollments, useCurrentUser } from "@/hooks/useSupabase";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { uploadVerificationDoc } from "@/lib/api/queries";
+
+// Rank badge colour mapping
+const RANK_STYLES: Record<string, { bg: string; text: string; border: string; glow: string }> = {
+  Pioneer:   { bg: "bg-slate-700/30",   text: "text-slate-300",  border: "border-slate-500/40", glow: "" },
+  Advocate:  { bg: "bg-emerald-900/30", text: "text-emerald-400", border: "border-emerald-500/40", glow: "shadow-[0_0_12px_rgba(52,211,153,0.15)]" },
+  Vanguard:  { bg: "bg-blue-900/30",    text: "text-blue-400",   border: "border-blue-500/40",  glow: "shadow-[0_0_12px_rgba(96,165,250,0.15)]" },
+  Elite:     { bg: "bg-purple-900/30",  text: "text-purple-400", border: "border-purple-500/40", glow: "shadow-[0_0_12px_rgba(192,132,252,0.15)]" },
+  Visionary: { bg: "bg-amber-900/30",   text: "text-amber-400",  border: "border-amber-500/40", glow: "shadow-[0_0_16px_rgba(251,191,36,0.2)]" },
+};
 
 export default function StudentDashboard() {
   const queryClient = useQueryClient();
@@ -14,18 +23,22 @@ export default function StudentDashboard() {
   const [isUploading, setIsUploading] = useState(false);
 
   // Derived
-  const name = stats?.full_name?.split(" ")[0] ?? "Champ";
-  const totalPts = stats?.cached_points ?? 0;
-  const level = stats?.level?.level ?? 1;
-  const ptsToNext = stats?.level?.points_to_next ?? 0;
+  const name         = stats?.full_name?.split(" ")[0] ?? "Champ";
+  const totalPts     = stats?.cached_points ?? 0;
+  const totalXP      = stats?.cached_xp ?? stats?.level?.current_xp ?? 0;
+  const rankName     = stats?.level?.rank_name ?? "Pioneer";
+  const nextRank     = stats?.level?.next_rank_name ?? null;
+  const xpToNext     = stats?.level?.xp_to_next ?? 0;
   const levelProgress = stats?.level?.progress_pct ?? 0;
-  const rank = stats?.rank?.rank ?? 0;
-  const percentile = stats?.rank?.percentile ?? 0;
-  const tasksEnrolled = stats?.tasks_enrolled ?? 0;
+  const rank         = stats?.rank?.rank ?? 0;
+  const percentile   = stats?.rank?.percentile ?? 0;
+  const tasksEnrolled  = stats?.tasks_enrolled ?? 0;
   const tasksCompleted = stats?.tasks_completed ?? 0;
-  const streakDays = stats?.streak_days ?? 0;
-  const badgeCount = stats?.badge_count ?? 0;
-  const pendingSubs = stats?.pending_submissions ?? 0;
+  const streakDays   = stats?.streak_days ?? 0;
+  const badgeCount   = stats?.badge_count ?? 0;
+  const pendingSubs  = stats?.pending_submissions ?? 0;
+
+  const rankStyle = RANK_STYLES[rankName] ?? RANK_STYLES.Pioneer;
 
   // Active enrollments
   const activeEnrollments = (enrollments ?? []).filter((e) => e.status === "ENROLLED").slice(0, 3);
@@ -105,16 +118,31 @@ export default function StudentDashboard() {
               {percentile > 0 ? `You're in the top ${Math.round(percentile)}% this week. Keep crushing it.` : "Start completing tasks to climb the leaderboard!"}
             </p>
           </div>
-          <div className="bg-primary p-6 rounded-xl flex items-center justify-between min-w-[280px] shadow-[0_0_30px_rgba(217,255,0,0.15)]">
-            <div>
-              <p className="text-black font-bold uppercase text-xs tracking-widest opacity-70">Total Earnings</p>
-              <p className="text-black font-accent text-4xl leading-none">
-                {totalPts.toLocaleString()}{" "}
-                <span className="text-2xl font-display font-bold">PTS</span>
-              </p>
+
+          {/* ── DUAL STAT CARDS: Points + XP ── */}
+          <div className="flex gap-3">
+            {/* Spendable Points */}
+            <div className="bg-[#161616] border border-white/5 p-5 rounded-xl flex items-center gap-4 min-w-[150px]">
+              <div className="bg-primary/10 p-2.5 rounded-lg">
+                <span className="material-symbols-outlined text-primary text-2xl">database</span>
+              </div>
+              <div>
+                <p className="text-slate-500 uppercase text-[10px] tracking-widest font-bold">Points</p>
+                <p className="font-accent text-3xl text-white leading-none">{totalPts.toLocaleString()}</p>
+                <p className="text-slate-600 text-[9px] tracking-widest uppercase">Spendable</p>
+              </div>
             </div>
-            <div className="bg-black/10 p-2 rounded-lg">
-              <span className="material-symbols-outlined text-black text-3xl">database</span>
+
+            {/* XP (rank progression — never decreases) */}
+            <div className="bg-primary p-5 rounded-xl flex items-center gap-4 min-w-[150px] shadow-[0_0_30px_rgba(217,255,0,0.15)]">
+              <div className="bg-black/10 p-2.5 rounded-lg">
+                <span className="material-symbols-outlined text-black text-2xl">military_tech</span>
+              </div>
+              <div>
+                <p className="text-black font-bold uppercase text-[10px] tracking-widest opacity-70">Total XP</p>
+                <p className="text-black font-accent text-3xl leading-none">{totalXP.toLocaleString()}</p>
+                <p className="text-black/50 text-[9px] tracking-widest uppercase">Never decreases</p>
+              </div>
             </div>
           </div>
         </header>
@@ -122,23 +150,35 @@ export default function StudentDashboard() {
         {/* ── BENTO GRID ── */}
         <div className="bento-grid">
 
-          {/* Level & Progress — 8 col */}
+          {/* Rank & XP Progress — 8 col */}
           <div className="col-span-12 lg:col-span-8 bg-[#161616] rounded-xl p-8 flex flex-col justify-between">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h3 className="font-accent text-3xl uppercase leading-none mb-1">
-                  Level {level}
+                {/* Rank badge pill */}
+                <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border mb-3 ${rankStyle.bg} ${rankStyle.border} ${rankStyle.glow}`}>
+                  <span className={`material-symbols-outlined text-base ${rankStyle.text}`}>military_tech</span>
+                  <span className={`font-accent text-sm uppercase tracking-widest ${rankStyle.text}`}>{rankName}</span>
+                </div>
+                <h3 className="font-accent text-3xl uppercase leading-none mb-1 text-white">
+                  {totalXP.toLocaleString()} XP
                 </h3>
-                <p className="text-slate-500 font-medium">{ptsToNext} pts until Level {level + 1}</p>
+                <p className="text-slate-500 font-medium">
+                  {nextRank
+                    ? `${xpToNext.toLocaleString()} XP until ${nextRank}`
+                    : "Max rank achieved! 🏆"}
+                </p>
               </div>
               <div className="font-accent text-primary text-4xl">{Math.round(levelProgress)}%</div>
             </div>
             <div className="w-full h-4 bg-white/5 rounded-full overflow-hidden">
               <div
-                className="h-full bg-primary shadow-[0_0_15px_rgba(217,255,0,0.5)]"
+                className="h-full bg-primary shadow-[0_0_15px_rgba(217,255,0,0.5)] transition-all duration-700"
                 style={{ width: `${levelProgress}%` }}
               />
             </div>
+            <p className="text-slate-600 text-xs mt-2 font-label uppercase tracking-widest">
+              XP rank · only task completions build your rank
+            </p>
           </div>
 
           {/* Quick Stats — 4 col */}
@@ -193,7 +233,7 @@ export default function StudentDashboard() {
                       </div>
                       <div>
                         <p className="font-bold text-sm">{enrollment.task?.title ?? "Task"}</p>
-                        <p className="text-xs text-slate-500">Earn +{enrollment.task?.points_reward ?? 0} PTS</p>
+                        <p className="text-xs text-slate-500">Earn +{enrollment.task?.points_reward ?? 0} PTS & XP</p>
                       </div>
                     </div>
                     <span className="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity">chevron_right</span>
@@ -219,7 +259,7 @@ export default function StudentDashboard() {
                 <span className="material-symbols-outlined text-2xl">leaderboard</span>
                 <div>
                   <span className="font-bold uppercase tracking-tight block">View Leaderboard</span>
-                  {rank > 0 && <span className="text-xs opacity-70">You&apos;re ranked #{rank}</span>}
+                  {rank > 0 && <span className="text-xs opacity-70">You&apos;re ranked #{rank} by XP</span>}
                 </div>
               </div>
               <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>

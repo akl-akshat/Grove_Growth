@@ -209,7 +209,18 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
           <div>
             <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">Submitting for</p>
             <p className="font-bold text-lg">{task.title}</p>
-            <p className="text-[#94a3b8] text-sm">{task.campaign?.title ?? "Campaign"} · {task.points_reward} XP</p>
+            <p className="text-[#94a3b8] text-sm">{task.campaign?.title ?? "Campaign"}</p>
+            <div className="flex items-center gap-3 mt-1">
+              <span className="flex items-center gap-1 text-primary text-xs font-bold">
+                <span className="material-symbols-outlined text-[14px]">database</span>
+                {task.points_reward} PTS
+              </span>
+              <span className="text-slate-600 text-xs">+</span>
+              <span className="flex items-center gap-1 text-primary text-xs font-bold">
+                <span className="material-symbols-outlined text-[14px]">military_tech</span>
+                {task.xp_reward} XP
+              </span>
+            </div>
           </div>
         </div>
 

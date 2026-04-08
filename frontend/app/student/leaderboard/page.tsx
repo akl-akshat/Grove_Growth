@@ -4,6 +4,15 @@ import { useLeaderboard, useUserStats } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import type { LeaderboardEntry } from "@/types/api";
 
+// Rank colour mapping (for badges on leaderboard)
+const RANK_PILL: Record<string, string> = {
+  Pioneer:   "bg-slate-700/40 text-slate-400 border-slate-500/30",
+  Advocate:  "bg-emerald-900/40 text-emerald-400 border-emerald-500/30",
+  Vanguard:  "bg-blue-900/40 text-blue-400 border-blue-500/30",
+  Elite:     "bg-purple-900/40 text-purple-400 border-purple-500/30",
+  Visionary: "bg-amber-900/40 text-amber-400 border-amber-500/30",
+};
+
 // ── Podium styling ──
 const PODIUM_CONFIG = [
   { order: "order-2 md:order-1", size: "w-28 h-28", cardBg: "bg-[#0c0c0c]", borderColor: "border-slate-500/30", badgeBg: "bg-slate-500", badgeText: "2ND", ptsStyle: "bg-slate-500/10 text-slate-300 border border-slate-500/20", rankColor: "text-slate-500", glow: "" },
@@ -46,7 +55,9 @@ export default function LeaderboardPage() {
           <h1 className="font-headline text-6xl font-black tracking-tighter mb-4 leading-none" style={{ textShadow: "0 0 10px rgba(204,255,0,0.3)" }}>
             LEADERBOARD
           </h1>
-          <p className="text-[#94a3b8] font-medium text-lg max-w-xl">Tracking the top-performing ambassadors by total points earned.</p>
+          <p className="text-[#94a3b8] font-medium text-lg max-w-xl">
+            Top ambassadors ranked by XP — earned through task completions only. Spending points never affects your rank.
+          </p>
         </div>
       </section>
 
@@ -80,7 +91,7 @@ export default function LeaderboardPage() {
                   <p className="text-[#94a3b8] text-[0.65rem] mb-6 uppercase tracking-[0.2em] font-label font-bold">{entry.college_name}</p>
                 )}
                 <div className={`${p.ptsStyle} px-6 py-2 rounded-xl ${entry.rank === 1 ? "px-10 py-3 text-xl" : "text-base"} font-black tracking-tight`}>
-                  {entry.cached_points.toLocaleString()} PTS
+                  {(entry.cached_xp ?? entry.cached_points).toLocaleString()} XP
                 </div>
               </div>
             );
@@ -112,7 +123,7 @@ export default function LeaderboardPage() {
                       </div>
                     </div>
                     <div className="text-right flex flex-col items-end gap-2">
-                      <span className="text-3xl font-black tracking-tighter block text-primary leading-none">{row.cached_points.toLocaleString()} PTS</span>
+                      <span className="text-3xl font-black tracking-tighter block text-primary leading-none">{(row.cached_xp ?? row.cached_points).toLocaleString()} XP</span>
                       <span className="text-[0.6rem] bg-primary text-black font-black px-3 py-1 rounded-md uppercase tracking-widest">CURRENT_RANK</span>
                     </div>
                   </div>
@@ -123,9 +134,16 @@ export default function LeaderboardPage() {
                       <div className="w-10 h-10 rounded-full border border-[#222222]/50 bg-[#1a1a1a] flex items-center justify-center">
                         <span className="material-symbols-outlined text-sm text-[#94a3b8]">person</span>
                       </div>
-                      <span className="text-sm font-semibold tracking-tight">{row.full_name.toUpperCase().replace(/ /g, "_")}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold tracking-tight">{row.full_name.toUpperCase().replace(/ /g, "_")}</span>
+                        {row.rank_name && (
+                          <span className={`text-[0.55rem] font-black px-2 py-0.5 rounded-full border uppercase tracking-widest ${RANK_PILL[row.rank_name] ?? RANK_PILL.Pioneer}`}>
+                            {row.rank_name}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="text-sm font-bold">{row.cached_points.toLocaleString()} PTS</span>
+                    <span className="text-sm font-bold">{(row.cached_xp ?? row.cached_points).toLocaleString()} XP</span>
                   </div>
                 );
               })}
@@ -151,7 +169,8 @@ export default function LeaderboardPage() {
                   <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase">Rank</th>
                   <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase">Student</th>
                   <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase hidden md:table-cell">College</th>
-                  <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase text-right">Points</th>
+                  <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase hidden lg:table-cell">Rank Tier</th>
+                  <th className="py-6 px-6 text-[0.7rem] font-bold font-label tracking-[0.2em] text-slate-500 uppercase text-right">XP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#222222]/10">
@@ -167,7 +186,7 @@ export default function LeaderboardPage() {
                           <div className={`w-12 h-12 rounded-full ${isYou ? "bg-primary/10 border-primary/30" : "bg-[#121212] border-[#222222]/30"} border flex items-center justify-center`}>
                             <span className={`material-symbols-outlined ${isYou ? "text-primary" : "text-[#94a3b8]"}`}>person</span>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className={`font-bold text-base tracking-tight ${isYou ? "text-primary" : "group-hover:text-primary"} transition-all`}>
                               {r.full_name.toUpperCase().replace(/ /g, "_")}
                             </span>
@@ -178,9 +197,16 @@ export default function LeaderboardPage() {
                       <td className="py-4 px-6 hidden md:table-cell">
                         <span className="text-[0.65rem] text-[#94a3b8] uppercase tracking-[0.15em] font-label font-bold">{r.college_name ?? ""}</span>
                       </td>
+                      <td className="py-4 px-6 hidden lg:table-cell">
+                        {r.rank_name && (
+                          <span className={`text-[0.6rem] font-black px-2.5 py-1 rounded-full border uppercase tracking-widest ${RANK_PILL[r.rank_name] ?? RANK_PILL.Pioneer}`}>
+                            {r.rank_name}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-4 px-6 text-right">
                         <span className={`text-base font-black ${isYou ? "text-primary" : "group-hover:text-primary"} transition-colors tracking-tight`}>
-                          {r.cached_points.toLocaleString()} PTS
+                          {(r.cached_xp ?? r.cached_points).toLocaleString()} XP
                         </span>
                       </td>
                     </tr>

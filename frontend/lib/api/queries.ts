@@ -74,7 +74,7 @@ export async function getTasks(filters?: { campaign_id?: string; status?: string
     .from("task")
     // Join campaign for title, count enrollments
     .select(`
-      id, campaign_id, title, description, points_reward,
+      id, campaign_id, title, description, points_reward, xp_reward,
       submission_type, max_capacity, deadline, status, created_by, created_at,
       campaign:campaign_id(id, title),
       enrollment_count:enrollment(count)
@@ -99,7 +99,7 @@ export async function getTaskById(id: string) {
     await supabase
       .from("task")
       .select(`
-        id, campaign_id, title, description, points_reward,
+        id, campaign_id, title, description, points_reward, xp_reward,
         submission_type, max_capacity, deadline, status, created_by, created_at,
         campaign:campaign_id(id, title),
         enrollment_count:enrollment(count)
@@ -143,7 +143,7 @@ export async function getMyEnrollments(): Promise<Enrollment[]> {
     .select(`
       id, user_id, task_id, status, enrolled_at, completed_at,
       task:task_id(
-        id, title, description, points_reward, submission_type,
+        id, title, description, points_reward, xp_reward, submission_type,
         max_capacity, deadline, status, created_by, created_at,
         campaign:campaign_id(id, title)
       )
@@ -180,7 +180,7 @@ export async function getPendingSubmissions() {
       enrollment:enrollment_id(
         id, user_id, task_id, status,
         user:user_id(id, full_name, email, avatar_url),
-        task:task_id(id, title, points_reward, submission_type, campaign:campaign_id(id, title))
+        task:task_id(id, title, points_reward, xp_reward, submission_type, campaign:campaign_id(id, title))
       )
     `)
     .eq("status", "PENDING")
@@ -199,7 +199,7 @@ export async function getSubmissionById(id: string) {
       enrollment:enrollment_id(
         id, user_id, task_id, status,
         user:user_id(id, full_name, email, avatar_url),
-        task:task_id(id, title, points_reward, submission_type, description, campaign:campaign_id(id, title))
+        task:task_id(id, title, points_reward, xp_reward, submission_type, description, campaign:campaign_id(id, title))
       )
     `)
     .eq("id", id)
@@ -350,7 +350,7 @@ export async function getMyBadges() {
 export async function getUsers(filters?: { role?: string; verification_status?: string }) {
   let query = supabase
     .from("users")
-    .select("id, full_name, email, avatar_url, role, verification_status, verification_doc_url, cached_points, level, is_active, created_at, college:college_id(id, name)")
+    .select("id, full_name, email, avatar_url, role, verification_status, verification_doc_url, cached_points, cached_xp, level, is_active, created_at, college:college_id(id, name)")
     .order("created_at", { ascending: false });
 
   if (filters?.role) query = query.eq("role", filters.role);

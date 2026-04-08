@@ -43,6 +43,7 @@ import {
   createTask,
   getMyRedemptions,
   getPendingRedemptions,
+  getAllRedemptions,
   getAllRewards,
   createReward,
   updateReward,
@@ -519,6 +520,15 @@ export function usePendingRedemptions() {
   return useQuery({
     queryKey: queryKeys.pendingRedemptions,
     queryFn: getPendingRedemptions,
+    staleTime: 15_000,
+  });
+}
+
+// Admin: ALL redemptions (pending + processed) for the Reward Verification view
+export function useAllRedemptions() {
+  return useQuery({
+    queryKey: [...queryKeys._redemptionsPrefix, "all"],
+    queryFn: getAllRedemptions,
     staleTime: 15_000,
   });
 }

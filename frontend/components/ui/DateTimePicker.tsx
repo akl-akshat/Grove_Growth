@@ -7,6 +7,7 @@ interface DateTimePickerProps {
   value: Date | null;
   onChange: (date: Date | null) => void;
   minDate?: Date;
+  maxDate?: Date;
   placeholder?: string;
   required?: boolean;
 }
@@ -15,6 +16,7 @@ export default function DateTimePicker({
   value,
   onChange,
   minDate,
+  maxDate,
   placeholder = "Select date & time...",
   required,
 }: DateTimePickerProps) {
@@ -143,6 +145,7 @@ export default function DateTimePicker({
         timeIntervals={15}
         dateFormat="MMM d, yyyy  •  hh:mm aa"
         minDate={minDate}
+        maxDate={maxDate}
         placeholderText={placeholder}
         required={required}
         popperClassName="rdp-popper"

@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/React_Query-5-FF4154?style=for-the-badge&logo=reactquery&logoColor=white" />
   <img src="https://img.shields.io/badge/Tests-433_Passing-22C55E?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Edge_Functions-6-6366F1?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/SQL_Migrations-21-F59E0B?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/SQL_Migrations-20-F59E0B?style=for-the-badge" />
 </p>
 
 # ⚡ Grove Growth — Gamified Campus Ambassador Platform
@@ -87,14 +87,19 @@ Every step is tracked, every mutation is atomic, and every edge case is handled 
 
 | Feature | Engineering Detail |
 |---------|-------------------|
-| **Campaign Browser** | Server-filtered task listing with search, campaign grouping, and real-time capacity indicators (`3/50 spots filled`) |
-| **Concurrency-Safe Enrollment** | `SELECT...FOR UPDATE` row locking in edge function prevents over-enrollment under concurrent requests; `UNIQUE(user_id, task_id)` as final constraint |
+| **Campaign Browser** | Server-filtered task listing with search, campaign grouping, real-time capacity indicators (`3/50 spots filled`), and campaign summary strip that updates to show the selected campaign's details |
+| **Concurrency-Safe Enrollment** | `SELECT...FOR UPDATE` row locking in RPC prevents over-enrollment under concurrent requests; `UNIQUE(user_id, task_id)` as final constraint |
 | **Multi-Format Proof Submission** | Polymorphic submission handler: file upload → Supabase Storage with signed URLs, URL validation via Zod, structured form with schema-driven fields |
 | **Gamified Dashboard** | Derived stats (level from XP thresholds, rank from leaderboard position), streak tracking, progress bars — all computed server-side, cached client-side |
-| **Live Leaderboard** | Aggregated `SUM(points_reward)` with dense ranking, current-user highlighting, period filtering (weekly/monthly/all-time) |
-| **Reward Marketplace** | Atomic point deduction via edge function — impossible to redeem more points than balance, even under concurrent requests |
-| **Community Feed** | Social posts with engagement analytics sidebar — post creation, likes, and performance stats |
-| **Notification Center** | Event-driven notifications (submission approved, badge earned, campaign launched) with unread count badge |
+| **Live Leaderboard (Top 5)** | Dynamic top-5 leaderboard on Community page fetching real-time `cached_points` from the database; loading skeletons and rank-based medal and colour styling |
+| **Full Leaderboard** | Aggregated `SUM(points_reward)` with dense ranking, current-user highlighting, period filtering (weekly/monthly/all-time) |
+| **Reward Marketplace** | Atomic point deduction via RPC — impossible to redeem more points than balance, even under concurrent requests |
+| **Spin the Wheel** | Gamified daily spin limited to once per 24 hours; 6 weighted prize slots (XP bonus, spendable points, Better Luck Next Time, lowest marketplace voucher, second-lowest voucher, Spin Again); backed by `spin_wheel_atomic` RPC with UNIQUE(user_id, spin_date) guard |
+| **Dynamic Community Feed** | Real-time social feed: students post text, images (≤5 MB), and videos (≤5 MB); posts are fetched live and auto-refresh every 60 s; composer with tag support and media preview |
+| **Post Likes** | Atomic like/unlike via `toggle_post_like` RPC — eliminates counter drift from the previous manual approach; optimistic UI with snapshot rollback |
+| **Post Comments** | Inline comment threads per post; real-time comment list with 30 s auto-refresh; optimistic append on submit; `Enter` to send |
+| **Shareable Post URLs** | Each post has a unique URL (`/student/community/[id]`) that opens a full post detail page with the complete comment thread, like button, and share button; works when pasted in any browser while logged in |
+| **Notification Center** | Event-driven notifications (submission approved/rejected, badge earned, campaign launched) with unread count badge |
 | **Profile & Settings** | Verification status lifecycle (PENDING → VERIFIED), college affiliation, account management |
 
 ### Admin Workspace
@@ -102,9 +107,9 @@ Every step is tracked, every mutation is atomic, and every edge case is handled 
 | Feature | Engineering Detail |
 |---------|-------------------|
 | **Analytics Dashboard** | Real-time aggregations: pending submissions, active campaigns, total XP awarded, student count — all computed via Postgres views |
-| **Submission Review Engine** | Approve/reject with feedback notes; approval atomically awards points, updates enrollment status, and triggers notification — all in one transaction |
+| **Submission Review Engine** | Approve/reject with admin comments; approval atomically awards points, updates enrollment status, and triggers notification — all in one transaction; submission files viewable via on-demand signed URLs (fixed 400-error for private bucket access) |
 | **Campaign Lifecycle Manager** | Full status machine: DRAFT → ACTIVE → ENDED with cascading task state management |
-| **Task Builder** | Configurable submission type (`FILE`/`URL`/`FORM`), points reward, max capacity, deadline — with validation at both form and database level |
+| **Task Builder** | Configurable submission type (`FILE`/`URL`/`FORM`), points reward, max capacity, deadline — with form and database validation; deadline picker enforces campaign date bounds (calendar blocks out-of-range dates + submit-time guard) |
 | **College Management** | CRUD for registered colleges with student count aggregation |
 | **System Monitoring** | Health checks, operational oversight, and edge function status |
 
@@ -137,14 +142,18 @@ These aren't aspirational — they're enforced by database constraints, edge fun
 
 | Guarantee | Enforcement Mechanism |
 |-----------|----------------------|
-| **No duplicate enrollments** | `UNIQUE(user_id, task_id)` constraint + edge function pre-check |
+| **No duplicate enrollments** | `UNIQUE(user_id, task_id)` constraint + RPC pre-check |
 | **No over-capacity tasks** | `SELECT...FOR UPDATE` row lock + capacity check inside transaction |
-| **Points always match approved submissions** | Atomic edge function: approval + point award in single transaction |
-| **No unauthorized actions** | Row Level Security on every table + role-based route guards + JWT verification in edge functions |
-| **No partial state mutations** | All state changes run as edge functions with transactional rollback |
+| **Points always match approved submissions** | Atomic RPC: approval + point award in single transaction |
+| **No unauthorized actions** | Row Level Security on every table + role-based route guards + JWT verification |
+| **No partial state mutations** | All state changes run as RPC functions or edge functions with transactional rollback |
 | **No stale UI after mutations** | Query key factory with prefix-based bulk invalidation + `onSettled` refetch |
 | **No silent failures** | `normalizeError()` converts every error shape; `trySafe()` prevents uncaught rejections |
-| **No late submission acceptance** | Deadline check in edge function before accepting submission |
+| **No late submission acceptance** | Deadline check in RPC before accepting submission |
+| **No like counter drift** | `toggle_post_like` RPC recounts from `COUNT(*)` on every toggle — manual counter approach eliminated |
+| **No out-of-range task deadlines** | Campaign date bounds enforced in the date picker (minDate/maxDate) and validated again at submit time |
+| **No over-sized media uploads** | 5 MB client-side guard in the community post composer + 5 MB `file_size_limit` on the storage bucket |
+| **No double daily spins** | `UNIQUE(user_id, spin_date)` constraint + RPC-level date check |
 
 ---
 
@@ -384,7 +393,7 @@ During concurrency testing, we discovered that application-layer uniqueness chec
 
 | Migration | Scope |
 |-----------|-------|
-| `001_schema.sql` | 12 tables, 9 enum types, indexes, constraints |
+| `001_schema.sql` | 17 tables, 9 enum types, indexes, constraints |
 | `002_rls_policies.sql` | Row Level Security policies for every table |
 | `003_auth_design.sql` | Auth trigger (`handle_new_user`), role enforcement |
 | `004_storage.sql` | Storage buckets (submissions, verification-docs) |
@@ -393,11 +402,14 @@ During concurrency testing, we discovered that application-layer uniqueness chec
 | `010_admin_reward_notification.sql` | Admin notification for reward requests |
 | `011_client_submit_task_rpc.sql` | Client-side task submission RPC |
 | `012_client_enroll_task_rpc.sql` | Client-side enrollment RPC with capacity locking |
-| `013_community_bucket.sql` | Public storage bucket for community posts |
+| `013_community_posts_storage.sql` | Public storage bucket for community post media (images/videos, 5 MB cap) |
 | `014_xp_separation.sql` | XP/Points dual-currency decoupling + rank tiers |
-| `015_review_submission_atomic.sql` | Atomic review with independent XP+Points |
-| `016_spin_wheel_rpc.sql` | Spin wheel with weighted prize options |
-| `017–019` | Notification fixes, voucher auto-redemption, zero-points constraint |
+| `015_review_submission_atomic.sql` | Atomic review with independent XP + Points |
+| `016_spin_wheel_rpc.sql` | Spin wheel with 6 weighted prize options |
+| `017_spin_wheel_notification_fix.sql` | Notification correctness for spin wheel outcomes |
+| `018_spin_voucher_auto_redeem.sql` | Automatic voucher redemption for spin wheel wins |
+| `019_zero_points_redemption_fix.sql` | Allows zero-cost redemptions for spin-won vouchers |
+| `020_atomic_like_toggle.sql` | Atomic `toggle_post_like` RPC — eliminates like counter drift and race conditions |
 
 ### Entity Relationships
 
@@ -409,11 +421,17 @@ erDiagram
     users ||--o{ points_transaction : "earns"
     users ||--o{ badge_award : "achieves"
     users ||--o{ notification : "receives"
+    users ||--o{ post : "authors"
+    users ||--o{ post_like : "likes"
+    users ||--o{ comment : "writes"
+    users ||--o{ spin_wheel_record : "spins"
     campaign ||--o{ task : "contains"
     task ||--o{ enrollment : "has"
     task ||--o{ submission : "receives"
     submission ||--o| points_transaction : "generates"
     submission ||--o| notification : "triggers"
+    post ||--o{ post_like : "receives"
+    post ||--o{ comment : "has"
 ```
 
 ### Seed Data (`supabase/seed.sql` — 628 lines)
@@ -606,12 +624,14 @@ npm test
 
 ## 📌 Future Improvements
 
-- **Real-time updates** — Supabase Realtime channels for live leaderboard and notification push
+- **Real-time updates** — Supabase Realtime channels for fully live leaderboard and notification push without polling
 - **Analytics dashboard** — Time-series charts for campaign performance, student engagement curves, and conversion funnels
 - **Mobile app** — React Native client sharing the same Supabase backend and type definitions
 - **Webhook integrations** — Slack/Discord notifications on submission approval, campaign launch
 - **A/B testing** — Experiment with different point values and reward structures per campaign
 - **Audit log** — Immutable event log for compliance and dispute resolution
+- **Comment threading** — Nested replies on community posts
+- **Post moderation** — Admin tools to hide or delete community posts that violate guidelines
 
 ---
 
@@ -621,11 +641,14 @@ npm test
 SDOS_Grove_Growth/
 ├── frontend/
 │   ├── app/
-│   │   ├── student/              # Student portal (9 pages)
+│   │   ├── student/              # Student portal (11 pages)
+│   │   │   ├── community/        # Live feed + post composer
+│   │   │   └── community/[id]/   # Shareable post detail page
 │   │   ├── admin/                # Admin workspace (8 pages)
 │   │   ├── login/                # Authentication
 │   │   └── register/             # Student registration
 │   ├── components/               # Shared UI components
+│   │   └── ui/DateTimePicker.tsx # Date picker with min/maxDate support
 │   ├── hooks/                    # React Query hooks (data layer)
 │   ├── lib/
 │   │   ├── api/                  # Supabase API wrappers
@@ -649,7 +672,8 @@ SDOS_Grove_Growth/
 │   │   ├── e2e-edge-cases.test.ts        # Advanced E2E
 │   │   ├── failure-scenarios.test.ts     # Failure injection
 │   │   └── data-integrity.test.ts        # DB constraints
-│   ├── migrations/               # 21 SQL migrations (5,000+ lines)
+│   ├── migrations/               # 20 SQL migrations (5,500+ lines)
+│   │   └── 020_atomic_like_toggle.sql    # Latest: atomic like/unlike RPC
 │   ├── functions/                # 6 Deno Edge Functions
 │   │   ├── enroll-in-task/       # Atomic enrollment with row locking
 │   │   ├── submit-task/          # Submission with deadline validation
@@ -690,5 +714,5 @@ This project was built as part of the SDOS (Software Development & Operations St
 
 <p align="center">
   <b>Built with obsessive engineering discipline.</b><br/><br/>
-  <code>433 tests</code> · <code>21 migrations</code> · <code>6 edge functions</code> · <code>5,000+ lines of SQL</code> · <code>Zero shortcuts</code>
+  <code>433 tests</code> · <code>20 migrations</code> · <code>6 edge functions</code> · <code>5,500+ lines of SQL</code> · <code>Zero shortcuts</code>
 </p>

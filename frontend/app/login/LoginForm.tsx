@@ -33,7 +33,7 @@ export default function LoginForm() {
         </label>
         <input
           type="text"
-          placeholder="you@college.edu"
+          placeholder="akshat@college.edu"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}

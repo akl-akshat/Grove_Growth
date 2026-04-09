@@ -29,9 +29,9 @@ const TICKER_POOL = [
 
 const TOP_AMBASSADORS = [
   { rank: "01", name: "Parsh J.", rawPts: 4200, displayPts: "4.2k PTS", top: true },
-  { rank: "02", name: "Alex M.", rawPts: 3800, displayPts: "3.8k PTS", top: false },
-  { rank: "03", name: "Sarah K.", rawPts: 3500, displayPts: "3.5k PTS", top: false },
-  { rank: "04", name: "Leo W.", rawPts: 3100, displayPts: "3.1k PTS", top: false },
+  { rank: "02", name: "Akshat L.", rawPts: 3800, displayPts: "3.8k PTS", top: false },
+  { rank: "03", name: "Ashutosh T.", rawPts: 3500, displayPts: "3.5k PTS", top: false },
+  { rank: "04", name: "Anuraag T.", rawPts: 3100, displayPts: "3.1k PTS", top: false },
   { rank: "05", name: "Mia C.", rawPts: 2900, displayPts: "2.9k PTS", top: false },
 ];
 

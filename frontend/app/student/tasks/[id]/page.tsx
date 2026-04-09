@@ -222,7 +222,18 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
 
           {/* CTA Buttons — enrollment-aware */}
           <div className="space-y-3">
-            {isEnrolled ? (
+            {enrollmentStatus === "COMPLETED" ? (
+              /* ── Task Completed (approved) ── */
+              <div className="w-full bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 flex flex-col items-center gap-2 text-center shadow-[0_0_20px_rgba(16,185,129,0.1)]">
+                <div className="size-12 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-emerald-400 text-2xl">task_alt</span>
+                </div>
+                <p className="font-bold text-emerald-400 text-base uppercase tracking-wider">Task Completed</p>
+                <p className="text-emerald-600 text-xs font-label">Your submission was approved and rewards have been credited.</p>
+              </div>
+
+            ) : isEnrolled ? (
+              /* ── Enrolled — submit or re-submit proof ── */
               <Link
                 href={`/student/submit/${task.id}`}
                 className="w-full bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all block text-center shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
@@ -230,6 +241,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 <span className="material-symbols-outlined">upload</span>
                 Submit Proof
               </Link>
+
             ) : task.status !== "ACTIVE" ? (
               <button
                 disabled
@@ -237,6 +249,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
               >
                 Task {task.status === "CLOSED" ? "Closed" : "Not Active"}
               </button>
+
             ) : maxCap && enrolled >= maxCap ? (
               <button
                 disabled
@@ -245,6 +258,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 <span className="material-symbols-outlined text-base align-middle mr-1">block</span>
                 Task Full — No Spots Left
               </button>
+
             ) : (
               <>
                 <button

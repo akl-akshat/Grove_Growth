@@ -17,7 +17,7 @@ import { normalizeError, trySafe } from "@/lib/errors";
 function makeTask(overrides: Partial<Task> = {}): Task {
   return {
     id: "task-1", campaign_id: "camp-1", title: "Test Task",
-    description: "A test task", points_reward: 200, submission_type: "FILE",
+    description: "A test task", points_reward: 200, xp_reward: 200, submission_type: "FILE",
     max_capacity: 10, deadline: "2026-04-30T23:59:59+05:30", status: "ACTIVE",
     created_by: "admin-1", created_at: "2026-01-01T00:00:00Z",
     enrollment_count: 3, campaign: { id: "camp-1", title: "Test Campaign" },

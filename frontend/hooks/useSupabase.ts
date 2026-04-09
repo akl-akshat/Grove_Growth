@@ -55,6 +55,7 @@ import {
   getComments,
   createComment,
   getPostById,
+  getMyLastSpin,
 } from "@/lib/api/queries";
 import type { CreateRewardInput } from "@/lib/api/queries";
 import {
@@ -392,7 +393,17 @@ export function useSpinWheel() {
         qc.invalidateQueries({ queryKey: queryKeys.currentUser(userId) });
       }
       qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
+      qc.invalidateQueries({ queryKey: ["lastSpin"] });
     },
+  });
+}
+
+export function useLastSpin() {
+  return useQuery({
+    queryKey: ["lastSpin"] as const,
+    queryFn: getMyLastSpin,
+    staleTime: 30_000,
+    refetchInterval: 60_000, // re-check once a minute for cooldown
   });
 }
 
@@ -658,31 +669,56 @@ export function useToggleLike() {
 
   return useMutation({
     mutationFn: (postId: string) => togglePostLike(postId),
+
+    // Optimistic update on both feed + single-post cache
     onMutate: async (postId) => {
       await qc.cancelQueries({ queryKey: COMMUNITY_POSTS_KEY });
-      const prev = qc.getQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY);
+      await qc.cancelQueries({ queryKey: ["post", postId] });
 
-      // Optimistic update
+      const prevFeed = qc.getQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY);
+      const prevPost = qc.getQueryData<CommunityPost>(["post", postId]);
+
+      const optimistic = (p: CommunityPost) => ({
+        ...p,
+        liked_by_me: !p.liked_by_me,
+        likes_count: p.liked_by_me ? Math.max(0, p.likes_count - 1) : p.likes_count + 1,
+      });
+
       qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
-        old?.map((p) =>
-          p.id === postId
-            ? {
-                ...p,
-                liked_by_me: !p.liked_by_me,
-                likes_count: p.liked_by_me
-                  ? Math.max(0, p.likes_count - 1)
-                  : p.likes_count + 1,
-              }
-            : p
-        )
+        old?.map((p) => (p.id === postId ? optimistic(p) : p))
       );
-      return { prev };
+      if (prevPost) {
+        qc.setQueryData<CommunityPost>(["post", postId], optimistic(prevPost));
+      }
+
+      return { prevFeed, prevPost };
     },
-    onError: (_err, _postId, ctx) => {
-      if (ctx?.prev) qc.setQueryData(COMMUNITY_POSTS_KEY, ctx.prev);
+
+    // Apply real server result to both caches
+    onSuccess: (result, postId) => {
+      const apply = (p: CommunityPost) => ({
+        ...p,
+        liked_by_me: result.liked,
+        likes_count: result.likes_count,
+      });
+
+      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
+        old?.map((p) => (p.id === postId ? apply(p) : p))
+      );
+      const post = qc.getQueryData<CommunityPost>(["post", postId]);
+      if (post) qc.setQueryData<CommunityPost>(["post", postId], apply(post));
     },
-    onSettled: () => {
+
+    // Roll back optimistic update on error
+    onError: (_err, postId, ctx) => {
+      if (ctx?.prevFeed) qc.setQueryData(COMMUNITY_POSTS_KEY, ctx.prevFeed);
+      if (ctx?.prevPost) qc.setQueryData(["post", postId], ctx.prevPost);
+    },
+
+    // Refetch to keep in sync with any concurrent changes
+    onSettled: (_data, _err, postId) => {
       qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_KEY });
+      qc.invalidateQueries({ queryKey: ["post", postId] });
     },
   });
 }

@@ -344,6 +344,24 @@ export async function deleteReward(id: string): Promise<void> {
   if (error) throw new Error(normalizeError(error).message);
 }
 
+// Fetch the current user's spin record for today (cooldown / free-spin state)
+export async function getMyLastSpin() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const today = new Date().toISOString().slice(0, 10); // 'YYYY-MM-DD'
+
+  const { data, error } = await supabase
+    .from("spin_wheel_record")
+    .select("id, spin_date, spun_at, prize_label, points_won, xp_won, option_index, free_spin")
+    .eq("user_id", user.id)
+    .eq("spin_date", today)
+    .maybeSingle();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as import("@/types/api").SpinWheelRecord | null;
+}
+
 // ─── Badge Queries ──────────────────────────────────────────────
 
 export async function getMyBadges() {
@@ -506,37 +524,17 @@ export async function togglePostLike(postId: string): Promise<{ liked: boolean; 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not logged in");
 
-  // Check if already liked
-  const { data: existing } = await supabase
-    .from("post_like")
-    .select("id")
-    .eq("post_id", postId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("toggle_post_like", {
+    p_post_id: postId,
+    p_user_id: user.id,
+  });
 
-  if (existing) {
-    // Unlike — delete the like row and decrement counter
-    await supabase.from("post_like").delete().eq("post_id", postId).eq("user_id", user.id);
-    const { data: p } = await supabase
-      .from("post")
-      .select("likes_count")
-      .eq("id", postId)
-      .single();
-    const newCount = Math.max(0, (p?.likes_count ?? 1) - 1);
-    await supabase.from("post").update({ likes_count: newCount }).eq("id", postId);
-    return { liked: false, likes_count: newCount };
-  } else {
-    // Like — insert the like row and increment counter
-    await supabase.from("post_like").insert({ post_id: postId, user_id: user.id });
-    const { data: p } = await supabase
-      .from("post")
-      .select("likes_count")
-      .eq("id", postId)
-      .single();
-    const newCount = (p?.likes_count ?? 0) + 1;
-    await supabase.from("post").update({ likes_count: newCount }).eq("id", postId);
-    return { liked: true, likes_count: newCount };
-  }
+  if (error) throw new Error(normalizeError(error).message);
+
+  return {
+    liked:       data.liked       as boolean,
+    likes_count: data.likes_count as number,
+  };
 }
 
 export async function uploadPostMedia(userId: string, file: File): Promise<string> {

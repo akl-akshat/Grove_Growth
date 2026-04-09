@@ -1,0 +1,16 @@
+{
+  "name": "grove-growth-backend-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend & database unit tests for Grove Growth (Supabase PostgreSQL layer)",
+  "scripts": {
+    "test": "jest --verbose",
+    "test:watch": "jest --watch"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "jest": "^30.3.0",
+    "ts-jest": "^29.4.6",
+    "typescript": "^5"
+  }
+}

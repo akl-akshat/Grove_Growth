@@ -31,6 +31,11 @@ function CreateTaskForm() {
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [error, setError] = useState<string | null>(null);
 
+  // Derive the full campaign object for date-range enforcement
+  const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
+  const campaignStart = selectedCampaign?.start_date ? new Date(selectedCampaign.start_date) : undefined;
+  const campaignEnd   = selectedCampaign?.end_date   ? new Date(selectedCampaign.end_date)   : undefined;
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!campaignId) { setError("Please select a campaign."); return; }
@@ -39,6 +44,19 @@ function CreateTaskForm() {
     if (!pts || pts <= 0) { setError("Points reward must be a positive number."); return; }
     const xp = xpReward ? Number(xpReward) : pts * 2;
     if (xp <= 0) { setError("XP reward must be a positive number."); return; }
+
+    // Validate deadline is within campaign dates
+    if (deadline) {
+      if (campaignStart && deadline < campaignStart) {
+        setError(`Deadline cannot be before the campaign start date (${campaignStart.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}).`);
+        return;
+      }
+      if (campaignEnd && deadline > campaignEnd) {
+        setError(`Deadline cannot be after the campaign end date (${campaignEnd.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}).`);
+        return;
+      }
+    }
+
     setError(null);
 
     createMutation.mutate(
@@ -61,6 +79,19 @@ function CreateTaskForm() {
     );
   }
 
+  // When campaign changes, clear the deadline if it's now out of range
+  function handleCampaignChange(id: string) {
+    setCampaignId(id);
+    const camp = (campaigns ?? []).find((c: Campaign) => c.id === id);
+    if (deadline && camp) {
+      const start = camp.start_date ? new Date(camp.start_date) : null;
+      const end   = camp.end_date   ? new Date(camp.end_date)   : null;
+      if ((start && deadline < start) || (end && deadline > end)) {
+        setDeadline(null); // reset out-of-range deadline
+      }
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Campaign */}
@@ -68,14 +99,7 @@ function CreateTaskForm() {
         <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-3 block">Campaign *</label>
         <select
           value={campaignId}
-          onChange={(e) => {
-            setCampaignId(e.target.value);
-            // Clear deadline if it exceeds new campaign's end date
-            const newCampaign = (campaigns ?? []).find((c: Campaign) => c.id === e.target.value);
-            if (newCampaign?.end_date && deadline && deadline > new Date(newCampaign.end_date)) {
-              setDeadline(null);
-            }
-          }}
+          onChange={(e) => handleCampaignChange(e.target.value)}
           className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
         >
           <option value="">Select a campaign...</option>
@@ -185,15 +209,21 @@ function CreateTaskForm() {
           <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">
             Deadline <span className="normal-case tracking-normal text-slate-600">(optional)</span>
           </label>
-          <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">
-            {campaignEndDate
-              ? `Must be on or before campaign end: ${campaignEndDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-              : "Leave empty for no deadline"}
-          </p>
+          {campaignStart || campaignEnd ? (
+            <p className="text-[9px] font-label uppercase tracking-widest mb-3 text-primary/60">
+              <span className="material-symbols-outlined text-[11px] align-middle mr-1">event_available</span>
+              Must be within campaign:
+              {campaignStart ? ` From ${campaignStart.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : " No start"}
+              {campaignEnd   ? ` – ${campaignEnd.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : " – No end"}
+            </p>
+          ) : (
+            <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-3">Leave empty for no deadline</p>
+          )}
           <DateTimePicker
             value={deadline}
             onChange={setDeadline}
-            maxDate={campaignEndDate}
+            minDate={campaignStart}
+            maxDate={campaignEnd}
             placeholder="Pick a deadline..."
           />
         </div>

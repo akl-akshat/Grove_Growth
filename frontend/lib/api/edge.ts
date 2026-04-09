@@ -179,5 +179,26 @@ export async function redeemReward(rewardId: string): Promise<RedeemResult> {
 export const dailyCheckin = () =>
   invokeEdge<CheckinResult>("daily-checkin", {});
 
-export const spinWheel = () =>
-  invokeEdge<SpinResult>("spin-wheel", {});
+// NOTE: spinWheel calls student_spin_wheel() RPC directly.
+// No Edge Function server required — same pattern as enrollInTask/redeemReward.
+// Requires: migration 016_spin_wheel_rpc.sql applied in Supabase.
+export async function spinWheel(): Promise<SpinResult> {
+  // Pass {} explicitly — PostgREST needs a body to match the no-param signature
+  // in its schema cache (otherwise "function without parameters" error).
+  const { data, error } = await supabase.rpc("student_spin_wheel", {});
+
+  if (error) {
+    const msg = error.message || "Spin failed";
+    throw new Error(
+      msg.includes("Already spun today") ? "You've already spun today. Come back tomorrow!" :
+      msg.includes("Unauthorized")        ? "Please log in to spin the wheel." :
+      msg
+    );
+  }
+
+  if ((data as { error?: string } | null)?.error) {
+    throw new Error((data as { error: string }).error);
+  }
+
+  return data as SpinResult;
+}

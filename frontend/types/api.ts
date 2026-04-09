@@ -301,7 +301,21 @@ export interface CheckinResult {
 export interface SpinResult {
   prize_label: string;
   points_won: number;
+  xp_won: number;         // XP credited (option 1 only)
+  option_index: number;  // 1-6 which segment was hit
+  free_spin: boolean;    // true if option 6 (Spin Again)
   message: string;
+}
+
+export interface SpinWheelRecord {
+  id: string;
+  spin_date: string;           // DATE string e.g. '2026-04-08'
+  spun_at: string;             // TIMESTAMPTZ ISO string
+  prize_label: string | null;
+  points_won: number;
+  xp_won: number;
+  option_index: number | null; // 1-6
+  free_spin: boolean;          // true = student can spin again immediately
 }
 
 // ─── Error ──────────────────────────────────────────────────────

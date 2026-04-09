@@ -52,10 +52,10 @@ export default function TaskListPage() {
       (t.description ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
-  // Show the selected campaign in the banner, or the first one when "All" is selected
+  // Show the selected campaign in the summary strip; hide it when "All Campaigns" is active
   const activeCampaign: Campaign | undefined = campaignFilter
     ? campaigns?.find((c: Campaign) => c.id === campaignFilter)
-    : campaigns?.[0];
+    : undefined;
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-slate-100 font-display">

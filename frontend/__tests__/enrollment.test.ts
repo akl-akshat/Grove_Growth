@@ -18,6 +18,7 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     title: "Test Task",
     description: "A test task",
     points_reward: 150,
+    xp_reward: 150,
     submission_type: "FILE",
     max_capacity: 10,
     deadline: "2026-04-30T23:59:59+05:30",

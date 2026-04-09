@@ -264,6 +264,20 @@ export async function getPendingRedemptions(): Promise<RedemptionRequest[]> {
   return (data ?? []) as unknown as RedemptionRequest[];
 }
 
+export async function getAllRedemptions(): Promise<RedemptionRequest[]> {
+  const { data, error } = await supabase
+    .from("redemption")
+    .select(`
+      id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at,
+      user:user_id(id, full_name, email, avatar_url),
+      reward:reward_id(id, name, icon, category)
+    `)
+    .order("redeemed_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as unknown as RedemptionRequest[];
+}
+
 // Admin: fetch ALL rewards (including inactive) for management page
 export async function getAllRewards(): Promise<Reward[]> {
   return throwOnError<Reward[]>(

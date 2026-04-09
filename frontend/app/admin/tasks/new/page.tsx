@@ -17,6 +17,10 @@ function CreateTaskForm() {
   const userId = useAuthStore((s) => s.userId);
 
   const [campaignId, setCampaignId] = useState(preselectedCampaign);
+
+  // Derive the selected campaign object to enforce deadline constraints
+  const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
+  const campaignEndDate = selectedCampaign?.end_date ? new Date(selectedCampaign.end_date) : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsReward, setPointsReward] = useState("");

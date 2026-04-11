@@ -6,6 +6,7 @@ import BentoScroll from "../components/BentoScroll";
 import GamificationScroll from "../components/GamificationScroll";
 import Navbar from "../components/Navbar";
 import SecuritySection from "../components/SecuritySection";
+import GlobalSkateboardScroller from "../components/GlobalSkateboardScroller";
 
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
@@ -17,6 +18,9 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body selection:bg-primary selection:text-black">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+      {/* ── SKATEBOARD SCROLL INDICATOR ── */}
+      <GlobalSkateboardScroller />
 
       {/* ── NAVBAR ── */}
       <Navbar />

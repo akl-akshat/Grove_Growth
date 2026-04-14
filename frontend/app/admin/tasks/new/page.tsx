@@ -18,9 +18,6 @@ function CreateTaskForm() {
 
   const [campaignId, setCampaignId] = useState(preselectedCampaign);
 
-  // Derive the selected campaign object to enforce deadline constraints
-  const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
-  const campaignEndDate = selectedCampaign?.end_date ? new Date(selectedCampaign.end_date) : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsReward, setPointsReward] = useState("");
@@ -31,7 +28,7 @@ function CreateTaskForm() {
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [error, setError] = useState<string | null>(null);
 
-  // Derive the full campaign object for date-range enforcement
+  // Derive the selected campaign object to enforce deadline constraints
   const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
   const campaignStart = selectedCampaign?.start_date ? new Date(selectedCampaign.start_date) : undefined;
   const campaignEnd   = selectedCampaign?.end_date   ? new Date(selectedCampaign.end_date)   : undefined;

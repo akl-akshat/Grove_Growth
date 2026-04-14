@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/SQL_Migrations-20-F59E0B?style=for-the-badge" />
 </p>
 
-# ⚡ Grove Growth — Gamified Campus Ambassador Platform
+# ⚡ Grove Growth — Gamified Campus Ambassador Platform 
 
 > A production-grade, concurrency-safe full-stack system built with the engineering rigor of real-world SaaS — not a tutorial project. Atomic database operations prevent race conditions. Optimistic UI with snapshot rollback delivers sub-100ms perceived latency. **433 automated tests** (191 frontend + 242 backend) validate failure recovery, concurrent enrollment, authorization boundaries, transaction rollbacks, data integrity constraints, and 8+ complete end-to-end integration flows. Every mutation runs through server-side RPC functions with transactional guarantees.
 

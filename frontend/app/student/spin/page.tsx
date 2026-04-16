@@ -348,7 +348,7 @@ export default function SpinPage() {
                 id="spin-wheel-canvas"
                 width={300}
                 height={300}
-                className="rounded-full mt-4"
+                className="rounded-full mt-4 w-full max-w-[300px] h-auto"
               />
             </div>
 
@@ -357,7 +357,7 @@ export default function SpinPage() {
               id="spin-btn"
               onClick={handleSpin}
               disabled={!canSpin}
-              className={`px-10 py-4 rounded-xl font-headline font-black text-lg uppercase tracking-tight transition-all duration-300 ${
+              className={`w-full md:w-auto px-10 py-4 rounded-xl font-headline font-black text-lg uppercase tracking-tight transition-all duration-300 ${
                 canSpin
                   ? "bg-primary text-black hover:brightness-110 shadow-[0_0_24px_rgba(204,255,0,0.3)] hover:scale-105 active:scale-95"
                   : "bg-[#1a1a1a] text-slate-600 border border-[#333] cursor-not-allowed"
@@ -453,7 +453,7 @@ export default function SpinPage() {
 
       {/* ── ERROR TOAST ── */}
       {errToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-4 rounded-2xl border shadow-2xl max-w-sm animate-in slide-in-from-bottom-4 duration-300 bg-[#0a0f00] border-primary/30 text-primary">
+        <div className="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 left-4 lg:left-auto z-50 flex items-center gap-3 px-5 py-4 rounded-2xl border shadow-2xl max-w-sm animate-in slide-in-from-bottom-4 duration-300 bg-[#0a0f00] border-primary/30 text-primary">
           <span className="material-symbols-outlined text-xl flex-shrink-0">info</span>
           <p className="text-sm font-medium">{errToast}</p>
         </div>

@@ -47,15 +47,15 @@ export default function LeaderboardPage() {
   }
 
   return (
-    <main className="p-6 lg:p-8 pb-24 min-w-0">
+    <main className="p-4 lg:p-8 pb-24 min-w-0">
 
       {/* ── HEADING ── */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
+      <section className="flex flex-col gap-4 mb-10 lg:mb-16">
         <div>
-          <h1 className="font-headline text-6xl font-black tracking-tighter mb-4 leading-none" style={{ textShadow: "0 0 10px rgba(204,255,0,0.3)" }}>
+          <h1 className="font-headline text-3xl md:text-5xl lg:text-6xl font-black tracking-tighter mb-3 leading-none" style={{ textShadow: "0 0 10px rgba(204,255,0,0.3)" }}>
             LEADERBOARD
           </h1>
-          <p className="text-[#94a3b8] font-medium text-lg max-w-xl">
+          <p className="text-[#94a3b8] font-medium text-sm lg:text-lg max-w-xl">
             Top ambassadors ranked by XP — earned through task completions only. Spending points never affects your rank.
           </p>
         </div>
@@ -63,13 +63,13 @@ export default function LeaderboardPage() {
 
       {/* ── PODIUM (Top 3) ── */}
       {top3.length >= 3 && (
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-8 items-end mb-20">
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-8 items-end mb-12 lg:mb-20">
           {[top3[1], top3[0], top3[2]].map((entry, idx) => {
             const p = PODIUM_CONFIG[idx];
             return (
               <div
                 key={entry.user_id}
-                className={`${p.order} ${p.cardBg} rounded-3xl p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all`}
+                className={`${p.order} ${p.cardBg} rounded-3xl p-5 md:p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all`}
               >
                 <div className={`absolute top-6 left-6 ${p.rankColor} font-black text-5xl opacity-10 italic`}>
                   {String(entry.rank).padStart(2, "0")}

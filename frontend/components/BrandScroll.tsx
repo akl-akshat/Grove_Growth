@@ -57,7 +57,7 @@ export default function BrandScroll() {
   }, { scope: containerRef });
 
   return (
-    <section ref={containerRef} className="relative py-16 bg-[#000000] overflow-hidden flex flex-col justify-center">
+    <section ref={containerRef} className="relative py-20 bg-[#000000] overflow-hidden flex flex-col justify-center">
       
       {/* Top Neon Path Background Line (Faint) */}
       <div className="absolute top-0 left-0 w-full h-[2px] bg-[#222222]" />

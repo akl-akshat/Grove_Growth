@@ -209,35 +209,35 @@ export default function HeroIntro() {
       </div>
 
       {/* ── HERO CONTENT — revealed when curtains split ──────────────── */}
-      <div className="relative z-20 w-full h-full max-w-7xl mx-auto px-8 flex items-center pt-20">
+      <div className="relative z-20 w-full h-full max-w-7xl mx-auto px-10 md:px-16 flex items-center pt-20">
 
         {/* Left: Text */}
-        <div className="hero-text-col w-1/2 flex flex-col justify-center pr-[8%]">
+        <div className="hero-text-col w-1/2 flex flex-col justify-center pr-[6%]">
           <span className="hero-label font-label uppercase tracking-[0.35em] text-primary text-xs mb-5 block">
             Engineered for Influence
           </span>
-          <h1 className="hero-headline font-headline text-5xl md:text-7xl font-extrabold leading-[0.9] tracking-tight mb-6">
+          <h1 className="hero-headline font-headline text-4xl md:text-6xl font-extrabold leading-[0.9] tracking-tight mb-6">
             Become a Campus{" "}
             <span className="italic text-primary block mt-2">Ambassador.</span>
-            <span className="block mt-4 text-4xl text-[#e2e8f0]">
+            <span className="block mt-4 text-3xl text-[#e2e8f0]">
               Earn Points.<br />Unlock Rewards.
             </span>
           </h1>
-          <p className="hero-sub text-[#94a3b8] text-lg md:text-xl max-w-md mb-10 leading-relaxed font-body">
+          <p className="hero-sub text-[#94a3b8] text-base md:text-lg max-w-md mb-8 leading-relaxed font-body">
             Complete brand campaigns, earn points, climb leaderboards, and
             redeem exciting rewards — all in one high-performance platform.
           </p>
           <div className="hero-cta flex flex-wrap gap-4">
             <Link
               href="/register"
-              className="bg-primary text-black font-bold px-8 py-4 rounded-full text-lg hover:scale-105 active:scale-90 transition-transform flex items-center gap-2 shadow-[0_0_24px_rgba(204,255,0,0.3)]"
+              className="bg-primary text-black font-bold px-7 py-3.5 rounded-full text-base hover:scale-105 active:scale-90 transition-transform flex items-center gap-2 shadow-[0_0_24px_rgba(204,255,0,0.3)]"
             >
               Register Now{" "}
               <span className="material-symbols-outlined">arrow_forward</span>
             </Link>
             <a
               href="#features"
-              className="border border-[#333333] bg-[#121212]/60 backdrop-blur-md text-[#f5f6f8] font-bold px-8 py-4 rounded-full text-lg hover:bg-[#1a1a1a] transition-colors"
+              className="border border-[#333333] bg-[#121212]/60 backdrop-blur-md text-[#f5f6f8] font-bold px-7 py-3.5 rounded-full text-base hover:bg-[#1a1a1a] transition-colors"
             >
               Explore Brands
             </a>

@@ -64,9 +64,9 @@ export default function BentoScroll() {
     tl.to('.game-icon-pulse', { scale: 1.2, color: "#ffffff", duration: 0.5, yoyo: true, repeat: 1 }, 6.2);
     tl.to('.game-text', { color: "#000000", filter: "brightness(2)", duration: 0.5 }, 6.2);
 
-    // --- COMPETE (Rotation + Bar) ---
-    // 180deg flip of the bar container
-    tl.fromTo('.compete-bar-wrapper', { rotationX: 180, opacity: 0 }, { rotationX: 0, opacity: 1, duration: 0.8, ease: "back.out(1.5)" }, 3.0);
+    // --- COMPETE (Vertical Slide + Bar) ---
+    // Slide up instead of 180deg flip which can cause clipping bugs on thin elements
+    tl.fromTo('.compete-bar-wrapper', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "back.out(1.5)" }, 3.0);
     // Fill the percentage very deliberately over a long phase
     tl.fromTo('.compete-bar-fill', { width: "0%" }, { width: "98%", duration: 3.0, ease: "power1.inOut" }, 3.8);
     tl.fromTo('.compete-label-left', { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 6.8);
@@ -101,15 +101,15 @@ export default function BentoScroll() {
 
   return (
     <section ref={containerRef} className="bg-[#080808] w-full h-screen pt-24 flex flex-col justify-center items-center overflow-hidden origin-center">
-      <div className="bento-inner w-full max-w-7xl mx-auto px-8 relative z-10">
+      <div className="bento-inner w-full max-w-7xl mx-auto px-10 md:px-16 relative z-10">
         
         {/* Overarching Section Heading matching Navbar */}
-        <div className="bento-heading text-center mb-10">
+        <div className="bento-heading text-center mb-12">
           <div className="inline-flex items-center gap-2 bg-[#121212] px-6 py-3 rounded-full border border-[#222222] mb-6">
             <span className="material-symbols-outlined text-primary text-sm">stars</span>
             <span className="font-label text-xs uppercase tracking-widest text-[#94a3b8]">Platform Capabilities</span>
           </div>
-          <h2 className="font-headline text-3xl md:text-5xl font-black tracking-tight text-white mb-4 uppercase italic">
+          <h2 className="font-headline text-2xl md:text-4xl font-black tracking-tight text-white mb-4 uppercase italic">
             Core Features
           </h2>
         </div>

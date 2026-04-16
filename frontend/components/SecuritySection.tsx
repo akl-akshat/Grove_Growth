@@ -107,7 +107,7 @@ export default function SecuritySection() {
   };
 
   return (
-    <section id="impact" className="py-24 px-8 max-w-4xl mx-auto">
+    <section id="impact" className="py-28 px-8 md:px-16 max-w-4xl mx-auto">
       <div className="text-center mb-16 relative">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-primary/5 rounded-full blur-[80px] pointer-events-none -z-10" />
 
@@ -115,7 +115,7 @@ export default function SecuritySection() {
           <span className="material-symbols-outlined text-primary text-sm">verified_user</span>
           <span className="font-label text-xs uppercase tracking-widest text-[#94a3b8]">Enterprise-Grade Standards</span>
         </div>
-        <h2 className="font-headline text-3xl md:text-5xl font-black tracking-tight text-white mb-4">
+        <h2 className="font-headline text-2xl md:text-4xl font-black tracking-tight text-white mb-4">
           Trust is our Currency
         </h2>
         <p className="text-[#94a3b8] max-w-xl mx-auto">
@@ -144,7 +144,7 @@ export default function SecuritySection() {
               <span className="sec-icon material-symbols-outlined text-2xl text-[#94a3b8]">{item.icon}</span>
             </div>
             <div>
-              <h3 className="sec-title font-headline text-xl md:text-2xl font-bold mb-1 text-[#f5f6f8]">{item.title}</h3>
+              <h3 className="sec-title font-headline text-lg md:text-xl font-bold mb-1 text-[#f5f6f8]">{item.title}</h3>
               <p className="sec-desc text-[#94a3b8] leading-relaxed text-sm md:text-base">{item.desc}</p>
             </div>
           </div>

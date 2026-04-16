@@ -127,7 +127,7 @@ export default function BlueprintScroll() {
       {/* Background dark overlay for focus shift */}
       <div className="bg-darken absolute inset-0 bg-black opacity-0 z-0 pointer-events-none" />
       
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-8 flex flex-col md:flex-row gap-8 lg:gap-16 items-center">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-10 md:px-16 flex flex-col md:flex-row gap-8 lg:gap-16 items-center">
         
         {/* Left Sidebar Index Tracker (Hidden on mobile) */}
         <div className="hidden md:flex flex-col gap-4 relative w-24 shrink-0 justify-center">
@@ -144,9 +144,9 @@ export default function BlueprintScroll() {
         {/* Main Content Area */}
         <div className="flex-1 w-full flex flex-col justify-center">
           {/* Title Block */}
-          <div className="text-left mb-12">
+          <div className="text-left mb-14">
             <span className="font-label uppercase tracking-[0.4em] text-primary text-xs block mb-4">The Protocol</span>
-            <h2 className="title-flicker font-headline text-4xl md:text-5xl font-extrabold opacity-0">
+            <h2 className="title-flicker font-headline text-3xl md:text-4xl font-extrabold opacity-0">
               5-Step Ambassador <span className="italic">Blueprint</span>
             </h2>
           </div>
@@ -154,7 +154,7 @@ export default function BlueprintScroll() {
           {/* Cards Wrapper */}
           <div className="flex flex-col md:flex-row gap-4 lg:gap-6 w-full items-stretch">
             {STEPS.map((step, i) => (
-               <div key={i} className="b-card bg-[#121212] p-6 lg:p-8 rounded-[1.5rem] relative opacity-0 flex-1 flex flex-col transform-gpu">
+               <div key={i} className="b-card bg-[#121212] p-7 lg:p-9 rounded-[1.5rem] relative opacity-0 flex-1 flex flex-col transform-gpu">
                   
                   {/* Glowing border node triggered by GSAP */}
                   <div className="b-border absolute inset-0 rounded-[1.5rem] border border-[#222222] opacity-100 transition-colors pointer-events-none" />

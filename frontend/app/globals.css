@@ -80,11 +80,16 @@ body {
   animation: neon-ping 2s ease-in-out infinite;
 }
 
-/* Bento grid */
+/* Bento grid — mobile-first: single column, 12-col only on lg+ */
 .bento-grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(1, 1fr);
   gap: 1rem;
+}
+@media (min-width: 1024px) {
+  .bento-grid {
+    grid-template-columns: repeat(12, 1fr);
+  }
 }
 
 /* Text selection highlight in brand color */
@@ -117,4 +122,27 @@ body {
 /* Material Symbols weight settings */
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ── Mobile / PWA utilities ──────────────────────────────────── */
+
+/* Dynamic viewport height — fixes iOS Safari browser bar issue.
+   Use min-h-dvh instead of min-h-screen on full-page containers. */
+.min-h-dvh { min-height: 100dvh; }
+.h-dvh     { height: 100dvh; }
+
+/* iOS safe-area insets — topbar must sit below notch/Dynamic Island */
+.topbar-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+
+/* Bottom nav must sit above iOS home-indicator bar */
+.bottom-nav-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+/* Scroll padding — keeps focused inputs above the virtual keyboard */
+.scroll-keyboard-aware {
+  scroll-padding-bottom: 300px;
 }

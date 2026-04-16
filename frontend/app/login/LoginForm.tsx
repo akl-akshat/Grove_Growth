@@ -36,27 +36,29 @@ export default function LoginForm() {
 
   return (
     <GuestGuard>
-      {/* Quick Login Buttons (Fixed Top Right) */}
-      <div className="fixed top-4 right-4 z-50 flex gap-2">
-        <button
-          type="button"
-          onClick={() => handleQuickLogin("admin@grovegrowth.com", "password123")}
-          className="w-10 h-10 rounded-full bg-[#222222] border border-[#333333] text-[#ccff00] font-black hover:bg-[#ccff00] hover:text-black transition-all flex items-center justify-center shadow-lg"
-          title="Admin Login"
-        >
-          A
-        </button>
-        <button
-          type="button"
-          onClick={() => handleQuickLogin("ishaan.sharma@test.com", "password123")}
-          className="w-10 h-10 rounded-full bg-[#222222] border border-[#333333] text-[#ccff00] font-black hover:bg-[#ccff00] hover:text-black transition-all flex items-center justify-center shadow-lg"
-          title="Student Login"
-        >
-          S
-        </button>
-      </div>
+      <>
+        {/* Quick Login Buttons (Fixed Top Right) */}
+        <div className="fixed top-4 right-4 z-50 flex gap-2 items-center">
+          <span className="text-[0.55rem] text-slate-500 uppercase tracking-widest mr-1 hidden sm:block">Quick Login</span>
+          <button
+            type="button"
+            onClick={() => handleQuickLogin("admin@grovegrowth.com", "password123")}
+            className="w-9 h-9 rounded-full bg-[#1a1a1a] border border-[#333333] text-[#ccff00] text-xs font-black hover:bg-[#ccff00] hover:text-black hover:scale-110 active:scale-95 transition-all flex items-center justify-center shadow-lg"
+            title="Admin Login — admin@grovegrowth.com / password123"
+          >
+            A
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickLogin("ishaan.sharma@test.com", "password123")}
+            className="w-9 h-9 rounded-full bg-[#1a1a1a] border border-[#333333] text-[#ccff00] text-xs font-black hover:bg-[#ccff00] hover:text-black hover:scale-110 active:scale-95 transition-all flex items-center justify-center shadow-lg"
+            title="Student Login — ishaan.sharma@test.com / password123"
+          >
+            S
+          </button>
+        </div>
 
-    <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
       {/* Email */}
       <div>
         <label className="block font-label text-[0.65rem] tracking-[0.2em] text-[#94a3b8] uppercase mb-2">
@@ -131,7 +133,8 @@ export default function LoginForm() {
           Create New Account
         </NeonButton>
       </Link>
-    </form>
+        </form>
+      </>
     </GuestGuard>
   );
 }

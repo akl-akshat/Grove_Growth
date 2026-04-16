@@ -1,0 +1,128 @@
+[
+  {
+    "table_schema": "public",
+    "table_name": "badge",
+    "column_name": "id",
+    "constraint_name": "badge_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "campaign",
+    "column_name": "id",
+    "constraint_name": "campaign_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "college",
+    "column_name": "id",
+    "constraint_name": "college_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "comment",
+    "column_name": "id",
+    "constraint_name": "comment_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "daily_checkin",
+    "column_name": "id",
+    "constraint_name": "daily_checkin_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "enrollment",
+    "column_name": "id",
+    "constraint_name": "enrollment_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "notification",
+    "column_name": "id",
+    "constraint_name": "notification_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "points_transaction",
+    "column_name": "id",
+    "constraint_name": "points_transaction_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "post",
+    "column_name": "id",
+    "constraint_name": "post_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "post_like",
+    "column_name": "id",
+    "constraint_name": "post_like_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "redemption",
+    "column_name": "id",
+    "constraint_name": "redemption_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "reward",
+    "column_name": "id",
+    "constraint_name": "reward_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "spin_wheel_record",
+    "column_name": "id",
+    "constraint_name": "spin_wheel_record_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "submission",
+    "column_name": "id",
+    "constraint_name": "submission_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "task",
+    "column_name": "id",
+    "constraint_name": "task_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "user_badge",
+    "column_name": "id",
+    "constraint_name": "user_badge_pkey"
+  },
+  {
+    "table_schema": "public",
+    "table_name": "users",
+    "column_name": "id",
+    "constraint_name": "users_pkey"
+  },
+  {
+    "table_schema": "realtime",
+    "table_name": "messages",
+    "column_name": "inserted_at",
+    "constraint_name": "messages_pkey"
+  },
+  {
+    "table_schema": "realtime",
+    "table_name": "messages",
+    "column_name": "id",
+    "constraint_name": "messages_pkey"
+  },
+  {
+    "table_schema": "realtime",
+    "table_name": "schema_migrations",
+    "column_name": "version",
+    "constraint_name": "schema_migrations_pkey"
+  },
+  {
+    "table_schema": "realtime",
+    "table_name": "subscription",
+    "column_name": "id",
+    "constraint_name": "pk_subscription"
+  }
+]

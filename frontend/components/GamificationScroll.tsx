@@ -221,14 +221,14 @@ export default function GamificationScroll() {
       id="ambassadors"
       className="bg-[#0c0c0c] w-full h-screen flex flex-col justify-center items-center overflow-hidden"
     >
-      <div className="w-full max-w-7xl mx-auto px-8 relative z-10">
+      <div className="w-full max-w-7xl mx-auto px-10 md:px-16 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-10">
           <div className="flex-1 max-w-3xl perspective-[1000px]">
             <span className="gami-label font-label uppercase tracking-[0.4em] text-primary text-xs block relative">
               Gamification
             </span>
-            <h2 className="gami-headline font-headline text-4xl md:text-5xl lg:text-[3.5rem] font-black mt-4 leading-[1.1] tracking-tight relative">
+            <h2 className="gami-headline font-headline text-3xl md:text-4xl lg:text-[3rem] font-black mt-4 leading-[1.1] tracking-tight relative">
               Stay motivated with a fully{" "}
               <span className="italic relative inline-block text-primary drop-shadow-[0_0_15px_rgba(204,255,0,0.4)]">gamified experience</span>
             </h2>

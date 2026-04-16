@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   useUserStats,
@@ -505,6 +506,7 @@ function TrendingTasksWidget() {
   const { data: allTasks }    = useTasks({ status: "ACTIVE" });
   const { data: enrollments } = useMyEnrollments();
   const enrollMutation        = useEnrollInTask();
+  const router                = useRouter();
 
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const [enrolled,    setEnrolled]    = useState<Set<string>>(new Set());
@@ -521,13 +523,12 @@ function TrendingTasksWidget() {
     setEnrollingId(taskId);
     try {
       await enrollMutation.mutateAsync(taskId);
-      setEnrolled((prev) => new Set([...prev, taskId]));
+      // Redirect immediately to the task detail page
+      router.push(`/student/tasks/${taskId}`);
     } catch {
-      // silently fail — user can retry on the tasks page
-    } finally {
       setEnrollingId(null);
     }
-  }, [enrollMutation]);
+  }, [enrollMutation, router]);
 
   const BOUNTY_COLORS = [
     "border-amber-500/40 bg-amber-900/10 hover:border-amber-400/60 hover:shadow-[0_0_16px_rgba(251,191,36,0.1)]",

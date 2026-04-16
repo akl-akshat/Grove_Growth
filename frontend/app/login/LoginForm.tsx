@@ -23,8 +23,39 @@ export default function LoginForm() {
     }
   }
 
+  const handleQuickLogin = async (eEmail: string, ePass: string) => {
+    setEmail(eEmail);
+    setPassword(ePass);
+    clearError();
+    try {
+      await login(eEmail, ePass);
+    } catch {
+      // Error is set in the store
+    }
+  };
+
   return (
     <GuestGuard>
+      {/* Quick Login Buttons (Fixed Top Right) */}
+      <div className="fixed top-4 right-4 z-50 flex gap-2">
+        <button
+          type="button"
+          onClick={() => handleQuickLogin("admin@grovegrowth.com", "password123")}
+          className="w-10 h-10 rounded-full bg-[#222222] border border-[#333333] text-[#ccff00] font-black hover:bg-[#ccff00] hover:text-black transition-all flex items-center justify-center shadow-lg"
+          title="Admin Login"
+        >
+          A
+        </button>
+        <button
+          type="button"
+          onClick={() => handleQuickLogin("ishaan.sharma@test.com", "password123")}
+          className="w-10 h-10 rounded-full bg-[#222222] border border-[#333333] text-[#ccff00] font-black hover:bg-[#ccff00] hover:text-black transition-all flex items-center justify-center shadow-lg"
+          title="Student Login"
+        >
+          S
+        </button>
+      </div>
+
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Email */}
       <div>

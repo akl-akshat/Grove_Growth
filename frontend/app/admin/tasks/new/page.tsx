@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useCreateTask, useCampaigns } from "@/hooks/useSupabase";
+import { useCampaigns, useCreateTask, useSkills, useCreateSkill } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import DateTimePicker from "@/components/ui/DateTimePicker";
 import type { Campaign } from "@/types/api";
@@ -26,7 +26,20 @@ function CreateTaskForm() {
   const [maxCapacity, setMaxCapacity] = useState("");
   const [deadline, setDeadline] = useState<Date | null>(null);
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
+  const [skills, setSkills] = useState<string[]>([]);
+  const [newSkillStr, setNewSkillStr] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const { data: availableSkills = [], isLoading: loadingSkills } = useSkills();
+  const createSkillMut = useCreateSkill();
+
+  function handleCreateSkill() {
+    if (!newSkillStr.trim()) return;
+    const s = newSkillStr.trim().toUpperCase().replace(/\s+/g, "_");
+    if (!skills.includes(s)) setSkills((prev) => [...prev, s]);
+    createSkillMut.mutate(s);
+    setNewSkillStr("");
+  }
 
   // Derive the selected campaign object to enforce deadline constraints
   const selectedCampaign = (campaigns ?? []).find((c: Campaign) => c.id === campaignId);
@@ -68,6 +81,7 @@ function CreateTaskForm() {
         deadline: deadline ? deadline.toISOString() : null,
         created_by: userId ?? undefined,
         status,
+        skills,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push(preselectedCampaign ? `/admin/campaigns/${preselectedCampaign}` : "/admin/campaigns"),
@@ -187,6 +201,61 @@ function CreateTaskForm() {
             ))}
           </div>
         </div>
+
+      {/* Skills */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">Skills Developed</label>
+        <p className="text-[8px] text-slate-600 mb-4 font-label uppercase tracking-widest">Tag which skills this task builds — powers the student Skills Radar</p>
+        
+        {loadingSkills ? (
+          <p className="text-xs text-[#94a3b8] animate-pulse">Loading skills...</p>
+        ) : (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {availableSkills.map((skill) => {
+              const active = skills.includes(skill);
+              const label = skill.replace(/_/g, " ");
+              return (
+                <button
+                  key={skill}
+                  type="button"
+                  onClick={() =>
+                    setSkills(prev =>
+                      prev.includes(skill) ? prev.filter(s => s !== skill) : [...prev, skill]
+                    )
+                  }
+                  className={`px-4 py-2 rounded-full text-xs font-bold border transition-all uppercase tracking-wider ${
+                    active
+                      ? "bg-primary/15 text-primary border-primary/40 shadow-[0_0_10px_rgba(204,255,0,0.2)]"
+                      : "bg-[#0a0a0a] text-[#64748b] border-[#222222] hover:border-[#444] hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Create new skill inline */}
+        <div className="flex items-center gap-2 max-w-sm mt-2">
+          <input
+            type="text"
+            value={newSkillStr}
+            onChange={(e) => setNewSkillStr(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleCreateSkill(); } }}
+            placeholder="e.g. DATA ANALYSIS"
+            className="flex-1 bg-[#0a0a0a] border border-[#222222] rounded-lg px-3 py-2 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm uppercase"
+          />
+          <button
+            type="button"
+            onClick={handleCreateSkill}
+            disabled={!newSkillStr.trim() || createSkillMut.isPending}
+            className="bg-[#222] hover:bg-[#333] text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
+          >
+            Add
+          </button>
+        </div>
+      </div>
 
       {/* Capacity + Deadline */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

@@ -174,7 +174,18 @@ export default function TaskListPage() {
                   {/* Title + description */}
                   <h3 className="text-white font-bold text-base leading-tight mb-0.5">{task.title}</h3>
                   {task.description && (
-                    <p className="text-slate-500 text-sm line-clamp-2 mb-3">{task.description}</p>
+                    <p className="text-slate-500 text-sm line-clamp-2 mb-2">{task.description}</p>
+                  )}
+
+                  {/* Skill badges */}
+                  {Array.isArray((task as any).skills) && (task as any).skills.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mb-3">
+                      {((task as any).skills as string[]).map((skill: string) => (
+                        <span key={skill} className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
+                          {skill.replace("_", " ")}
+                        </span>
+                      ))}
+                    </div>
                   )}
 
                   {/* Divider */}
@@ -283,6 +294,16 @@ export default function TaskListPage() {
                             <Link href={`/student/tasks/${task.id}`} className="flex flex-col min-w-[200px]">
                               <span className="text-white font-bold text-base group-hover:text-primary transition-colors truncate">{task.title}</span>
                               <span className="text-slate-500 text-sm font-medium max-w-xs truncate">{task.description ?? ""}</span>
+                              {/* Skill badges */}
+                              {Array.isArray((task as any).skills) && (task as any).skills.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1.5">
+                                  {((task as any).skills as string[]).map((skill: string) => (
+                                    <span key={skill} className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-primary/8 text-primary border border-primary/20">
+                                      {skill.replace("_", " ")}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </Link>
                           </td>
                           <td className="px-6 py-6">

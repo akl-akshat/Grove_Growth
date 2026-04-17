@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useCurrentUser, useUserStats } from "@/hooks/useSupabase";
+import { useState, useMemo } from "react";
+import { useCurrentUser, useUserStats, useXPHistory, useSkillsRadar } from "@/hooks/useSupabase";
 
 // ── Rank definitions ────────────────────────────────────────────────────────
 
@@ -158,7 +158,72 @@ export default function StudentProfilePage() {
 
   const rankStyle = RANK_STYLES[rankName] ?? RANK_STYLES.Pioneer;
 
-  // Mock timeline activity for aesthetic purposes based on inspiration
+  const { data: xpHistory = [] } = useXPHistory();
+  const { data: skillsData } = useSkillsRadar();
+
+  // ── XP chart computations (derived at top level to respect Rules of Hooks) ──
+  const CHART_SVG_W = 400;
+  const CHART_SVG_H = 160;
+  const CHART_PAD_L = 36;
+  const CHART_PAD_R = 8;
+  const CHART_PAD_T = 8;
+  const CHART_PAD_B = 20;
+  const CHART_PLOT_W = CHART_SVG_W - CHART_PAD_L - CHART_PAD_R;
+  const CHART_PLOT_H = CHART_SVG_H - CHART_PAD_T - CHART_PAD_B;
+
+  const RANK_COLORS: Record<string, string> = {
+    Pioneer:   "#ccff00",
+    Advocate:  "#ccff00",
+    Vanguard:  "#38bdf8",
+    Elite:     "#c084fc",
+    Visionary: "#fbbf24",
+  };
+
+  const cumulativePoints = useMemo(() => {
+    let running = 0;
+    return xpHistory.map((ev) => {
+      running += ev.amount;
+      return { xp: running, created_at: ev.created_at, description: ev.description, amount: ev.amount };
+    });
+  }, [xpHistory]);
+
+  const hasChartData = cumulativePoints.length > 0;
+  const chartCurrentXP = hasChartData ? cumulativePoints[cumulativePoints.length - 1].xp : totalXP;
+  const chartNextRankXP = RANKS.find(r => r.minXP > chartCurrentXP)?.minXP ?? chartCurrentXP;
+  const chartMaxY = Math.max(chartNextRankXP, chartCurrentXP * 1.15, 500);
+
+  const chartToSvgY = (xp: number) => CHART_PAD_T + CHART_PLOT_H - (xp / chartMaxY) * CHART_PLOT_H;
+  const chartToSvgX = (i: number, total: number) =>
+    CHART_PAD_L + (total <= 1 ? CHART_PLOT_W : (i / (total - 1)) * CHART_PLOT_W);
+
+  const chartAllPoints = [
+    { xp: 0 },
+    ...cumulativePoints.map(p => ({ xp: p.xp })),
+  ];
+  const chartSvgCoords = chartAllPoints.map((pt, i) => ({
+    x: chartToSvgX(i, chartAllPoints.length),
+    y: chartToSvgY(pt.xp),
+  }));
+  const chartLinePoints = chartSvgCoords.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const chartFillPoints = chartLinePoints
+    + ` ${(CHART_PAD_L + CHART_PLOT_W).toFixed(1)},${(CHART_PAD_T + CHART_PLOT_H).toFixed(1)}`
+    + ` ${CHART_PAD_L.toFixed(1)},${(CHART_PAD_T + CHART_PLOT_H).toFixed(1)}`;
+  const chartYTicks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * chartMaxY));
+
+  const chartXDates: Array<{ label: string; x: number }> = [];
+  if (cumulativePoints.length >= 2) {
+    const step = Math.max(1, Math.floor((cumulativePoints.length - 1) / 4));
+    for (let i = 0; i < cumulativePoints.length; i += step) {
+      const d = new Date(cumulativePoints[i].created_at);
+      chartXDates.push({
+        label: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+        x: chartToSvgX(i + 1, chartAllPoints.length),
+      });
+    }
+  }
+  const chartVisibleRanks = RANKS.filter(r => r.minXP > 0 && r.minXP <= chartMaxY);
+  const chartCurrentRankObj = [...RANKS].reverse().find(r => chartCurrentXP >= r.minXP) ?? RANKS[0];
+
   const RECENT_ACTIVITY = [
     { text: "Completed Ambassdor Onboarding", pts: "+150 XP", time: "2 hours ago", type: "add" },
     { text: "Attended Welcome Webinar", pts: "+100 XP", time: "4 hours ago", type: "add" },
@@ -213,29 +278,19 @@ export default function StudentProfilePage() {
                 <p className="text-[#64748b] text-sm mt-1">{email}</p>
               </div>
 
-              {/* Glowing Line Chart */}
-              <div className="mt-8 relative z-10 w-full cursor-pointer group" onClick={() => setShowRankModal(true)}>
-                <div className="flex justify-between items-center px-1 mb-2">
-                  <span className={`text-[10px] font-bold uppercase tracking-widest ${rankStyle.text}`}>{rankName}</span>
-                  <span className="text-[10px] font-bold text-[#64748b] uppercase tracking-widest">{nextRank || 'Advocate'}</span>
+              {/* Compact Global Rank badge */}
+              <div className="mt-8 relative z-10 w-full">
+                <div className="relative rounded-2xl border border-[#2a2a2a] bg-[#0d0d0d] p-5 flex flex-col items-center gap-1 overflow-hidden">
+                  <div className="absolute inset-0 bg-primary/[0.04] blur-[40px] pointer-events-none" />
+                  {/* Corner accents */}
+                  <div className="absolute top-0 left-4 w-6 h-[1.5px] bg-primary/60" />
+                  <div className="absolute top-0 right-4 w-6 h-[1.5px] bg-primary/60" />
+                  <div className="absolute bottom-0 left-4 w-6 h-[1.5px] bg-primary/60" />
+                  <div className="absolute bottom-0 right-4 w-6 h-[1.5px] bg-primary/60" />
+                  <p className="text-[9px] font-label tracking-[0.3em] text-[#64748b] uppercase">Global Rank</p>
+                  <p className="font-headline font-black text-4xl text-primary drop-shadow-[0_0_20px_rgba(204,255,0,0.55)] tabular-nums italic leading-none">#{globalRank}</p>
+                  <p className="text-[9px] font-label tracking-widest text-[#64748b] uppercase mt-1">Among all students</p>
                 </div>
-                
-                <div className="w-full h-32 relative rounded-xl border border-white/5 bg-[#0a0a0a] overflow-hidden flex items-end mb-4 group-hover:border-primary/30 transition-colors">
-                  <svg viewBox="0 0 100 40" className="w-full h-full preserve-3d" preserveAspectRatio="none">
-                    <path d="M-5,35 Q15,30 30,20 T60,15 T85,10 T105,5" fill="none" stroke="#ccff00" strokeWidth="2" filter="url(#neonGlow)" />
-                    <path d="M-5,35 Q15,30 30,20 T60,15 T85,10 T105,5 L105,45 L-5,45 Z" fill="url(#chartGradient)" />
-                    {/* Simulated current progress dot */}
-                    <circle cx={Math.max(10, xpProgress)} cy={35 - (xpProgress/100)*30} r="3" fill="#ccff00" filter="url(#neonGlow)" />
-                    <circle cx={Math.max(10, xpProgress)} cy={35 - (xpProgress/100)*30} r="1.5" fill="#000" />
-                  </svg>
-                </div>
-                
-                <div className="w-full bg-[#1e1e1e] rounded-full h-[6px] overflow-hidden shadow-inner">
-                  <div className="bg-primary h-full rounded-full shadow-[0_0_10px_rgba(204,255,0,0.8)]" style={{ width: `${xpProgress}%` }} />
-                </div>
-                <p className="text-center text-[9px] text-[#64748b] mt-3 tracking-widest font-label uppercase">
-                  {nextRank ? `${xpToNext.toLocaleString()} XP until ${nextRank}` : "MAX RANK REACHED 🏆"}
-                </p>
               </div>
             </div>
 
@@ -276,27 +331,167 @@ export default function StudentProfilePage() {
               </div>
             </div>
 
-            {/* Global Rank Focus Block */}
-            <div className="bg-[#121212] border border-[#222222] rounded-[1.5rem] p-6 relative overflow-hidden flex flex-col items-center justify-center py-12 shadow-xl">
-               <div className="absolute inset-0 bg-[#0a0a0a] border border-[#222]" />
-               <div className="absolute inset-0 bg-primary/5 blur-[100px] pointer-events-none" />
-               
-               <div className="border border-[#333] rounded-3xl p-8 relative bg-black/60 backdrop-blur-md w-full max-w-sm text-center transform-gpu shadow-[inset_0_0_40px_rgba(0,0,0,0.5)]">
-                  {/* Decorative Tech Corners */}
-                  <div className="absolute top-0 left-6 w-8 h-[2px] bg-primary/70" />
-                  <div className="absolute top-0 right-6 w-8 h-[2px] bg-primary/70" />
-                  <div className="absolute bottom-0 left-6 w-8 h-[2px] bg-primary/70" />
-                  <div className="absolute bottom-0 right-6 w-8 h-[2px] bg-primary/70" />
-                  <div className="absolute top-6 left-0 w-[2px] h-8 bg-primary/70" />
-                  <div className="absolute bottom-6 left-0 w-[2px] h-8 bg-primary/70" />
-                  <div className="absolute top-6 right-0 w-[2px] h-8 bg-primary/70" />
-                  <div className="absolute bottom-6 right-0 w-[2px] h-8 bg-primary/70" />
-                  
-                  <p className="font-label text-xs tracking-[0.3em] text-[#64748b] uppercase mb-1">Global Rank</p>
-                  <h1 className="font-headline font-black text-6xl md:text-7xl text-primary drop-shadow-[0_0_30px_rgba(204,255,0,0.6)] tabular-nums italic">
-                    #{globalRank}
-                  </h1>
-               </div>
+            {/* XP Progression Chart — dynamic, real data */}
+            <div className="bg-[#121212] border border-[#222222] rounded-[1.5rem] p-6 lg:p-8 relative overflow-hidden shadow-xl cursor-pointer group" onClick={() => setShowRankModal(true)}>
+              <div className="absolute inset-0 bg-primary/[0.03] blur-[80px] pointer-events-none" />
+
+              {/* Header */}
+              <div className="relative z-10 flex items-center justify-between mb-1">
+                <h3 className="font-headline font-bold text-sm tracking-widest uppercase text-white">XP Progression</h3>
+                <span className="text-[10px] font-label tracking-widest text-[#64748b] uppercase group-hover:text-primary transition-colors">View rank ladder →</span>
+              </div>
+              <div className="flex justify-between items-center mb-4 relative z-10">
+                <span className={`text-[10px] font-bold uppercase tracking-widest ${rankStyle.text}`}>{rankName}</span>
+                <span className="text-[10px] font-bold text-[#64748b] uppercase tracking-widest">{nextRank ?? "MAX RANK"}</span>
+              </div>
+
+              {/* Chart Canvas */}
+              <div className="relative z-10 w-full rounded-2xl border border-primary/10 bg-[#0a0a0a] overflow-visible group-hover:border-primary/25 transition-colors" style={{ height: "280px" }}>
+                <svg
+                  viewBox={`0 0 ${CHART_SVG_W} ${CHART_SVG_H}`}
+                  className="w-full h-full overflow-visible"
+                  preserveAspectRatio="none"
+                >
+                  <defs>
+                    <linearGradient id="dynXpFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={RANK_COLORS[chartCurrentRankObj.name]} stopOpacity="0.25" />
+                      <stop offset="100%" stopColor={RANK_COLORS[chartCurrentRankObj.name]} stopOpacity="0" />
+                    </linearGradient>
+                    <filter id="dotGlow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur stdDeviation="2" result="blur" />
+                      <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                    </filter>
+                  </defs>
+
+                  {/* Horizontal grid lines */}
+                  {chartYTicks.map(tick => (
+                    <line key={tick} x1={CHART_PAD_L} y1={chartToSvgY(tick)} x2={CHART_SVG_W - CHART_PAD_R} y2={chartToSvgY(tick)}
+                      stroke="#1e1e1e" strokeWidth="1" />
+                  ))}
+
+                  {/* Rank threshold lines */}
+                  {chartVisibleRanks.map(rank => (
+                    <g key={rank.name}>
+                      <line x1={CHART_PAD_L} y1={chartToSvgY(rank.minXP)} x2={CHART_SVG_W - CHART_PAD_R} y2={chartToSvgY(rank.minXP)}
+                        stroke={RANK_COLORS[rank.name]} strokeWidth="0.8" strokeDasharray="3,3" opacity="0.5" />
+                      <text x={CHART_SVG_W - CHART_PAD_R - 2} y={chartToSvgY(rank.minXP) - 2}
+                        textAnchor="end" fontSize="5" fill={RANK_COLORS[rank.name]} opacity="0.8" fontFamily="monospace">
+                        {rank.name.toUpperCase()}
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Y-axis labels */}
+                  {chartYTicks.map(tick => (
+                    <text key={tick} x={CHART_PAD_L - 3} y={chartToSvgY(tick) + 2}
+                      textAnchor="end" fontSize="5.5" fill="#444" fontFamily="monospace">
+                      {tick >= 1000 ? `${(tick / 1000).toFixed(tick % 1000 === 0 ? 0 : 1)}k` : tick}
+                    </text>
+                  ))}
+
+                  {/* X-axis date labels */}
+                  {chartXDates.map((d, i) => (
+                    <text key={i} x={d.x} y={CHART_SVG_H - 2}
+                      textAnchor="middle" fontSize="5" fill="#444" fontFamily="monospace">
+                      {d.label}
+                    </text>
+                  ))}
+
+                  {hasChartData ? (
+                    <>
+                      {/* Fill area */}
+                      <polygon points={chartFillPoints} fill="url(#dynXpFill)" />
+
+                      {/* Line */}
+                      <polyline
+                        points={chartLinePoints}
+                        fill="none"
+                        stroke={RANK_COLORS[chartCurrentRankObj.name]}
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        filter="url(#neonGlow)"
+                      />
+
+                      {/* Event dots — one per XP earn, colored by rank tier */}
+                      {cumulativePoints.map((pt, i) => {
+                        const rankAtPoint = [...RANKS].reverse().find(r => pt.xp >= r.minXP) ?? RANKS[0];
+                        const color = RANK_COLORS[rankAtPoint.name];
+                        const x = chartToSvgX(i + 1, chartAllPoints.length);
+                        const y = chartToSvgY(pt.xp);
+                        return (
+                          <g key={pt.created_at + i}>
+                            <title>{pt.description ?? pt.amount + " XP"} — {new Date(pt.created_at).toLocaleDateString()}</title>
+                            <circle cx={x} cy={y} r="4.5" fill={color} fillOpacity="0.15" filter="url(#dotGlow)" />
+                            <circle cx={x} cy={y} r="2.5" fill={color} filter="url(#dotGlow)" />
+                            <circle cx={x} cy={y} r="1"   fill="#000" />
+                          </g>
+                        );
+                      })}
+
+                      {/* Current position pulse dot */}
+                      {chartSvgCoords.length > 0 && (() => {
+                        const last = chartSvgCoords[chartSvgCoords.length - 1];
+                        return (
+                          <g>
+                            <circle cx={last.x} cy={last.y} r="7" fill={RANK_COLORS[chartCurrentRankObj.name]} fillOpacity="0.12" filter="url(#dotGlow)" />
+                            <circle cx={last.x} cy={last.y} r="4" fill={RANK_COLORS[chartCurrentRankObj.name]} filter="url(#dotGlow)" />
+                            <circle cx={last.x} cy={last.y} r="1.8" fill="#000" />
+                          </g>
+                        );
+                      })()}
+                    </>
+                  ) : (
+                    <text x={CHART_SVG_W / 2} y={CHART_SVG_H / 2} textAnchor="middle" fontSize="8" fill="#444" fontFamily="monospace">
+                      Complete tasks to start tracking XP
+                    </text>
+                  )}
+                </svg>
+              </div>
+
+              {/* XP-to-next styled widget */}
+              <div className="mt-5 relative z-10">
+                {nextRank ? (
+                  <div className="flex items-center gap-4">
+                    {/* Left: label stack */}
+                    <div className="flex-shrink-0 text-right">
+                      <p className="text-[9px] font-label tracking-[0.25em] text-[#64748b] uppercase leading-none mb-0.5">Until</p>
+                      <p className={`text-[11px] font-black uppercase tracking-widest leading-none ${rankStyle.text}`}>{nextRank}</p>
+                    </div>
+
+                    {/* Center: bar */}
+                    <div className="flex-1 relative">
+                      <div className="w-full bg-[#1a1a1a] rounded-full h-[6px] overflow-hidden border border-[#2a2a2a]">
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${xpProgress}%`,
+                            background: `linear-gradient(90deg, #ccff00cc, #ccff00)`,
+                            boxShadow: "0 0 14px rgba(204,255,0,0.7)",
+                          }}
+                        />
+                      </div>
+                      {/* Tick at current position */}
+                      <div
+                        className="absolute -top-1 w-[2px] h-[8px] bg-primary rounded-full"
+                        style={{ left: `${xpProgress}%`, transform: "translateX(-50%)" }}
+                      />
+                    </div>
+
+                    {/* Right: XP count */}
+                    <div className="flex-shrink-0 flex items-baseline gap-1">
+                      <span className="font-headline font-black text-lg text-primary drop-shadow-[0_0_8px_rgba(204,255,0,0.6)] leading-none tabular-nums">
+                        {xpToNext.toLocaleString()}
+                      </span>
+                      <span className="text-[9px] font-label tracking-widest text-[#64748b] uppercase">XP</span>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-center text-[10px] font-label font-bold tracking-widest text-primary uppercase drop-shadow-[0_0_8px_rgba(204,255,0,0.5)]">
+                    ✦ MAX RANK REACHED ✦
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Account Details */}
@@ -360,48 +555,128 @@ export default function StudentProfilePage() {
                </div>
             </div>
 
-            {/* Skills Radar Chart */}
+            {/* Skills Radar Chart — geometrically correct pentagon */}
             <div className="bg-[#121212] border border-[#222222] rounded-[1.5rem] p-6 lg:p-8 flex-1 min-h-[300px] flex flex-col shadow-xl">
-               <h3 className="font-headline font-bold text-sm tracking-widest uppercase text-white mb-6 border-b border-[#222] pb-4">Skills Radar</h3>
-               
-               <div className="flex-1 relative w-full h-full min-h-[220px] flex items-center justify-center pointer-events-none mt-2">
-                 <svg className="w-full h-full max-w-[220px] max-h-[220px] overflow-visible" viewBox="0 0 100 100">
-                    {/* Pentagon base grids */}
-                    <polygon points="50,10 90,39 75,85 25,85 10,39" fill="none" stroke="#222" strokeWidth="1" />
-                    <polygon points="50,25 75,43 65,71 35,71 25,43" fill="none" stroke="#222" strokeWidth="1" />
-                    <polygon points="50,40 60,47 55,57 45,57 40,47" fill="none" stroke="#222" strokeWidth="1" />
-                    
-                    {/* Axis Lines */}
-                    <line x1="50" y1="50" x2="50" y2="10" stroke="#333" strokeWidth="1" />
-                    <line x1="50" y1="50" x2="90" y2="39" stroke="#333" strokeWidth="1" />
-                    <line x1="50" y1="50" x2="75" y2="85" stroke="#333" strokeWidth="1" />
-                    <line x1="50" y1="50" x2="25" y2="85" stroke="#333" strokeWidth="1" />
-                    <line x1="50" y1="50" x2="10" y2="39" stroke="#333" strokeWidth="1" />
-                    
-                    {/* Data Polygon */}
-                    <polygon 
-                      points="50,18 75,40 68,75 30,78 15,48" 
-                      fill="rgba(204,255,0,0.15)" 
-                      stroke="#ccff00" 
-                      strokeWidth="1.5" 
-                      filter="url(#neonGlow)" 
-                    />
-                    
-                    {/* Data Vertices */}
-                    <circle cx="50" cy="18" r="2.5" fill="#ccff00" />
-                    <circle cx="75" cy="40" r="2.5" fill="#ccff00" />
-                    <circle cx="68" cy="75" r="2.5" fill="#ccff00" />
-                    <circle cx="30" cy="78" r="2.5" fill="#ccff00" />
-                    <circle cx="15" cy="48" r="2.5" fill="#ccff00" />
-                 </svg>
-                 
-                 {/* CSS Labels mapped roughly to axes */}
-                 <span className="absolute top-0 text-[10px] text-white/80 font-bold uppercase tracking-wider">Coding</span>
-                 <span className="absolute right-0 top-[35%] text-[10px] text-white/80 font-bold uppercase tracking-wider">Leadership</span>
-                 <span className="absolute right-4 bottom-0 text-[10px] text-white/80 font-bold uppercase tracking-wider">Comms</span>
-                 <span className="absolute left-0 bottom-0 text-[10px] text-white/80 font-bold uppercase tracking-wider">Problem Solv</span>
-                 <span className="absolute left-0 top-[35%] text-[10px] text-white/80 font-bold uppercase tracking-wider">Teamwork</span>
-               </div>
+              <h3 className="font-headline font-bold text-sm tracking-widest uppercase text-white mb-1 border-b border-[#222] pb-4">Skills Radar</h3>
+              <p className="text-[9px] text-[#64748b] font-label uppercase tracking-widest mt-3 mb-4">Based on tasks completed</p>
+
+              {(() => {
+                // ── Radar geometry constants ────────────────────────────────
+                const CX = 150, CY = 155, R = 95;
+                const scores = skillsData ?? Array.from({ length: 6 }).map((_, i) => ({ key: `EMPTY_${i}`, label: "-", score: 0 }));
+                
+                // Hexagon angles: start at top (-90°), step 60° clockwise
+                const angles = scores.map((_, i) => (-90 + i * 60) * (Math.PI / 180));
+
+                // Helper: get a point on the radar at a given fraction of R
+                const pt = (angle: number, frac: number) => ({
+                  x: CX + R * frac * Math.cos(angle),
+                  y: CY + R * frac * Math.sin(angle),
+                });
+
+                // Concentric hexagon at fraction f
+                const ring = (f: number) =>
+                  angles.map(a => pt(a, f)).map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+                // Data polygon from skills radar scores
+                const anyData = scores.some(s => s.score > 0);
+                // Minimum visible fraction so chart never collapses to a dot
+                const dataPolygon = scores.map((s, i) => {
+                  const frac = Math.max(0.04, s.score); // always at least 4% for visibility
+                  return pt(angles[i], frac);
+                });
+                const dataPoints = dataPolygon.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+                return (
+                  <div className="flex-1 flex items-center justify-center">
+                    <svg viewBox="0 0 300 310" className="w-full max-w-[280px]" overflow="visible">
+                      <defs>
+                        <filter id="radarGlow" x="-30%" y="-30%" width="160%" height="160%">
+                          <feGaussianBlur stdDeviation="3" result="blur" />
+                          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                        </filter>
+                      </defs>
+
+                      {/* Concentric rings */}
+                      {[0.33, 0.66, 1].map(f => (
+                        <polygon key={f} points={ring(f)}
+                          fill="none" stroke="#1e1e1e" strokeWidth={f === 1 ? "1.2" : "0.8"} />
+                      ))}
+
+                      {/* Axis lines */}
+                      {angles.map((a, i) => {
+                        const outer = pt(a, 1);
+                        return <line key={i} x1={CX} y1={CY} x2={outer.x} y2={outer.y} stroke="#1e1e1e" strokeWidth="0.8" />;
+                      })}
+
+                      {/* Data polygon */}
+                      <polygon
+                        points={dataPoints}
+                        fill="rgba(204,255,0,0.1)"
+                        stroke="#ccff00"
+                        strokeWidth="1.8"
+                        strokeLinejoin="round"
+                        filter="url(#radarGlow)"
+                      />
+
+                      {/* Data vertex dots */}
+                      {dataPolygon.map((p, i) => {
+                        const active = scores[i].score > 0;
+                        return (
+                          <g key={i}>
+                            <circle cx={p.x} cy={p.y} r="6" fill="#ccff00" fillOpacity={active ? "0.15" : "0.04"} filter="url(#radarGlow)" />
+                            <circle cx={p.x} cy={p.y} r="3.2" fill={active ? "#ccff00" : "#333"} filter={active ? "url(#radarGlow)" : undefined} />
+                            <circle cx={p.x} cy={p.y} r="1.2" fill="#000" />
+                          </g>
+                        );
+                      })}
+
+                      {/* Skill labels — on circumference outside R */}
+                      {scores.map((skill, i) => {
+                        const LABEL_R = R * 1.25;
+                        const lx = CX + LABEL_R * Math.cos(angles[i]);
+                        const ly = CY + LABEL_R * Math.sin(angles[i]);
+                        const active = skill.score > 0;
+                        const lines = skill.label.split("\n");
+                        return (
+                          <text
+                            key={i}
+                            x={lx}
+                            y={ly}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize="9.5"
+                            fontWeight="700"
+                            fontFamily="monospace"
+                            letterSpacing="0.08em"
+                            fill={active ? "#ccff00" : "#64748b"}
+                            filter={active ? "url(#radarGlow)" : undefined}
+                          >
+                            {lines.map((line, li) => (
+                              <tspan key={li} x={lx} dy={li === 0 ? (lines.length > 1 ? "-0.6em" : "0") : "1.3em"}>
+                                {line.toUpperCase()}
+                              </tspan>
+                            ))}
+                          </text>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                );
+              })()}
+
+              {/* Legend row */}
+              {skillsData && (
+                <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5">
+                  {skillsData.map((item) => (
+                    <div key={item.key} className="flex items-center gap-1.5">
+                      <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.score > 0 ? "#ccff00" : "#333", boxShadow: item.score > 0 ? "0 0 6px #ccff00" : "none" }} />
+                      <span className="text-[8px] font-label uppercase tracking-widest text-[#64748b] truncate">{item.label}</span>
+                      <span className="text-[8px] font-black text-primary ml-auto">{Math.round(item.score * 100)}%</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
           </div>

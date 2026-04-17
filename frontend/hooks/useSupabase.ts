@@ -40,6 +40,7 @@ import {
   getRewards,
   getMyBadges,
   createCampaign,
+  updateCampaign,
   createTask,
   getMyRedemptions,
   getPendingRedemptions,
@@ -56,8 +57,12 @@ import {
   createComment,
   getPostById,
   getMyLastSpin,
+  getXPHistory,
+  getSkillsRadar,
+  getSkills,
+  createSkill,
 } from "@/lib/api/queries";
-import type { CreateRewardInput } from "@/lib/api/queries";
+import type { CreateRewardInput, XPHistoryPoint, SkillScore } from "@/lib/api/queries";
 import {
   enrollInTask,
   submitTask,
@@ -250,7 +255,7 @@ export function useAdminStats() {
 
 export function useCampaignById(id: string | undefined) {
   return useQuery({
-    queryKey: ["campaign", id] as const,
+    queryKey: queryKeys.campaignDetail(id ?? ""),
     queryFn: () => getCampaignById(id!),
     enabled: !!id,
   });
@@ -262,6 +267,19 @@ export function useCreateCampaign() {
     mutationFn: (data: Parameters<typeof createCampaign>[0]) => createCampaign(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
+  });
+}
+
+export function useUpdateCampaign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof updateCampaign>[1] }) =>
+      updateCampaign(id, updates),
+    onSuccess: (_, { id }) => {
+      qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.campaignDetail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.adminStats });
     },
   });
@@ -760,4 +778,56 @@ export function usePostById(postId: string) {
     staleTime: 30_000,
   });
 }
-
+
+// ═══════════════════════════════════════════════════════════════
+// useXPHistory — cumulative XP events for the progression chart
+// ═══════════════════════════════════════════════════════════════
+
+export function useXPHistory() {
+  const userId = useAuthStore((s) => s.userId);
+
+  return useQuery<XPHistoryPoint[]>({
+    queryKey: queryKeys.xpHistory(userId ?? "__none__"),
+    queryFn: getXPHistory,
+    enabled: !!userId,
+    staleTime: 60_000,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// useSkillsRadar — per-skill scores derived from completed tasks
+// ═══════════════════════════════════════════════════════════════
+
+export function useSkillsRadar() {
+  const userId = useAuthStore((s) => s.userId);
+
+  return useQuery<SkillScore[]>({
+    queryKey: queryKeys.skillsRadar(userId ?? "__none__"),
+    queryFn: getSkillsRadar,
+    enabled: !!userId,
+    staleTime: 60_000,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Dynamic Skills
+// ═══════════════════════════════════════════════════════════════
+
+export function useSkills() {
+  return useQuery<string[]>({
+    queryKey: queryKeys.skills,
+    queryFn: getSkills,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCreateSkill() {
+  const queryClient = useQueryClient();
+
+  return useMutation<string, Error, string>({
+    mutationFn: createSkill,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys._skillsPrefix });
+    },
+  });
+}

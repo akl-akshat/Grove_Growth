@@ -25,6 +25,7 @@ export const queryKeys = {
 
   // ── Campaigns ──
   campaigns: (status?: string) => ["campaigns", status ?? "all"] as const,
+  campaignDetail: (id: string) => ["campaign", id] as const,
 
   // ── Tasks ──
   tasks: (filters?: { campaign_id?: string; status?: string }) =>
@@ -60,4 +61,14 @@ export const queryKeys = {
 
   // ── Admin Rewards ──
   allRewards: ["all-rewards"] as const,
+
+  // ── XP History (chart) ──
+  xpHistory: (userId: string) => ["xp-history", userId] as const,
+
+  // ── Skills Radar ──
+  skillsRadar: (userId: string) => ["skills-radar", userId] as const,
+
+  // ── Dynamic Skills ──
+  _skillsPrefix: ["skills"] as const,
+  skills: ["skills", "all"] as const,
 } as const;

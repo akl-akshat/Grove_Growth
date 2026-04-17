@@ -25,6 +25,7 @@ export const queryKeys = {
 
   // ── Campaigns ──
   campaigns: (status?: string) => ["campaigns", status ?? "all"] as const,
+  campaignDetail: (id: string) => ["campaign", id] as const,
 
   // ── Tasks ──
   tasks: (filters?: { campaign_id?: string; status?: string }) =>

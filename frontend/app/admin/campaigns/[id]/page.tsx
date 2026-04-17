@@ -258,13 +258,22 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
             </div>
           )}
         </div>
-        <Link
-          href={`/admin/tasks/new?campaignId=${id}`}
-          className="flex items-center gap-2 bg-primary text-black px-6 py-3 rounded-xl font-bold hover:brightness-110 transition-all shadow-[0_0_15px_rgba(204,255,0,0.2)] whitespace-nowrap flex-shrink-0"
-        >
-          <span className="material-symbols-outlined text-[20px]">add_circle</span>
-          Add Task
-        </Link>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <Link
+            href={`/admin/campaigns/${id}/edit`}
+            className="flex items-center gap-2 bg-[#222222] text-[#f5f6f8] px-5 py-3 rounded-xl font-bold hover:bg-[#333] transition-colors whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[20px]">edit</span>
+            <span className="hidden sm:inline">Edit</span>
+          </Link>
+          <Link
+            href={`/admin/tasks/new?campaignId=${id}`}
+            className="flex items-center gap-2 bg-primary text-black px-6 py-3 rounded-xl font-bold hover:brightness-110 transition-all shadow-[0_0_15px_rgba(204,255,0,0.2)] whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[20px]">add_circle</span>
+            Add Task
+          </Link>
+        </div>
       </div>
 
       {/* Stats */}

@@ -40,6 +40,7 @@ import {
   getRewards,
   getMyBadges,
   createCampaign,
+  updateCampaign,
   createTask,
   getMyRedemptions,
   getPendingRedemptions,
@@ -254,7 +255,7 @@ export function useAdminStats() {
 
 export function useCampaignById(id: string | undefined) {
   return useQuery({
-    queryKey: ["campaign", id] as const,
+    queryKey: queryKeys.campaignDetail(id ?? ""),
     queryFn: () => getCampaignById(id!),
     enabled: !!id,
   });
@@ -266,6 +267,19 @@ export function useCreateCampaign() {
     mutationFn: (data: Parameters<typeof createCampaign>[0]) => createCampaign(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
+  });
+}
+
+export function useUpdateCampaign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof updateCampaign>[1] }) =>
+      updateCampaign(id, updates),
+    onSuccess: (_, { id }) => {
+      qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.campaignDetail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.adminStats });
     },
   });

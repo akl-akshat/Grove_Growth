@@ -579,6 +579,119 @@ export async function createComment(postId: string, content: string): Promise<Po
   return { ...data, user: Array.isArray(data.user) ? data.user[0] : data.user } as PostComment;
 }
 
+// ─── XP History (for Progression Chart) ─────────────────────────
+
+export interface XPHistoryPoint {
+  id: string;
+  amount: number;
+  type: string;
+  description: string | null;
+  created_at: string;
+}
+
+export async function getXPHistory(): Promise<XPHistoryPoint[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("points_transaction")
+    .select("id, amount, type, description, created_at")
+    .eq("user_id", user.id)
+    .gt("amount", 0) // only XP-earning events (positive transactions)
+    .order("created_at", { ascending: true });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as XPHistoryPoint[];
+}
+
+// ─── Skills System (Dynamic) ────────────────────────────────────────────────
+
+export async function getSkills(): Promise<string[]> {
+  const { data, error } = await supabase.from("skill").select("name").order("created_at", { ascending: true });
+  if (error) throw new Error(normalizeError(error).message);
+  return data.map(r => r.name);
+}
+
+export async function createSkill(name: string): Promise<string> {
+  const cleanName = name.trim().toUpperCase().replace(/\s+/g, "_");
+  const { error } = await supabase.from("skill").insert({ name: cleanName });
+  if (error && !error.message.includes("duplicate key")) {
+    throw new Error(normalizeError(error).message);
+  }
+  return cleanName;
+}
+
+// ─── Skills Radar ────────────────────────────────────────────────
+
+export interface SkillScore {
+  key: string;
+  label: string;
+  score: number;
+}
+
+const MAX_TASKS_PER_SKILL = 10; // 10 completions = full bar
+
+export async function getSkillsRadar(): Promise<SkillScore[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  // Fetch all known skills and all completed tasks for user
+  const [skillsRes, enrollRes] = await Promise.all([
+    supabase.from("skill").select("name"),
+    supabase.from("enrollment").select("task:task_id(skills)").eq("user_id", user.id).eq("status", "COMPLETED")
+  ]);
+
+  const allKnownSkills = (skillsRes.data ?? []).map((row: any) => row.name as string);
+  const enrolledData = enrollRes.data ?? [];
+
+  // Count occurrences
+  const counts: Record<string, number> = {};
+  allKnownSkills.forEach(s => counts[s] = 0);
+
+  enrolledData.forEach((row: any) => {
+    const taskSkills: string[] = Array.isArray(row.task?.skills) ? row.task.skills : [];
+    taskSkills.forEach((s) => {
+      if (s in counts) counts[s]++;
+      else counts[s] = 1; // Fallback if skill was deleted but remains on task
+    });
+  });
+
+  // Sort descending by count
+  const sortedPairs = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  const topArray: SkillScore[] = [];
+  
+  // Pick Top 5
+  for (let i = 0; i < 5; i++) {
+    if (i < sortedPairs.length) {
+      const [key, count] = sortedPairs[i];
+      topArray.push({
+        key,
+        label: key.replace(/_/g, " "),
+        score: Math.min(count / MAX_TASKS_PER_SKILL, 1)
+      });
+    } else {
+      // Pad if we have < 5 skills total in the system, to maintain chart shape
+      topArray.push({ key: `EMPTY_${i}`, label: "-", score: 0 });
+    }
+  }
+
+  // Calculate OTHER sum
+  let otherCount = 0;
+  for (let i = 5; i < sortedPairs.length; i++) {
+    otherCount += sortedPairs[i][1];
+  }
+  
+  // Add OTHER as the 6th point
+  topArray.push({
+    key: "OTHER",
+    label: "Other",
+    score: Math.min(otherCount / MAX_TASKS_PER_SKILL, 1)
+  });
+
+  return topArray;
+}
+
 export async function getPostById(postId: string): Promise<CommunityPost> {
   const { data: { user } } = await supabase.auth.getUser();
   const currentUserId = user?.id ?? null;

@@ -148,6 +148,9 @@ export interface Campaign {
   status: "DRAFT" | "ACTIVE" | "ENDED";  // actual enum values
   start_date: string | null;
   end_date: string | null;
+  skills?: string[];
+  bonus_points?: number;
+  bonus_xp?: number;
   created_by: string;
   created_at: string;
 }

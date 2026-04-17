@@ -6,7 +6,6 @@ import BentoScroll from "../components/BentoScroll";
 import GamificationScroll from "../components/GamificationScroll";
 import Navbar from "../components/Navbar";
 import SecuritySection from "../components/SecuritySection";
-import MouseGlow from "../components/MouseGlow";
 
 export const metadata = {
   title: "Grove Growth | Architecting Student Influence",
@@ -18,8 +17,6 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#000000] text-[#f5f6f8] font-body selection:bg-primary selection:text-black p-3 md:p-5">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-      {/* ── CURSOR GLOW ── */}
-      <MouseGlow />
 
 
 

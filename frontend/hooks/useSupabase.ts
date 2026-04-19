@@ -27,7 +27,10 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
   getAdminDashboardStats,
+  getCampaignAnalytics,
+  getTaskAnalytics,
 } from "@/lib/api/rpc";
+import type { CampaignAnalytics, TaskAnalytics } from "@/lib/api/rpc";
 import {
   getCampaigns,
   getCampaignById,
@@ -37,6 +40,7 @@ import {
   getEnrollmentForTask,
   getPendingSubmissions,
   getSubmissionById,
+  getSubmissionForEnrollment,
   getRewards,
   getMyBadges,
   createCampaign,
@@ -242,6 +246,16 @@ export function useSubmissionById(id: string | undefined) {
     queryKey: queryKeys.submissionDetail(id ?? ""),
     queryFn: () => getSubmissionById(id!),
     enabled: !!id,
+  });
+}
+
+export function useSubmissionForEnrollment(enrollmentId: string | undefined) {
+  return useQuery({
+    queryKey: ["submission-for-enrollment", enrollmentId ?? ""] as const,
+    queryFn: () => getSubmissionForEnrollment(enrollmentId!),
+    enabled: !!enrollmentId,
+    staleTime: 15_000,
+    refetchInterval: 30_000, // poll every 30s so status updates automatically
   });
 }
 
@@ -829,5 +843,25 @@ export function useCreateSkill() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys._skillsPrefix });
     },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Campaign & Task Analytics
+// ═══════════════════════════════════════════════════════════════
+
+export function useCampaignAnalytics() {
+  return useQuery<CampaignAnalytics[]>({
+    queryKey: queryKeys.campaignAnalytics,
+    queryFn: getCampaignAnalytics,
+    staleTime: 60_000,
+  });
+}
+
+export function useTaskAnalytics(campaignId?: string) {
+  return useQuery<TaskAnalytics[]>({
+    queryKey: queryKeys.taskAnalytics(campaignId),
+    queryFn: () => getTaskAnalytics(campaignId),
+    staleTime: 60_000,
   });
 }

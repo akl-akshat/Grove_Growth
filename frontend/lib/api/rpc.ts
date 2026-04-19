@@ -23,6 +23,30 @@ import type {
   ProcessRedemptionResult,
 } from "@/types/api";
 
+// ─── Analytics Types ──────────────────────────────────────────────────────────
+
+export interface CampaignAnalytics {
+  campaign_id: string;
+  title: string;
+  status: string;
+  total_enrollments: number;
+  total_completions: number;
+  unique_students: number;
+  completion_rate: number | null;
+}
+
+export interface TaskAnalytics {
+  task_id: string;
+  title: string;
+  campaign_id: string;
+  max_capacity: number | null;
+  total_enrollments: number;
+  total_completions: number;
+  pending_submissions: number;
+  approved_submissions: number;
+  completion_rate: number | null;
+}
+
 // ─── Helper ─────────────────────────────────────────────────────
 
 async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
@@ -82,3 +106,13 @@ export const processRedemption = (params: {
   p_redemption_id: string;
   p_action: "APPROVE" | "REJECT";
 }) => rpc<ProcessRedemptionResult>("process_redemption", params);
+
+// ─── Campaign & Task Analytics ────────────────────────────────────────────────
+
+export const getCampaignAnalytics = () =>
+  rpc<CampaignAnalytics[]>("get_campaign_analytics");
+
+export const getTaskAnalytics = (campaignId?: string) =>
+  rpc<TaskAnalytics[]>("get_task_analytics", {
+    p_campaign_id: campaignId ?? null,
+  });

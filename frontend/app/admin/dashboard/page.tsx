@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useAdminStats, useLeaderboard, usePendingSubmissions } from "@/hooks/useSupabase";
+import { useAdminStats, useLeaderboard, usePendingSubmissions, useCampaignAnalytics } from "@/hooks/useSupabase";
 import type { LeaderboardEntry } from "@/types/api";
+import type { CampaignAnalytics } from "@/lib/api/rpc";
 
 export default function AdminDashboardPage() {
   const { data: stats, isLoading } = useAdminStats();
   const { data: lbEntries } = useLeaderboard("all", 3);
   const { data: pendingSubs } = usePendingSubmissions();
+  const { data: campaignAnalytics } = useCampaignAnalytics();
 
   const top3 = ((lbEntries ?? []) as LeaderboardEntry[]).slice(0, 3);
   const pendingCount = pendingSubs?.length ?? stats?.pending_submissions ?? 0;
+
+  // Top 5 campaigns by enrollment for the performance table
+  const topCampaigns = (campaignAnalytics ?? []).slice(0, 5) as CampaignAnalytics[];
 
   if (isLoading) {
     return (
@@ -22,8 +27,6 @@ export default function AdminDashboardPage() {
 
   return (
     <main className="p-6 lg:p-8 min-w-0 overflow-x-hidden">
-
-
 
       {/* ═══ 2. SYSTEM SUMMARY STRIP ═══ */}
       <section className="mb-10 overflow-x-auto hide-scrollbar">
@@ -89,6 +92,76 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
+          {/* ═══ CAMPAIGN PERFORMANCE TABLE ═══ */}
+          <div className="bg-[#121212] rounded-[1.5rem] border border-[#222222] overflow-hidden">
+            <div className="p-6 border-b border-[#222222] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="material-symbols-outlined text-primary text-sm">bar_chart</span>
+                <h3 className="font-label text-xs tracking-[0.3em] text-primary uppercase font-bold">Campaign Performance</h3>
+              </div>
+              <Link href="/admin/campaigns" className="text-[0.6rem] font-label text-slate-500 hover:text-primary transition-colors uppercase tracking-widest">
+                View All →
+              </Link>
+            </div>
+
+            {topCampaigns.length === 0 ? (
+              <div className="p-8 text-center">
+                <span className="material-symbols-outlined text-slate-600 text-3xl mb-2 block">bar_chart</span>
+                <p className="text-slate-500 text-sm">No campaign data available yet.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#222222]">
+                {/* Header */}
+                <div className="grid grid-cols-12 px-6 py-3 bg-white/[0.02]">
+                  <span className="col-span-5 font-label text-[10px] uppercase tracking-widest text-slate-500">Campaign</span>
+                  <span className="col-span-2 font-label text-[10px] uppercase tracking-widest text-slate-500 text-right">Enrolled</span>
+                  <span className="col-span-2 font-label text-[10px] uppercase tracking-widest text-slate-500 text-right">Completed</span>
+                  <span className="col-span-3 font-label text-[10px] uppercase tracking-widest text-slate-500 text-right">Rate</span>
+                </div>
+
+                {topCampaigns.map((c) => {
+                  const rate = c.completion_rate ?? 0;
+                  const rateColor = rate >= 70 ? "text-emerald-400" : rate >= 40 ? "text-amber-400" : "text-slate-400";
+                  const barColor = rate >= 70 ? "bg-emerald-400" : rate >= 40 ? "bg-amber-400" : "bg-primary";
+                  const statusDot: Record<string, string> = {
+                    ACTIVE: "bg-primary",
+                    DRAFT: "bg-orange-500",
+                    ENDED: "bg-slate-600",
+                  };
+                  return (
+                    <div key={c.campaign_id} className="grid grid-cols-12 items-center px-6 py-4 hover:bg-white/[0.02] transition-colors group">
+                      <div className="col-span-5 flex items-center gap-2 min-w-0">
+                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${statusDot[c.status] ?? "bg-slate-600"}`} />
+                        <Link
+                          href={`/admin/campaigns`}
+                          className="text-sm font-bold text-white truncate group-hover:text-primary transition-colors"
+                        >
+                          {c.title}
+                        </Link>
+                      </div>
+                      <span className="col-span-2 font-headline font-bold text-white text-right">
+                        {c.total_enrollments.toLocaleString()}
+                      </span>
+                      <span className="col-span-2 font-headline font-bold text-emerald-400 text-right">
+                        {c.total_completions.toLocaleString()}
+                      </span>
+                      <div className="col-span-3 flex items-center justify-end gap-2">
+                        <div className="w-12 h-1 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${barColor}`}
+                            style={{ width: `${Math.min(rate, 100)}%` }}
+                          />
+                        </div>
+                        <span className={`text-xs font-bold tabular-nums ${rateColor}`}>
+                          {rate.toFixed(0)}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
         </div>
 

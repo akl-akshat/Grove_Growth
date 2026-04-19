@@ -3,7 +3,7 @@
 import { useState, use, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTaskById, useEnrollmentForTask, useSubmitTask } from "@/hooks/useSupabase";
+import { useTaskById, useEnrollmentForTask, useSubmitTask, useSubmissionForEnrollment } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import { supabase } from "@/lib/supabase";
 
@@ -17,6 +17,7 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
   const { data: task, isLoading: taskLoading } = useTaskById(taskId);
   const { data: enrollment, isLoading: enrollLoading } = useEnrollmentForTask(taskId);
   const submitMutation = useSubmitTask();
+  const { data: existingSubmission, isLoading: subLoading } = useSubmissionForEnrollment(enrollment?.id);
 
   // Form state
   const [file, setFile] = useState<File | null>(null);
@@ -97,7 +98,7 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
   }, [enrollment, task, userId, file, url, formText, notes, submitMutation]);
 
   // ── Loading state ──
-  if (taskLoading || enrollLoading) {
+  if (taskLoading || enrollLoading || subLoading) {
     return (
       <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-4">
@@ -129,6 +130,38 @@ export default function SubmissionPage({ params }: { params: Promise<{ taskId: s
           <span className="material-symbols-outlined text-4xl text-amber-500 mb-4 block">warning</span>
           <p className="text-slate-400 text-lg">You must enroll in this task before submitting.</p>
           <Link href={`/student/tasks/${taskId}`} className="text-primary text-sm mt-4 block hover:brightness-125">← Enroll in Task</Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Guard: Submission already PENDING (under verification) ──
+  if (existingSubmission?.status === "PENDING" && !submitted) {
+    return (
+      <main className="p-6 lg:p-12 pb-24 flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-6 text-center max-w-lg">
+          <div className="size-24 rounded-full bg-amber-500/10 border-2 border-amber-500 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.2)] animate-pulse">
+            <span className="material-symbols-outlined text-amber-400 text-5xl">hourglass_top</span>
+          </div>
+          <h1 className="font-accent text-3xl font-black uppercase tracking-tight text-white">Under Verification</h1>
+          <p className="text-[#94a3b8] text-base">
+            Your proof for <span className="text-white font-bold">{task?.title}</span> is currently being reviewed by the admin.
+            You&apos;ll receive a notification once it&apos;s approved.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 mt-2 w-full">
+            <Link href={`/student/tasks/${taskId}`} className="flex-1 bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all text-center">
+              View Task
+            </Link>
+            <Link href="/student/dashboard" className="flex-1 bg-[#161616] border border-[#222222] text-[#94a3b8] font-bold py-4 rounded-xl uppercase tracking-tight hover:bg-[#1a1a1a] transition-all text-center">
+              Dashboard
+            </Link>
+          </div>
+          <button
+            onClick={() => {/* allow re-render to pass through to form */}}
+            className="text-[10px] font-label uppercase tracking-widest text-slate-600 hover:text-slate-400 transition-colors mt-2"
+          >
+            Replace submission anyway →
+          </button>
         </div>
       </main>
     );

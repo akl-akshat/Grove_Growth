@@ -2,8 +2,9 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { useCampaignById, useTasks } from "@/hooks/useSupabase";
+import { useCampaignById, useTasks, useTaskAnalytics } from "@/hooks/useSupabase";
 import type { Task } from "@/types/api";
+import type { TaskAnalytics } from "@/lib/api/rpc";
 
 const STATUS_STYLES: Record<string, string> = {
   ACTIVE: "bg-primary/10 text-primary border-primary/20",
@@ -201,6 +202,21 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
   const { data: allTasks, isLoading: tLoading } = useTasks({ campaign_id: id });
 
   const tasks = allTasks ?? [];
+  const { data: taskAnalyticsRaw } = useTaskAnalytics(id);
+  const taskAnalyticsMap = new Map<string, TaskAnalytics>(
+    (taskAnalyticsRaw ?? []).map((ta) => [ta.task_id, ta])
+  );
+
+  // Aggregate campaign-level enrollment/completion totals
+  const totalEnrolled = taskAnalyticsRaw
+    ? taskAnalyticsRaw.reduce((sum, ta) => sum + (ta.total_enrollments ?? 0), 0)
+    : 0;
+  const totalCompleted = taskAnalyticsRaw
+    ? taskAnalyticsRaw.reduce((sum, ta) => sum + (ta.total_completions ?? 0), 0)
+    : 0;
+  const campaignRate = totalEnrolled > 0
+    ? Math.round((totalCompleted / totalEnrolled) * 100)
+    : 0;
 
   if (cLoading || tLoading) {
     return (
@@ -277,19 +293,23 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-10">
         {[
-          { label: "Total Tasks", value: tasks.length,                                          icon: "task" },
-          { label: "Active",      value: tasks.filter((t: Task) => t.status === "ACTIVE").length, icon: "play_circle" },
-          { label: "Draft",       value: tasks.filter((t: Task) => t.status === "DRAFT").length,  icon: "edit_note" },
-          { label: "Closed",      value: tasks.filter((t: Task) => t.status === "CLOSED").length, icon: "lock" },
+          { label: "Total Tasks",    value: tasks.length,                                          icon: "task",       color: "text-primary" },
+          { label: "Active",         value: tasks.filter((t: Task) => t.status === "ACTIVE").length, icon: "play_circle", color: "text-primary" },
+          { label: "Draft",          value: tasks.filter((t: Task) => t.status === "DRAFT").length,  icon: "edit_note",   color: "text-orange-500" },
+          { label: "Closed",         value: tasks.filter((t: Task) => t.status === "CLOSED").length, icon: "lock",        color: "text-slate-500" },
+          { label: "Total Enrolled", value: totalEnrolled,                                          icon: "group",       color: "text-amber-400" },
+          { label: "Completion Rate",value: campaignRate,                                            icon: "check_circle",color: "text-emerald-400", suffix: "%" },
         ].map((s) => (
           <div key={s.label} className="bg-[#121212] border border-[#222222] rounded-2xl p-5">
             <div className="flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-primary text-sm">{s.icon}</span>
+              <span className={`material-symbols-outlined text-sm ${s.color ?? "text-primary"}`}>{s.icon}</span>
               <span className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8]">{s.label}</span>
             </div>
-            <p className="font-headline text-2xl font-black">{s.value}</p>
+            <p className="font-headline text-2xl font-black">
+              {s.value}{(s as any).suffix ?? ""}
+            </p>
           </div>
         ))}
       </div>
@@ -320,6 +340,12 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
           {tasks.map((task: Task) => {
             const enrolled = task.enrollment_count ?? 0;
             const maxCap   = task.max_capacity;
+            const ta = taskAnalyticsMap.get(task.id);
+            const completions = ta?.total_completions ?? 0;
+            const pending = ta?.pending_submissions ?? 0;
+            const completionRate = ta?.completion_rate ?? 0;
+            const crColor = completionRate >= 70 ? "text-emerald-400" : completionRate >= 40 ? "text-amber-400" : "text-slate-500";
+
             return (
               <div key={task.id} className="bg-[#121212] border border-[#222222] rounded-2xl p-5 flex items-center gap-4 hover:border-[#333333] transition-all">
                 <div className="size-10 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-center flex-shrink-0">
@@ -329,7 +355,34 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
                   <p className="font-bold text-white truncate">{task.title}</p>
                   <p className="text-slate-500 text-xs truncate">{task.description ?? ""}</p>
                 </div>
-                <div className="hidden sm:flex items-center gap-6 flex-shrink-0 text-sm">
+
+                {/* Engagement metrics */}
+                <div className="hidden md:flex items-center gap-5 flex-shrink-0">
+                  <div className="text-center">
+                    <p className="font-headline font-bold text-white text-sm">{enrolled.toLocaleString()}</p>
+                    <p className="font-label text-[9px] uppercase tracking-wider text-slate-500">Enrolled</p>
+                  </div>
+                  <div className="text-center">
+                    <p className={`font-headline font-bold text-sm ${completions > 0 ? "text-emerald-400" : "text-slate-600"}`}>
+                      {completions.toLocaleString()}
+                    </p>
+                    <p className="font-label text-[9px] uppercase tracking-wider text-slate-500">Done</p>
+                  </div>
+                  {pending > 0 && (
+                    <div className="text-center">
+                      <p className="font-headline font-bold text-amber-400 text-sm">{pending.toLocaleString()}</p>
+                      <p className="font-label text-[9px] uppercase tracking-wider text-slate-500">Pending</p>
+                    </div>
+                  )}
+                  {enrolled > 0 && (
+                    <div className="text-center">
+                      <p className={`font-headline font-bold text-sm ${crColor}`}>{completionRate.toFixed(0)}%</p>
+                      <p className="font-label text-[9px] uppercase tracking-wider text-slate-500">Rate</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="hidden sm:flex items-center gap-4 flex-shrink-0 text-sm">
                   {task.deadline && (
                     <span className="text-slate-400 text-xs flex items-center gap-1">
                       <span className="material-symbols-outlined text-xs leading-none">schedule</span>

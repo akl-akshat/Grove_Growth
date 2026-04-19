@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   useTaskById,
@@ -8,6 +8,100 @@ import {
   useEnrollInTask,
   useSubmissionForEnrollment,
 } from "@/hooks/useSupabase";
+
+// ── Task Image Slideshow ──────────────────────────────────────────
+
+function TaskSlideshow({ images, title }: { images: string[]; title: string }) {
+  const [current, setCurrent] = useState(0);
+  const [paused, setPaused]   = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const go = useCallback((idx: number) => {
+    setCurrent((idx + images.length) % images.length);
+  }, [images.length]);
+
+  // Auto-advance every 4 s unless paused
+  useEffect(() => {
+    if (paused || images.length <= 1) return;
+    timerRef.current = setInterval(() => setCurrent((c) => (c + 1) % images.length), 4000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [paused, images.length]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft")  go(current - 1);
+      if (e.key === "ArrowRight") go(current + 1);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [current, go]);
+
+  return (
+    <div
+      className="relative w-full h-60 overflow-hidden bg-black group/slide"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Slides */}
+      {images.map((src, idx) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={idx}
+          src={src}
+          alt={`${title} — image ${idx + 1}`}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+            idx === current ? "opacity-100 z-10" : "opacity-0 z-0"
+          }`}
+          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+        />
+      ))}
+
+      {/* Gradient overlay at bottom for dots */}
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent z-20" />
+
+      {/* Prev / Next arrows */}
+      <button
+        type="button"
+        onClick={() => { go(current - 1); setPaused(true); }}
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover/slide:opacity-100 transition-opacity hover:bg-black/70"
+        aria-label="Previous image"
+      >
+        <span className="material-symbols-outlined text-lg">chevron_left</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => { go(current + 1); setPaused(true); }}
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/50 border border-white/10 flex items-center justify-center text-white opacity-0 group-hover/slide:opacity-100 transition-opacity hover:bg-black/70"
+        aria-label="Next image"
+      >
+        <span className="material-symbols-outlined text-lg">chevron_right</span>
+      </button>
+
+      {/* Dot indicators */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5">
+        {images.map((_, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => { setCurrent(idx); setPaused(true); }}
+            className={`rounded-full transition-all ${
+              idx === current
+                ? "w-4 h-1.5 bg-primary"
+                : "w-1.5 h-1.5 bg-white/40 hover:bg-white/70"
+            }`}
+            aria-label={`Go to image ${idx + 1}`}
+          />
+        ))}
+      </div>
+
+      {/* Image counter */}
+      <div className="absolute top-3 right-3 z-30 bg-black/50 border border-white/10 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white/70 font-label">
+        {current + 1} / {images.length}
+      </div>
+    </div>
+  );
+}
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -125,21 +219,25 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         {/* ── LEFT / MAIN ── */}
         <div className="lg:col-span-8 space-y-6">
 
-          {/* Title Card */}
+          {/* ── Title Card (slideshow + metadata) ── */}
           <div className="bg-[#161616] rounded-2xl border border-[#222222] overflow-hidden">
-            {/* Banner image — falls back to gradient */}
-            {task.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={task.image_url}
-                alt={task.title}
-                className="w-full h-44 object-cover"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-              />
-            ) : (
-              <div className="w-full h-12 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" />
-            )}
+            {/* Image area */}
+            {(() => {
+              const slides = (task.image_urls ?? []).filter(Boolean);
+              if (slides.length === 0 && task.image_url) slides.push(task.image_url);
 
+              if (slides.length === 0)
+                return <div className="w-full h-12 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" />;
+              if (slides.length === 1)
+                return (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={slides[0]} alt={task.title} className="w-full h-52 object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                );
+              return <TaskSlideshow images={slides} title={task.title} />;
+            })()}
+
+            {/* Title + badges */}
             <div className="p-8">
               <div className="flex flex-wrap items-start gap-4 mb-6">
                 <span className={`px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest ${st.pill}`}>

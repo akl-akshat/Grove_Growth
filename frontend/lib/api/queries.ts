@@ -74,7 +74,7 @@ export async function getTasks(filters?: { campaign_id?: string; status?: string
     .from("task")
     .select(`
       id, campaign_id, title, description, points_reward, xp_reward,
-      submission_type, max_capacity, deadline, status, image_url, created_by, created_at,
+      submission_type, max_capacity, deadline, status, image_url, image_urls, created_by, created_at,
       campaign:campaign_id(id, title),
       enrollment_count:enrollment(count)
     `)
@@ -99,7 +99,7 @@ export async function getTaskById(id: string) {
       .from("task")
       .select(`
         id, campaign_id, title, description, points_reward, xp_reward,
-        submission_type, max_capacity, deadline, status, image_url, created_by, created_at,
+        submission_type, max_capacity, deadline, status, image_url, image_urls, created_by, created_at,
         campaign:campaign_id(id, title),
         enrollment_count:enrollment(count)
       `)

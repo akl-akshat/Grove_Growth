@@ -168,6 +168,7 @@ export interface Task {
   deadline: string | null;                   // TIMESTAMPTZ
   status: "DRAFT" | "ACTIVE" | "CLOSED";    // actual enum values
   image_url: string | null;                  // optional thumbnail stored in campaign-images bucket
+  image_urls: string[];                      // array of URLs for slideshow (empty [] = no images)
   created_by: string;
   created_at: string;
   // Joined fields

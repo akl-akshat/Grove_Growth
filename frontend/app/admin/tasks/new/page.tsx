@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCampaigns, useCreateTask, useSkills, useCreateSkill } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import DateTimePicker from "@/components/ui/DateTimePicker";
-import ImageUpload from "@/components/ui/ImageUpload";
+import MultiImageUpload from "@/components/ui/MultiImageUpload";
 import type { Campaign } from "@/types/api";
 
 function CreateTaskForm() {
@@ -28,7 +28,7 @@ function CreateTaskForm() {
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillStr, setNewSkillStr] = useState("");
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const { data: availableSkills = [], isLoading: loadingSkills } = useSkills();
@@ -83,7 +83,8 @@ function CreateTaskForm() {
         created_by: userId ?? undefined,
         status,
         skills,
-        image_url: imageUrl ?? null,
+        image_url: imageUrls[0] ?? null,
+        image_urls: imageUrls,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push(preselectedCampaign ? `/admin/campaigns/${preselectedCampaign}` : "/admin/campaigns"),
@@ -297,17 +298,16 @@ function CreateTaskForm() {
         </div>
       </div>
 
-      {/* Task Thumbnail Image */}
+      {/* Task Slideshow Images */}
       <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
-        <ImageUpload
-          label="Task Thumbnail Image (optional)"
-          value={imageUrl}
-          onChange={setImageUrl}
-          onClear={() => setImageUrl(null)}
+        <MultiImageUpload
+          label="Task Slideshow Images (optional)"
+          values={imageUrls}
+          onChange={setImageUrls}
           folder="tasks"
         />
-        <p className="text-[9px] font-label uppercase tracking-widest text-slate-600 mt-2">
-          Shown as a visual hint for the task · JPG / PNG / WEBP · max 5 MB
+        <p className="text-[9px] font-label uppercase tracking-widest text-slate-600 mt-3">
+          Upload up to 6 images — students will see a slideshow on the task detail page
         </p>
       </div>
 

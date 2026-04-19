@@ -1,15 +1,26 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useAdminStats, useLeaderboard, usePendingSubmissions, useCampaignAnalytics } from "@/hooks/useSupabase";
 import type { LeaderboardEntry } from "@/types/api";
 import type { CampaignAnalytics } from "@/lib/api/rpc";
+import { supabase } from "@/lib/supabase";
 
 export default function AdminDashboardPage() {
   const { data: stats, isLoading } = useAdminStats();
   const { data: lbEntries } = useLeaderboard("all", 3);
   const { data: pendingSubs } = usePendingSubmissions();
   const { data: campaignAnalytics } = useCampaignAnalytics();
+
+  // ── Passive auto-close: fires once per admin dashboard visit ──
+  // Closes any campaign/task whose deadline has passed.
+  // This replaces pg_cron for free Supabase plans.
+  useEffect(() => {
+    supabase.functions.invoke("close-expired-campaigns").catch(() => {
+      // Silently ignore — non-critical background operation
+    });
+  }, []);
 
   const top3 = ((lbEntries ?? []) as LeaderboardEntry[]).slice(0, 3);
   const pendingCount = pendingSubs?.length ?? stats?.pending_submissions ?? 0;

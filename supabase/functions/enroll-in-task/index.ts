@@ -49,7 +49,7 @@ serve(async (req: Request) => {
     // ── 4. Check task exists, is ACTIVE, and deadline not passed ──
     const { data: task, error: taskErr } = await svc
       .from("task")
-      .select("id, status, deadline, max_capacity")
+      .select("id, status, deadline, max_capacity, campaign_id")
       .eq("id", task_id)
       .single();
 
@@ -58,6 +58,24 @@ serve(async (req: Request) => {
 
     if (task.deadline && new Date(task.deadline) < new Date()) {
       return errorResponse("Task deadline has passed");
+    }
+
+    // ── 4b. Check campaign is still open (end_date guard) ──
+    if (task.campaign_id) {
+      const { data: campaign } = await svc
+        .from("campaign")
+        .select("status, end_date")
+        .eq("id", task.campaign_id)
+        .single();
+
+      if (campaign) {
+        if (campaign.status === "ENDED") {
+          return errorResponse("This campaign has ended");
+        }
+        if (campaign.end_date && new Date(campaign.end_date) < new Date()) {
+          return errorResponse("This campaign's deadline has passed");
+        }
+      }
     }
 
     // ── 5. Check capacity ──

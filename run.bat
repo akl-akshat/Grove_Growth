@@ -28,3 +28,5 @@ IF NOT EXIST ".env.local" (
 :: Start the Next.js dev server
 echo [INFO] Starting the development server...
 call npm run dev
+
+@REM .\run.bat

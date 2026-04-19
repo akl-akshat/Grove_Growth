@@ -148,6 +148,7 @@ export interface Campaign {
   status: "DRAFT" | "ACTIVE" | "ENDED";  // actual enum values
   start_date: string | null;
   end_date: string | null;
+  image_url: string | null;  // banner image stored in campaign-images bucket
   skills?: string[];
   bonus_points?: number;
   bonus_xp?: number;
@@ -166,6 +167,7 @@ export interface Task {
   max_capacity: number | null;
   deadline: string | null;                   // TIMESTAMPTZ
   status: "DRAFT" | "ACTIVE" | "CLOSED";    // actual enum values
+  image_url: string | null;                  // optional thumbnail stored in campaign-images bucket
   created_by: string;
   created_at: string;
   // Joined fields

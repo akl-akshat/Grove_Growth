@@ -147,11 +147,21 @@ function CampaignGroupCard({
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.02] to-transparent w-full -translate-x-[100%] group-hover/card:translate-x-[100%] transition-transform duration-1000 ease-in-out pointer-events-none z-0" />
 
       {/* Campaign Header - Clickable to expand/collapse */}
-      <button 
+      <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className={`w-full text-left relative p-5 lg:p-6 bg-gradient-to-br from-primary/[0.03] to-transparent hover:from-primary/[0.05] transition-colors z-10 ${isExpanded ? 'border-b border-white/5' : ''}`}
+        className={`w-full text-left relative bg-gradient-to-br from-primary/[0.03] to-transparent hover:from-primary/[0.05] transition-colors z-10 overflow-hidden ${isExpanded ? 'border-b border-white/5' : ''}`}
       >
-        <div className="flex flex-col gap-4">
+        {/* Campaign banner image */}
+        {campaign?.image_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={campaign.image_url}
+            alt={cTitle}
+            className="w-full h-32 object-cover"
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+          />
+        )}
+        <div className="flex flex-col gap-4 p-5 lg:p-6">
           
           <div className="flex items-start justify-between gap-4">
              <div className="flex-1 min-w-0">
@@ -187,8 +197,8 @@ function CampaignGroupCard({
              </div>
           </div>
 
-          {/* ── Engagement strip ── */}
-          {analytics && (analytics.total_enrollments > 0 || analytics.total_completions > 0) && (
+          {/* ── Engagement strip — always shown when analytics available ── */}
+          {analytics && (
             <div className="flex items-center gap-6 mt-2 px-1">
               <div className="flex items-center gap-1.5 text-slate-400">
                 <span className="material-symbols-outlined text-primary text-[14px]">group</span>
@@ -201,24 +211,21 @@ function CampaignGroupCard({
                 <span className="text-xs font-bold text-emerald-400">{analytics.total_completions.toLocaleString()}</span>
                 <span className="text-[10px] text-slate-500 font-label uppercase tracking-wider">completed</span>
               </div>
-              {analytics.total_enrollments > 0 && (
-                <>
-                  <div className="w-px h-3 bg-white/10" />
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 h-1 bg-white/10 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${Math.min(analytics.completion_rate ?? 0, 100)}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-400 tabular-nums">
-                      {(analytics.completion_rate ?? 0).toFixed(0)}% rate
-                    </span>
-                  </div>
-                </>
-              )}
+              <div className="w-px h-3 bg-white/10" />
+              <div className="flex items-center gap-2">
+                <div className="w-16 h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(analytics.completion_rate ?? 0, 100)}%` }}
+                  />
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                  {(analytics.completion_rate ?? 0).toFixed(0)}% rate
+                </span>
+              </div>
             </div>
           )}
+
           
           {/* Completion Bonus Banner */}
           {hasBonus && (

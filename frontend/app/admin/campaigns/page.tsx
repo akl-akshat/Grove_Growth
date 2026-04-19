@@ -134,78 +134,88 @@ export default function AdminCampaignsPage() {
               return (
                 <div
                   key={c.id}
-                  className={`group p-5 rounded-2xl border border-[#222222] bg-[#121212] hover:border-[#333333] transition-all duration-300 border-l-4 ${LEFT_BORDER[c.status] || "border-l-[#222222]"} block`}
+                  className={`group rounded-2xl border border-[#222222] bg-[#121212] hover:border-[#333333] transition-all duration-300 border-l-4 ${LEFT_BORDER[c.status] || "border-l-[#222222]"} overflow-hidden`}
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <Link href={`/admin/campaigns/${c.id}`} className="hover:text-primary transition-colors">
-                          <h3 className="font-headline text-lg font-bold truncate">{c.title}</h3>
-                        </Link>
-                        <span className={`flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${STATUS_STYLES[c.status] ?? STATUS_STYLES.DRAFT}`}>
-                          {c.status}
-                        </span>
+                  {/* Banner image */}
+                  {c.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={c.image_url}
+                      alt={c.title}
+                      className="w-full h-28 object-cover"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-full h-8 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent" />
+                  )}
+
+                  <div className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Link href={`/admin/campaigns/${c.id}`} className="hover:text-primary transition-colors">
+                            <h3 className="font-headline text-lg font-bold truncate">{c.title}</h3>
+                          </Link>
+                          <span className={`flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${STATUS_STYLES[c.status] ?? STATUS_STYLES.DRAFT}`}>
+                            {c.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-500 mt-0.5">{c.brand_name ?? ""}</p>
                       </div>
-                      <p className="text-sm text-slate-500 mt-0.5">{c.brand_name ?? ""}</p>
                     </div>
-                  </div>
 
-                  {/* ── Engagement metrics ── */}
-                  <div className="mt-3 mb-4 grid grid-cols-3 gap-3">
-                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
-                      <span className="material-symbols-outlined text-primary text-sm">group</span>
-                      <span className="font-headline font-black text-lg leading-none text-white">{enrolled.toLocaleString()}</span>
-                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Enrolled</span>
+                    {/* Engagement metrics */}
+                    <div className="mt-3 mb-4 grid grid-cols-3 gap-3">
+                      <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                        <span className="material-symbols-outlined text-primary text-sm">group</span>
+                        <span className="font-headline font-black text-lg leading-none text-white">{enrolled.toLocaleString()}</span>
+                        <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Enrolled</span>
+                      </div>
+                      <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                        <span className="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+                        <span className="font-headline font-black text-lg leading-none text-emerald-400">{completed.toLocaleString()}</span>
+                        <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Completed</span>
+                      </div>
+                      <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                        <span className="material-symbols-outlined text-amber-400 text-sm">person</span>
+                        <span className="font-headline font-black text-lg leading-none text-amber-400">{unique.toLocaleString()}</span>
+                        <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Students</span>
+                      </div>
                     </div>
-                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
-                      <span className="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
-                      <span className="font-headline font-black text-lg leading-none text-emerald-400">{completed.toLocaleString()}</span>
-                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Completed</span>
-                    </div>
-                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
-                      <span className="material-symbols-outlined text-amber-400 text-sm">person</span>
-                      <span className="font-headline font-black text-lg leading-none text-amber-400">{unique.toLocaleString()}</span>
-                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Students</span>
-                    </div>
-                  </div>
 
-                  {/* Completion rate progress bar */}
-                  <div className="mb-4">
-                    <div className="flex justify-between items-center mb-1.5">
-                      <span className="font-label text-[10px] uppercase tracking-widest text-slate-500">Completion Rate</span>
-                      <span className={`font-bold text-xs tabular-nums ${rateColor}`}>{rate.toFixed(0)}%</span>
+                    {/* Completion rate progress bar */}
+                    <div className="mb-4">
+                      <div className="flex justify-between items-center mb-1.5">
+                        <span className="font-label text-[10px] uppercase tracking-widest text-slate-500">Completion Rate</span>
+                        <span className={`font-bold text-xs tabular-nums ${rateColor}`}>{rate.toFixed(0)}%</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${Math.min(rate, 100)}%` }} />
+                      </div>
                     </div>
-                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${barColor}`}
-                        style={{ width: `${Math.min(rate, 100)}%` }}
-                      />
-                    </div>
-                  </div>
 
-                  <div className="flex items-center justify-between mt-2">
-                    <Link href={`/admin/campaigns/${c.id}`} className="flex items-center gap-2 hover:text-primary transition-colors">
-                      <span className="material-symbols-outlined text-sm text-slate-500">task</span>
-                      <span className="text-xs text-slate-400 font-label">{taskCount} tasks</span>
-                    </Link>
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/admin/campaigns/${c.id}/edit`}
-                        className="px-3 py-1.5 rounded-lg border border-[#222] text-xs font-bold text-slate-400 hover:text-primary hover:border-primary/50 transition-colors flex items-center gap-1.5"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">edit</span>
-                        Edit
+                    <div className="flex items-center justify-between mt-2">
+                      <Link href={`/admin/campaigns/${c.id}`} className="flex items-center gap-2 hover:text-primary transition-colors">
+                        <span className="material-symbols-outlined text-sm text-slate-500">task</span>
+                        <span className="text-xs text-slate-400 font-label">{taskCount} tasks</span>
                       </Link>
-                      <Link
-                        href={`/admin/campaigns/${c.id}`}
-                        className="material-symbols-outlined text-slate-600 hover:text-primary transition-colors"
-                      >
-                        arrow_forward
-                      </Link>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/admin/campaigns/${c.id}/edit`}
+                          className="px-3 py-1.5 rounded-lg border border-[#222] text-xs font-bold text-slate-400 hover:text-primary hover:border-primary/50 transition-colors flex items-center gap-1.5"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">edit</span>
+                          Edit
+                        </Link>
+                        <Link href={`/admin/campaigns/${c.id}`} className="material-symbols-outlined text-slate-600 hover:text-primary transition-colors">
+                          arrow_forward
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </div>
               );
+
             })}
           </div>
         </section>

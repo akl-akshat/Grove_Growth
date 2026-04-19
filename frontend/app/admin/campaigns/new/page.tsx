@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCreateCampaign, useSkills, useCreateSkill } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import ImageUpload from "@/components/ui/ImageUpload";
 
 export default function CreateCampaignPage() {
   const router = useRouter();
@@ -18,11 +19,12 @@ export default function CreateCampaignPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [brandName, setBrandName] = useState("");
-  const [startDate, setStartDate] = useState<Date | null>(new Date()); // default: now
+  const [startDate, setStartDate] = useState<Date | null>(new Date());
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillStr, setNewSkillStr] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function handleCreateSkill() {
@@ -49,6 +51,7 @@ export default function CreateCampaignPage() {
         created_by: userId ?? undefined,
         status,
         skills,
+        image_url: imageUrl ?? null,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push("/admin/campaigns"),
@@ -190,6 +193,20 @@ export default function CreateCampaignPage() {
               Add
             </button>
           </div>
+        </div>
+
+        {/* Campaign Banner Image */}
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <ImageUpload
+            label="Campaign Banner Image (optional)"
+            value={imageUrl}
+            onChange={setImageUrl}
+            onClear={() => setImageUrl(null)}
+            folder="campaigns"
+          />
+          <p className="text-[9px] font-label uppercase tracking-widest text-slate-600 mt-2">
+            Recommended: 1200 × 630 px · JPG / PNG / WEBP · max 5 MB
+          </p>
         </div>
 
         {/* Status */}

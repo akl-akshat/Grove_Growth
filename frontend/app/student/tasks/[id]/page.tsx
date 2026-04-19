@@ -126,44 +126,60 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         <div className="lg:col-span-8 space-y-6">
 
           {/* Title Card */}
-          <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">
-            <div className="flex flex-wrap items-start gap-4 mb-6">
-              <span className={`px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest ${st.pill}`}>
-                {st.label}
-              </span>
-              <span className="bg-[#1a1a1a] text-[#94a3b8] border border-[#222222] px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
-                {subLabel}
-              </span>
-              {isEnrolled && (
-                <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
-                  Enrolled
+          <div className="bg-[#161616] rounded-2xl border border-[#222222] overflow-hidden">
+            {/* Banner image — falls back to gradient */}
+            {task.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={task.image_url}
+                alt={task.title}
+                className="w-full h-44 object-cover"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            ) : (
+              <div className="w-full h-12 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" />
+            )}
+
+            <div className="p-8">
+              <div className="flex flex-wrap items-start gap-4 mb-6">
+                <span className={`px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest ${st.pill}`}>
+                  {st.label}
                 </span>
-              )}
-              {submissionStatus === "PENDING" && (
-                <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" />
-                  Under Verification
+                <span className="bg-[#1a1a1a] text-[#94a3b8] border border-[#222222] px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
+                  {subLabel}
                 </span>
-              )}
-              {submissionStatus === "APPROVED" && (
-                <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[12px]">verified</span>
-                  Approved
-                </span>
-              )}
-              {submissionStatus === "REJECTED" && (
-                <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
-                  Rejected — Resubmit
-                </span>
-              )}
+                {isEnrolled && (
+                  <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
+                    Enrolled
+                  </span>
+                )}
+                {submissionStatus === "PENDING" && (
+                  <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" />
+                    Under Verification
+                  </span>
+                )}
+                {submissionStatus === "APPROVED" && (
+                  <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">verified</span>
+                    Approved
+                  </span>
+                )}
+                {submissionStatus === "REJECTED" && (
+                  <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
+                    Rejected — Resubmit
+                  </span>
+                )}
+              </div>
+              <h1 className="font-accent text-3xl lg:text-4xl font-black tracking-tight uppercase leading-tight mb-2">
+                {task.title}
+              </h1>
+              <p className="text-[#94a3b8] text-lg">
+                {task.campaign?.title ?? "Unknown Campaign"}
+              </p>
             </div>
-            <h1 className="font-accent text-3xl lg:text-4xl font-black tracking-tight uppercase leading-tight mb-2">
-              {task.title}
-            </h1>
-            <p className="text-[#94a3b8] text-lg">
-              {task.campaign?.title ?? "Unknown Campaign"}
-            </p>
           </div>
+
 
           {/* Progress Steps */}
           <div className="bg-[#161616] rounded-2xl p-8 border border-[#222222]">

@@ -34,7 +34,7 @@ function throwOnError<T>(result: { data: T | null; error: unknown }): T {
 export async function getCampaigns(status?: string) {
   let query = supabase
     .from("campaign")
-    .select("id, title, description, brand_name, status, start_date, end_date, created_by, created_at")
+    .select("id, title, description, brand_name, status, start_date, end_date, image_url, created_by, created_at")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   return throwOnError<Campaign[]>(await query);
@@ -44,7 +44,7 @@ export async function getCampaignById(id: string) {
   return throwOnError<Campaign>(
     await supabase
       .from("campaign")
-      .select("id, title, description, brand_name, status, start_date, end_date, created_by, created_at")
+      .select("id, title, description, brand_name, status, start_date, end_date, image_url, created_by, created_at")
       .eq("id", id)
       .single()
   );
@@ -72,10 +72,9 @@ export async function deleteCampaign(id: string) {
 export async function getTasks(filters?: { campaign_id?: string; status?: string }) {
   let query = supabase
     .from("task")
-    // Join campaign for title, count enrollments
     .select(`
       id, campaign_id, title, description, points_reward, xp_reward,
-      submission_type, max_capacity, deadline, status, created_by, created_at,
+      submission_type, max_capacity, deadline, status, image_url, created_by, created_at,
       campaign:campaign_id(id, title),
       enrollment_count:enrollment(count)
     `)
@@ -100,7 +99,7 @@ export async function getTaskById(id: string) {
       .from("task")
       .select(`
         id, campaign_id, title, description, points_reward, xp_reward,
-        submission_type, max_capacity, deadline, status, created_by, created_at,
+        submission_type, max_capacity, deadline, status, image_url, created_by, created_at,
         campaign:campaign_id(id, title),
         enrollment_count:enrollment(count)
       `)

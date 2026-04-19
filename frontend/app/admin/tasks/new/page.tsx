@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCampaigns, useCreateTask, useSkills, useCreateSkill } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import ImageUpload from "@/components/ui/ImageUpload";
 import type { Campaign } from "@/types/api";
 
 function CreateTaskForm() {
@@ -17,7 +18,6 @@ function CreateTaskForm() {
   const userId = useAuthStore((s) => s.userId);
 
   const [campaignId, setCampaignId] = useState(preselectedCampaign);
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [pointsReward, setPointsReward] = useState("");
@@ -28,6 +28,7 @@ function CreateTaskForm() {
   const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillStr, setNewSkillStr] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { data: availableSkills = [], isLoading: loadingSkills } = useSkills();
@@ -82,6 +83,7 @@ function CreateTaskForm() {
         created_by: userId ?? undefined,
         status,
         skills,
+        image_url: imageUrl ?? null,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push(preselectedCampaign ? `/admin/campaigns/${preselectedCampaign}` : "/admin/campaigns"),
@@ -293,6 +295,20 @@ function CreateTaskForm() {
             placeholder="Pick a deadline..."
           />
         </div>
+      </div>
+
+      {/* Task Thumbnail Image */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+        <ImageUpload
+          label="Task Thumbnail Image (optional)"
+          value={imageUrl}
+          onChange={setImageUrl}
+          onClear={() => setImageUrl(null)}
+          folder="tasks"
+        />
+        <p className="text-[9px] font-label uppercase tracking-widest text-slate-600 mt-2">
+          Shown as a visual hint for the task · JPG / PNG / WEBP · max 5 MB
+        </p>
       </div>
 
       {/* Status */}

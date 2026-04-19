@@ -70,6 +70,10 @@ export default function RegisterForm() {
       setValidationError("Please select your college");
       return;
     }
+    if (!email.toLowerCase().endsWith("@iiitd.ac.in")) {
+      setValidationError("Registration is currently restricted to @iiitd.ac.in emails only");
+      return;
+    }
     if (password !== confirmPassword) {
       setValidationError("Passwords do not match");
       return;

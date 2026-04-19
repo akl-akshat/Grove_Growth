@@ -2,8 +2,9 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { useTasks, useCampaigns } from "@/hooks/useSupabase";
+import { useTasks, useCampaigns, useCampaignAnalytics } from "@/hooks/useSupabase";
 import type { Task, Campaign } from "@/types/api";
+import type { CampaignAnalytics } from "@/lib/api/rpc";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -121,10 +122,12 @@ function CampaignGroupCard({
   campaignId,
   campaignTasks,
   campaign,
+  analytics,
 }: {
   campaignId: string;
   campaignTasks: Task[];
   campaign?: Campaign;
+  analytics?: CampaignAnalytics;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -183,6 +186,39 @@ function CampaignGroupCard({
                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{campaignTasks.length} Task{campaignTasks.length !== 1 ? 's' : ''}</span>
              </div>
           </div>
+
+          {/* ── Engagement strip ── */}
+          {analytics && (analytics.total_enrollments > 0 || analytics.total_completions > 0) && (
+            <div className="flex items-center gap-6 mt-2 px-1">
+              <div className="flex items-center gap-1.5 text-slate-400">
+                <span className="material-symbols-outlined text-primary text-[14px]">group</span>
+                <span className="text-xs font-bold text-white">{analytics.total_enrollments.toLocaleString()}</span>
+                <span className="text-[10px] text-slate-500 font-label uppercase tracking-wider">enrolled</span>
+              </div>
+              <div className="w-px h-3 bg-white/10" />
+              <div className="flex items-center gap-1.5 text-slate-400">
+                <span className="material-symbols-outlined text-emerald-400 text-[14px]">check_circle</span>
+                <span className="text-xs font-bold text-emerald-400">{analytics.total_completions.toLocaleString()}</span>
+                <span className="text-[10px] text-slate-500 font-label uppercase tracking-wider">completed</span>
+              </div>
+              {analytics.total_enrollments > 0 && (
+                <>
+                  <div className="w-px h-3 bg-white/10" />
+                  <div className="flex items-center gap-2">
+                    <div className="w-16 h-1 bg-white/10 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(analytics.completion_rate ?? 0, 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                      {(analytics.completion_rate ?? 0).toFixed(0)}% rate
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           
           {/* Completion Bonus Banner */}
           {hasBonus && (
@@ -232,6 +268,14 @@ export default function TaskListPage() {
     campaignFilter ? { campaign_id: campaignFilter } : undefined
   );
   const { data: campaigns } = useCampaigns("ACTIVE");
+  const { data: campaignAnalyticsData } = useCampaignAnalytics();
+
+  const campaignAnalyticsMap = useMemo(() =>
+    new Map<string, CampaignAnalytics>(
+      (campaignAnalyticsData ?? []).map((ca) => [ca.campaign_id, ca])
+    ),
+    [campaignAnalyticsData]
+  );
 
   // Client-side search & dropdown filter
   const filtered = useMemo(() => {
@@ -355,12 +399,14 @@ export default function TaskListPage() {
             <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6 items-start">
               {campaignGroups.map(([campaignId, campaignTasks]) => {
                 const campaign = campaigns?.find((c: Campaign) => c.id === campaignId);
+                const analytics = campaignAnalyticsMap.get(campaignId);
                 return (
                   <CampaignGroupCard 
                     key={campaignId} 
                     campaignId={campaignId} 
                     campaignTasks={campaignTasks} 
-                    campaign={campaign} 
+                    campaign={campaign}
+                    analytics={analytics}
                   />
                 );
               })}

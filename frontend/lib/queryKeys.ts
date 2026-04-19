@@ -71,4 +71,10 @@ export const queryKeys = {
   // ── Dynamic Skills ──
   _skillsPrefix: ["skills"] as const,
   skills: ["skills", "all"] as const,
+
+  // ── Analytics ──
+  _analyticsPrefix: ["analytics"] as const,
+  campaignAnalytics: ["analytics", "campaigns"] as const,
+  taskAnalytics: (campaignId?: string) =>
+    ["analytics", "tasks", campaignId ?? "all"] as const,
 } as const;

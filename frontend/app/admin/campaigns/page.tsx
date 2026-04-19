@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useCampaigns, useTasks } from "@/hooks/useSupabase";
+import { useCampaigns, useTasks, useCampaignAnalytics, useTaskAnalytics } from "@/hooks/useSupabase";
 import type { Campaign, Task } from "@/types/api";
+import type { CampaignAnalytics, TaskAnalytics } from "@/lib/api/rpc";
 
 const STATUS_TABS = [
   { key: "all", label: "All" },
@@ -36,6 +37,16 @@ export default function AdminCampaignsPage() {
 
   const { data: campaigns, isLoading: cLoading } = useCampaigns(activeTab === "all" ? undefined : activeTab);
   const { data: tasks, isLoading: tLoading } = useTasks();
+  const { data: campaignAnalytics } = useCampaignAnalytics();
+  const { data: taskAnalytics } = useTaskAnalytics();
+
+  // Build lookup maps for O(1) access
+  const campaignAnalyticsMap = new Map<string, CampaignAnalytics>(
+    (campaignAnalytics ?? []).map((ca) => [ca.campaign_id, ca])
+  );
+  const taskAnalyticsMap = new Map<string, TaskAnalytics>(
+    (taskAnalytics ?? []).map((ta) => [ta.task_id, ta])
+  );
 
   const filteredTasks = (tasks ?? []).filter((t: Task) => {
     const matchSearch =
@@ -112,6 +123,14 @@ export default function AdminCampaignsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {campaigns.map((c: Campaign) => {
               const taskCount = (tasks ?? []).filter((t: Task) => t.campaign_id === c.id).length;
+              const ca = campaignAnalyticsMap.get(c.id);
+              const enrolled = ca?.total_enrollments ?? 0;
+              const completed = ca?.total_completions ?? 0;
+              const rate = ca?.completion_rate ?? 0;
+              const unique = ca?.unique_students ?? 0;
+              const rateColor = rate >= 70 ? "text-emerald-400" : rate >= 40 ? "text-amber-400" : "text-slate-400";
+              const barColor = rate >= 70 ? "bg-emerald-400" : rate >= 40 ? "bg-amber-400" : "bg-primary";
+
               return (
                 <div
                   key={c.id}
@@ -130,7 +149,41 @@ export default function AdminCampaignsPage() {
                       <p className="text-sm text-slate-500 mt-0.5">{c.brand_name ?? ""}</p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between mt-4">
+
+                  {/* ── Engagement metrics ── */}
+                  <div className="mt-3 mb-4 grid grid-cols-3 gap-3">
+                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                      <span className="material-symbols-outlined text-primary text-sm">group</span>
+                      <span className="font-headline font-black text-lg leading-none text-white">{enrolled.toLocaleString()}</span>
+                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Enrolled</span>
+                    </div>
+                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                      <span className="material-symbols-outlined text-emerald-400 text-sm">check_circle</span>
+                      <span className="font-headline font-black text-lg leading-none text-emerald-400">{completed.toLocaleString()}</span>
+                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Completed</span>
+                    </div>
+                    <div className="bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2.5 flex flex-col items-center gap-0.5">
+                      <span className="material-symbols-outlined text-amber-400 text-sm">person</span>
+                      <span className="font-headline font-black text-lg leading-none text-amber-400">{unique.toLocaleString()}</span>
+                      <span className="font-label text-[9px] uppercase tracking-widest text-slate-500">Students</span>
+                    </div>
+                  </div>
+
+                  {/* Completion rate progress bar */}
+                  <div className="mb-4">
+                    <div className="flex justify-between items-center mb-1.5">
+                      <span className="font-label text-[10px] uppercase tracking-widest text-slate-500">Completion Rate</span>
+                      <span className={`font-bold text-xs tabular-nums ${rateColor}`}>{rate.toFixed(0)}%</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${barColor}`}
+                        style={{ width: `${Math.min(rate, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between mt-2">
                     <Link href={`/admin/campaigns/${c.id}`} className="flex items-center gap-2 hover:text-primary transition-colors">
                       <span className="material-symbols-outlined text-sm text-slate-500">task</span>
                       <span className="text-xs text-slate-400 font-label">{taskCount} tasks</span>
@@ -166,7 +219,7 @@ export default function AdminCampaignsPage() {
         </div>
         <div className="bg-[#141414]/30 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[900px]">
+            <table className="w-full text-left border-collapse min-w-[1050px]">
               <thead>
                 <tr className="border-b border-white/5 bg-white/[0.02]">
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Task Title</th>
@@ -174,6 +227,8 @@ export default function AdminCampaignsPage() {
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Submission</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Deadline</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Capacity</th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500 text-center">Enrolled</th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500 text-center">Completed</th>
                   <th className="px-6 py-5 text-xs font-bold uppercase tracking-widest text-slate-500">Status</th>
                 </tr>
               </thead>
@@ -182,6 +237,10 @@ export default function AdminCampaignsPage() {
                   const enrolled = task.enrollment_count ?? 0;
                   const maxCap = task.max_capacity;
                   const pct = maxCap ? Math.round((enrolled / maxCap) * 100) : 0;
+                  const ta = taskAnalyticsMap.get(task.id);
+                  const completions = ta?.total_completions ?? 0;
+                  const completionRate = ta?.completion_rate ?? 0;
+                  const crColor = completionRate >= 70 ? "text-emerald-400" : completionRate >= 40 ? "text-amber-400" : "text-slate-400";
                   return (
                     <tr key={task.id} className={`group hover:bg-white/[0.03] transition-colors border-l-4 ${LEFT_BORDER[task.status] || "border-l-transparent"}`}>
                       <td className="px-6 py-6">
@@ -216,6 +275,21 @@ export default function AdminCampaignsPage() {
                             <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                               <div className={`h-full rounded-full ${pct >= 100 ? "bg-slate-600" : pct >= 80 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${Math.min(pct, 100)}%` }} />
                             </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-6 text-center">
+                        <span className="font-headline font-bold text-white">{enrolled.toLocaleString()}</span>
+                      </td>
+                      <td className="px-6 py-6 text-center">
+                        <div className="flex flex-col items-center gap-0.5">
+                          <span className={`font-headline font-bold ${completions > 0 ? "text-emerald-400" : "text-slate-600"}`}>
+                            {completions.toLocaleString()}
+                          </span>
+                          {enrolled > 0 && (
+                            <span className={`font-label text-[9px] uppercase tracking-wider ${crColor}`}>
+                              {completionRate.toFixed(0)}%
+                            </span>
                           )}
                         </div>
                       </td>

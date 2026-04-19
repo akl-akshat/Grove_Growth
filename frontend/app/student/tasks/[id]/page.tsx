@@ -2,7 +2,12 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
-import { useTaskById, useEnrollmentForTask, useEnrollInTask } from "@/hooks/useSupabase";
+import {
+  useTaskById,
+  useEnrollmentForTask,
+  useEnrollInTask,
+  useSubmissionForEnrollment,
+} from "@/hooks/useSupabase";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -31,18 +36,20 @@ function formatDeadline(deadline: string | null): { text: string; note: string; 
   return { text, note: "Upcoming", color: "text-primary" };
 }
 
-// ── Progress steps (derived from enrollment status) ─────────────
+// ── Progress steps ───────────────────────────────────────────────
+// submissionStatus: null | 'PENDING' | 'APPROVED' | 'REJECTED'
 
-function getSteps(enrollmentStatus: string | null) {
-  const enrolled = !!enrollmentStatus;
-  const completed = enrollmentStatus === "COMPLETED";
+function getSteps(enrollmentStatus: string | null, submissionStatus: string | null) {
+  const enrolled  = !!enrollmentStatus;
+  const submitted = enrolled && !!submissionStatus;
+  const approved  = submissionStatus === "APPROVED";
+  const completed = enrollmentStatus === "COMPLETED" || approved;
 
   return [
-    { num: "1", label: "Accept Task", done: enrolled },
-    { num: "2", label: "Create Content", done: completed },
-    { num: "3", label: "Post & Submit Proof", done: completed },
-    { num: "4", label: "Await Approval", done: completed },
-    { num: "5", label: "Earn Rewards", done: completed },
+    { num: "1", label: "Accept Task",    done: enrolled },
+    { num: "2", label: "Submit Proof",   done: submitted },
+    { num: "3", label: "Await Approval", done: completed, inProgress: submitted && !completed },
+    { num: "4", label: "Earn Rewards",   done: completed },
   ];
 }
 
@@ -52,14 +59,18 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
 
   const { data: task, isLoading, error } = useTaskById(id);
-  const { data: enrollment } = useEnrollmentForTask(id);
-  const enrollMutation = useEnrollInTask();
-  const [enrollError, setEnrollError] = useState<string | null>(null);
+  const { data: enrollment }             = useEnrollmentForTask(id);
+  const enrollMutation                   = useEnrollInTask();
+  const [enrollError, setEnrollError]    = useState<string | null>(null);
 
-  // Enrollment state
-  const isEnrolled = !!enrollment;
-  const enrollmentStatus = enrollment?.status ?? null;
-  const steps = getSteps(enrollmentStatus);
+  // Fetch the submission for this enrollment (if any) — polls every 30s
+  const { data: submission } = useSubmissionForEnrollment(enrollment?.id);
+
+  // Derived state
+  const isEnrolled        = !!enrollment;
+  const enrollmentStatus  = enrollment?.status ?? null;
+  const submissionStatus  = submission?.status ?? null; // null | PENDING | APPROVED | REJECTED
+  const steps             = getSteps(enrollmentStatus, submissionStatus);
 
   // ── Loading state ──
   if (isLoading) {
@@ -128,6 +139,23 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                   Enrolled
                 </span>
               )}
+              {submissionStatus === "PENDING" && (
+                <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block" />
+                  Under Verification
+                </span>
+              )}
+              {submissionStatus === "APPROVED" && (
+                <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[12px]">verified</span>
+                  Approved
+                </span>
+              )}
+              {submissionStatus === "REJECTED" && (
+                <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full text-[10px] font-label font-bold uppercase tracking-widest">
+                  Rejected — Resubmit
+                </span>
+              )}
             </div>
             <h1 className="font-accent text-3xl lg:text-4xl font-black tracking-tight uppercase leading-tight mb-2">
               {task.title}
@@ -144,8 +172,18 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
               {steps.map((step, i) => (
                 <div key={step.num} className="flex items-center flex-1">
                   <div className="flex flex-col items-center">
-                    <div className={`size-9 rounded-full flex items-center justify-center font-black text-sm border-2 transition-all ${step.done ? "bg-primary border-primary text-black shadow-[0_0_10px_rgba(204,255,0,0.4)]" : "bg-[#1a1a1a] border-[#333333] text-[#94a3b8]"}`}>
-                      {step.done ? <span className="material-symbols-outlined text-sm">check</span> : step.num}
+                    <div className={`size-9 rounded-full flex items-center justify-center font-black text-sm border-2 transition-all ${
+                      step.done
+                        ? "bg-primary border-primary text-black shadow-[0_0_10px_rgba(204,255,0,0.4)]"
+                        : (step as any).inProgress
+                        ? "bg-amber-500/10 border-amber-500 text-amber-400 animate-pulse"
+                        : "bg-[#1a1a1a] border-[#333333] text-[#94a3b8]"
+                    }`}>
+                      {step.done
+                        ? <span className="material-symbols-outlined text-sm">check</span>
+                        : (step as any).inProgress
+                        ? <span className="material-symbols-outlined text-sm">hourglass_top</span>
+                        : step.num}
                     </div>
                     <span className="text-[9px] font-label uppercase tracking-tighter text-center mt-2 text-[#94a3b8] max-w-[64px] leading-tight">{step.label}</span>
                   </div>
@@ -167,16 +205,14 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         {/* ── RIGHT SIDEBAR ── */}
         <div className="lg:col-span-4 space-y-6">
 
-          {/* Reward Card — split into Points (spendable) + XP (rank) */}
+          {/* Reward Card */}
           <div className="rounded-2xl overflow-hidden border border-primary/20">
-            {/* Header — total earning at a glance */}
             <div className="bg-primary/10 px-6 pt-5 pb-3">
               <p className="font-label text-[10px] uppercase tracking-widest text-primary/70">Estimated Reward</p>
               <p className="font-accent text-4xl font-black text-primary leading-none mt-1 tabular-nums">
                 {task.points_reward} <span className="text-xl opacity-60">PTS</span>
               </p>
             </div>
-            {/* Two columns */}
             <div className="grid grid-cols-2 divide-x divide-[#222222] bg-[#161616]">
               <div className="px-5 py-4 flex flex-col items-center gap-1">
                 <span className="material-symbols-outlined text-primary text-xl">database</span>
@@ -194,13 +230,12 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
 
-
           {/* Meta Info */}
           <div className="bg-[#161616] rounded-2xl p-6 border border-[#222222] space-y-5">
             {[
-              { icon: "schedule", label: "Deadline", val: dl.text, extra: dl.note, extraColor: dl.color },
+              { icon: "schedule",    label: "Deadline",        val: dl.text, extra: dl.note, extraColor: dl.color },
               { icon: "upload_file", label: "Submission Type", val: subLabel },
-              { icon: "group", label: "Spots", val: capacityText, pct: maxCap ? capacityPct : undefined },
+              { icon: "group",       label: "Spots",           val: capacityText, pct: maxCap ? capacityPct : undefined },
             ].map((m) => (
               <div key={m.label} className="flex items-start gap-4">
                 <div className="size-10 rounded-xl bg-[#0a0a0a] border border-[#222222] flex items-center justify-center flex-shrink-0">
@@ -220,20 +255,66 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
             ))}
           </div>
 
-          {/* CTA Buttons — enrollment-aware */}
+          {/* ── CTA / Status Block ── */}
           <div className="space-y-3">
+
+            {/* ── 1. Task fully completed & approved ── */}
             {enrollmentStatus === "COMPLETED" ? (
-              /* ── Task Completed (approved) ── */
               <div className="w-full bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-5 flex flex-col items-center gap-2 text-center shadow-[0_0_20px_rgba(16,185,129,0.1)]">
                 <div className="size-12 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
                   <span className="material-symbols-outlined text-emerald-400 text-2xl">task_alt</span>
                 </div>
-                <p className="font-bold text-emerald-400 text-base uppercase tracking-wider">Task Completed</p>
-                <p className="text-emerald-600 text-xs font-label">Your submission was approved and rewards have been credited.</p>
+                <p className="font-bold text-emerald-400 text-base uppercase tracking-wider">Submission Completed</p>
+                <p className="text-emerald-600 text-xs font-label">Your submission was approved and rewards have been credited to your account.</p>
               </div>
 
+            /* ── 2. Submitted & awaiting admin review ── */
+            ) : submissionStatus === "PENDING" ? (
+              <div className="w-full bg-amber-500/10 border border-amber-500/30 rounded-xl p-5 flex flex-col items-center gap-3 text-center">
+                <div className="size-12 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-amber-400 text-2xl animate-pulse">hourglass_top</span>
+                </div>
+                <div>
+                  <p className="font-bold text-amber-400 text-base uppercase tracking-wider">Under Verification</p>
+                  <p className="text-amber-600/80 text-xs font-label mt-1">
+                    Your proof is being reviewed by the admin. You&apos;ll receive a notification once it&apos;s processed.
+                  </p>
+                </div>
+                {/* Subtle resubmit affordance for edge-cases */}
+                <Link
+                  href={`/student/submit/${task.id}`}
+                  className="text-[10px] font-label uppercase tracking-widest text-slate-500 hover:text-amber-400 transition-colors"
+                >
+                  Replace Submission →
+                </Link>
+              </div>
+
+            /* ── 3. Submission rejected — prompt to resubmit ── */
+            ) : submissionStatus === "REJECTED" ? (
+              <div className="space-y-3">
+                <div className="w-full bg-rose-500/10 border border-rose-500/30 rounded-xl p-5 flex flex-col items-center gap-2 text-center">
+                  <div className="size-12 rounded-full bg-rose-500/20 border border-rose-500/30 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-rose-400 text-2xl">cancel</span>
+                  </div>
+                  <p className="font-bold text-rose-400 text-base uppercase tracking-wider">Submission Rejected</p>
+                  {submission?.review_notes && (
+                    <p className="text-rose-400/70 text-xs font-label bg-rose-500/5 border border-rose-500/10 rounded-lg px-3 py-2 w-full text-left">
+                      <span className="font-bold block mb-0.5">Admin note:</span>
+                      {submission.review_notes}
+                    </p>
+                  )}
+                </div>
+                <Link
+                  href={`/student/submit/${task.id}`}
+                  className="w-full bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all block text-center shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined">upload</span>
+                  Resubmit Proof
+                </Link>
+              </div>
+
+            /* ── 4. Enrolled — no submission yet ── */
             ) : isEnrolled ? (
-              /* ── Enrolled — submit or re-submit proof ── */
               <Link
                 href={`/student/submit/${task.id}`}
                 className="w-full bg-primary text-black font-bold py-4 rounded-xl uppercase tracking-tight hover:brightness-110 transition-all block text-center shadow-[0_0_15px_rgba(204,255,0,0.15)] flex items-center justify-center gap-2"
@@ -242,6 +323,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 Submit Proof
               </Link>
 
+            /* ── 5. Not enrolled — task closed ── */
             ) : task.status !== "ACTIVE" ? (
               <button
                 disabled
@@ -250,6 +332,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 Task {task.status === "CLOSED" ? "Closed" : "Not Active"}
               </button>
 
+            /* ── 6. Not enrolled — task full ── */
             ) : maxCap && enrolled >= maxCap ? (
               <button
                 disabled
@@ -259,6 +342,7 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
                 Task Full — No Spots Left
               </button>
 
+            /* ── 7. Not enrolled — can enroll ── */
             ) : (
               <>
                 <button

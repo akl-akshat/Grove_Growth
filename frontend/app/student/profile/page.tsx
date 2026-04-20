@@ -562,7 +562,7 @@ export default function StudentProfilePage() {
 
               {(() => {
                 // ── Radar geometry constants ────────────────────────────────
-                const CX = 150, CY = 155, R = 95;
+                const CX = 165, CY = 160, R = 135;
                 const scores = skillsData ?? Array.from({ length: 6 }).map((_, i) => ({ key: `EMPTY_${i}`, label: "-", score: 0 }));
                 
                 // Hexagon angles: start at top (-90°), step 60° clockwise
@@ -578,18 +578,22 @@ export default function StudentProfilePage() {
                 const ring = (f: number) =>
                   angles.map(a => pt(a, f)).map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
-                // Data polygon from skills radar scores
+                // Data polygon from skills radar scores (normalized so it expands dynamically)
+                const maxScore = Math.max(...scores.map(s => s.score), 0.05);
                 const anyData = scores.some(s => s.score > 0);
+                
                 // Minimum visible fraction so chart never collapses to a dot
                 const dataPolygon = scores.map((s, i) => {
-                  const frac = Math.max(0.04, s.score); // always at least 4% for visibility
+                  // Adjust shape to be larger by scaling relative to the max score (peaking at 90% of R)
+                  const normalizedScore = anyData ? (s.score / maxScore) * 0.9 : 0;
+                  const frac = Math.max(0.04, normalizedScore); 
                   return pt(angles[i], frac);
                 });
                 const dataPoints = dataPolygon.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
                 return (
-                  <div className="flex-1 flex items-center justify-center">
-                    <svg viewBox="0 0 300 310" className="w-full max-w-[280px]" overflow="visible">
+                  <div className="flex-1 flex items-center justify-center relative mt-2 mb-2 min-h-[280px]">
+                    <svg viewBox="0 0 320 320" className="w-full h-full overflow-visible">
                       <defs>
                         <filter id="radarGlow" x="-30%" y="-30%" width="160%" height="160%">
                           <feGaussianBlur stdDeviation="3" result="blur" />
@@ -633,7 +637,7 @@ export default function StudentProfilePage() {
 
                       {/* Skill labels — on circumference outside R */}
                       {scores.map((skill, i) => {
-                        const LABEL_R = R * 1.25;
+                        const LABEL_R = R * 1.15;
                         const lx = CX + LABEL_R * Math.cos(angles[i]);
                         const ly = CY + LABEL_R * Math.sin(angles[i]);
                         const active = skill.score > 0;
@@ -645,8 +649,8 @@ export default function StudentProfilePage() {
                             y={ly}
                             textAnchor="middle"
                             dominantBaseline="middle"
-                            fontSize="9.5"
-                            fontWeight="700"
+                            fontSize="12.5"
+                            fontWeight="600"
                             fontFamily="monospace"
                             letterSpacing="0.08em"
                             fill={active ? "#ccff00" : "#64748b"}

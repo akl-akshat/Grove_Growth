@@ -65,8 +65,14 @@ import {
   getSkillsRadar,
   getSkills,
   createSkill,
+  getDirectMessages,
+  sendDirectMessage,
+  markMessagesRead,
+  getRecentChats,
 } from "@/lib/api/queries";
-import type { CreateRewardInput, XPHistoryPoint, SkillScore } from "@/lib/api/queries";
+import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage } from "@/lib/api/queries";
+import { useEffect } from "react";
+import { supabase } from "@/lib/supabase";
 import {
   enrollInTask,
   submitTask,
@@ -367,6 +373,7 @@ export function useSubmitTask() {
       if (userId) qc.invalidateQueries({ queryKey: queryKeys.userStats(userId) });
       // Invalidate ALL leaderboard variants via prefix
       qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys._skillsRadarPrefix });
     },
   });
 }
@@ -381,6 +388,7 @@ export function useReviewSubmission() {
       // Review affects points → invalidate ALL leaderboards + ALL user stats
       qc.invalidateQueries({ queryKey: queryKeys._leaderboardPrefix });
       qc.invalidateQueries({ queryKey: queryKeys._userStatsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys._skillsRadarPrefix });
     },
   });
 }
@@ -863,5 +871,126 @@ export function useTaskAnalytics(campaignId?: string) {
     queryKey: queryKeys.taskAnalytics(campaignId),
     queryFn: () => getTaskAnalytics(campaignId),
     staleTime: 60_000,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Direct Messages
+// ═══════════════════════════════════════════════════════════════
+
+export function useDirectMessages(otherUserId: string | undefined) {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+
+  const queryKey = ["direct_messages", otherUserId];
+
+  useEffect(() => {
+    if (!userId || !otherUserId) return;
+
+    const sub = supabase
+      .channel(`chat_${userId}_${otherUserId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "direct_messages",
+        },
+        (payload) => {
+          const newMsg = payload.new as DirectMessage;
+          const isRelevant = 
+             (newMsg.sender_id === userId && newMsg.receiver_id === otherUserId) ||
+             (newMsg.sender_id === otherUserId && newMsg.receiver_id === userId);
+          
+          if (isRelevant) {
+             qc.setQueryData<DirectMessage[]>(queryKey, (old) => {
+               if (!old) return [newMsg];
+               if (old.some(m => m.id === newMsg.id)) return old; // Skip optimistic dupe
+               return [...old, newMsg];
+             });
+          }
+          qc.invalidateQueries({ queryKey: ["recent_chats"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(sub);
+    };
+  }, [userId, otherUserId, qc]);
+
+  return useQuery<DirectMessage[]>({
+    queryKey,
+    queryFn: () => getDirectMessages(otherUserId!),
+    enabled: !!userId && !!otherUserId,
+    staleTime: 30_000,
+  });
+}
+
+export function useSendMessage() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+
+  return useMutation({
+    mutationFn: ({ receiverId, content }: { receiverId: string, content: string }) => 
+      sendDirectMessage(receiverId, content),
+    onMutate: async ({ receiverId, content }) => {
+      if (!userId) return;
+      const queryKey = ["direct_messages", receiverId];
+      await qc.cancelQueries({ queryKey });
+
+      const prevMessages = qc.getQueryData<DirectMessage[]>(queryKey);
+
+      const optimisticMsg: DirectMessage = {
+        id: `opt_${Date.now()}`,
+        sender_id: userId,
+        receiver_id: receiverId,
+        content,
+        is_read: false,
+        created_at: new Date().toISOString(),
+      };
+
+      qc.setQueryData<DirectMessage[]>(queryKey, (old) => 
+        old ? [...old, optimisticMsg] : [optimisticMsg]
+      );
+
+      return { prevMessages, queryKey };
+    },
+    onError: (err, variables, context) => {
+      if (context?.prevMessages) {
+        qc.setQueryData(context.queryKey, context.prevMessages);
+      }
+    },
+    onSettled: (data, err, variables) => {
+      qc.invalidateQueries({ queryKey: ["direct_messages", variables.receiverId] });
+      qc.invalidateQueries({ queryKey: ["recent_chats"] });
+    }
+  });
+}
+
+export function useMarkMessagesRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (otherUserId: string) => markMessagesRead(otherUserId),
+    onSuccess: (data, otherUserId) => {
+      // Optimistically update the UI to avoid lag
+      qc.setQueryData<DirectMessage[]>(["direct_messages", otherUserId], (old) => {
+        if (!old) return old;
+        return old.map(m => m.sender_id === otherUserId ? { ...m, is_read: true } : m);
+      });
+      qc.invalidateQueries({ queryKey: ["recent_chats"] });
+    }
+  });
+}
+
+export function useRecentChats() {
+  const userId = useAuthStore((s) => s.userId);
+
+  return useQuery({
+    queryKey: ["recent_chats"],
+    queryFn: getRecentChats,
+    enabled: !!userId,
+    staleTime: 30_000,
+    refetchInterval: 30_000, // Background updates for unread counts
   });
 }

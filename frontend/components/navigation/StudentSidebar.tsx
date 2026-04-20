@@ -9,8 +9,8 @@ import { useAuthStore } from "@/lib/authStore";
 // ── Nav item definitions ─────────────────────────────────────────
 const PRIMARY_NAV = [
   { href: "/student/dashboard",    icon: "dashboard",   label: "Dashboard" },
-  { href: "/student/tasks",        icon: "task_alt",    label: "Tasks" },
-  { href: "/student/leaderboard",  icon: "leaderboard", label: "Board" },
+  { href: "/student/tasks",        icon: "task_alt",    label: "Campaigns" },
+  { href: "/student/leaderboard",  icon: "leaderboard", label: "Leaderboard" },
   { href: "/student/rewards",      icon: "redeem",      label: "Market" },
 ];
 

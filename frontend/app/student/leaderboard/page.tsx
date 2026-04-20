@@ -2,6 +2,7 @@
 
 import { useLeaderboard, useUserStats } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
+import { useRouter } from "next/navigation";
 import type { LeaderboardEntry } from "@/types/api";
 
 // Rank colour mapping (for badges on leaderboard)
@@ -22,6 +23,7 @@ const PODIUM_CONFIG = [
 
 export default function LeaderboardPage() {
   const userId = useAuthStore((s) => s.userId);
+  const router = useRouter();
   const { data: entries, isLoading } = useLeaderboard("all", 50);
   const { data: myStats } = useUserStats();
 
@@ -56,7 +58,7 @@ export default function LeaderboardPage() {
             LEADERBOARD
           </h1>
           <p className="text-[#94a3b8] font-medium text-sm lg:text-lg max-w-xl">
-            Top ambassadors ranked by XP — earned through task completions only. Spending points never affects your rank.
+            Top ambassadors ranked by XP earned through task completions only. Spending points never affects your rank.
           </p>
         </div>
       </section>
@@ -69,14 +71,24 @@ export default function LeaderboardPage() {
             return (
               <div
                 key={entry.user_id}
-                className={`${p.order} ${p.cardBg} rounded-3xl p-5 md:p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all`}
+                onClick={() => {
+                  if (entry.user_id !== userId) {
+                    router.push(`/student/notifications?chat=${entry.user_id}&name=${encodeURIComponent(entry.full_name.replace(/_/g, " "))}&avatar=${encodeURIComponent(entry.avatar_url || "")}`);
+                  }
+                }}
+                className={`${p.order} ${p.cardBg} rounded-3xl p-5 md:p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all ${entry.user_id !== userId ? "cursor-pointer" : ""}`}
               >
                 <div className={`absolute top-6 left-6 ${p.rankColor} font-black text-5xl opacity-10 italic`}>
                   {String(entry.rank).padStart(2, "0")}
                 </div>
-                <div className={`${p.size} rounded-full border-4 ${p.borderColor} p-1.5 mb-8 relative`}>
-                  <div className="w-full h-full rounded-full bg-[#222222] flex items-center justify-center">
-                    <span className="material-symbols-outlined text-primary text-3xl">person</span>
+                <div className={`${p.size} rounded-full border-4 ${p.borderColor} p-1.5 mb-8 relative flex-shrink-0`}>
+                  <div className="w-full h-full rounded-full bg-[#222222] flex items-center justify-center overflow-hidden">
+                    <img 
+                      src={entry.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(entry.full_name)}`} 
+                      alt="Avatar" 
+                      className="w-full h-full object-cover" 
+                      onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(entry.full_name)}`; }}
+                    />
                   </div>
                   <div className={`absolute -bottom-1 -right-1 ${p.badgeBg} ${entry.rank === 1 ? "text-black w-10 h-10 border-4 border-[#222222]" : "text-white w-7 h-7 border-2 border-[#0c0c0c]"} rounded-full flex items-center justify-center shadow-lg`}>
                     <span className={entry.rank === 1 ? "material-symbols-outlined text-xl" : "text-[10px] font-black italic"}>
@@ -85,7 +97,7 @@ export default function LeaderboardPage() {
                   </div>
                 </div>
                 <h3 className={`${entry.rank === 1 ? "text-3xl font-black" : "text-2xl font-bold"} mb-1 italic tracking-tighter`}>
-                  {entry.full_name.toUpperCase().replace(/ /g, "_")}
+                  {entry.full_name.toUpperCase().replace(/_/g, " ")}
                 </h3>
                 {entry.college_name && (
                   <p className="text-[#94a3b8] text-[0.65rem] mb-6 uppercase tracking-[0.2em] font-label font-bold">{entry.college_name}</p>
@@ -104,7 +116,7 @@ export default function LeaderboardPage() {
         <section className="mb-24">
           <div className="flex items-center justify-center gap-3 mb-8">
             <span className="material-symbols-outlined text-primary text-xl">location_on</span>
-            <h2 className="text-xs font-bold font-label tracking-[0.3em] uppercase text-[#94a3b8]">YOUR_CURRENT_STANCE</h2>
+            <h2 className="text-xs font-bold font-label tracking-[0.3em] uppercase text-[#94a3b8]">YOUR CURRENT RANK</h2>
           </div>
           <div className="max-w-4xl mx-auto">
             <div className="bg-[#0c0c0c] rounded-3xl border border-[#222222]/30 overflow-hidden shadow-2xl">
@@ -114,11 +126,16 @@ export default function LeaderboardPage() {
                   <div key={row.user_id} className="flex items-center justify-between p-8 px-10 bg-primary/5 border-y border-primary/20 relative z-10 shadow-[0_0_20px_rgba(204,255,0,0.1)]">
                     <div className="flex items-center gap-8">
                       <span className="text-3xl font-black text-primary italic w-8 text-center drop-shadow-[0_0_8px_rgba(204,255,0,0.4)]">{row.rank}</span>
-                      <div className="w-16 h-16 rounded-full border-2 border-primary p-1 shadow-lg shadow-primary/10 bg-[#1a1a1a] flex items-center justify-center">
-                        <span className="material-symbols-outlined text-primary text-2xl">person</span>
+                      <div className="w-16 h-16 rounded-full border-2 border-primary p-1 shadow-lg shadow-primary/10 bg-[#1a1a1a] flex items-center justify-center flex-shrink-0">
+                        <img 
+                          src={row.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(row.full_name)}`} 
+                          alt="Avatar" 
+                          className="w-full h-full object-cover rounded-full" 
+                          onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(row.full_name)}`; }}
+                        />
                       </div>
                       <div>
-                        <span className="text-xl font-black italic block tracking-tight">{row.full_name.toUpperCase().replace(/ /g, "_")}</span>
+                        <span className="text-xl font-black italic block tracking-tight">{row.full_name.toUpperCase().replace(/_/g, " ")}</span>
                         {row.college_name && <span className="text-[0.7rem] text-[#94a3b8] uppercase tracking-[0.2em] font-label font-bold">{row.college_name}</span>}
                       </div>
                     </div>
@@ -131,11 +148,16 @@ export default function LeaderboardPage() {
                   <div key={row.user_id} className="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-[#080808]/20">
                     <div className="flex items-center gap-8">
                       <span className="text-sm font-black font-label italic w-6 text-center">{row.rank}</span>
-                      <div className="w-10 h-10 rounded-full border border-[#222222]/50 bg-[#1a1a1a] flex items-center justify-center">
-                        <span className="material-symbols-outlined text-sm text-[#94a3b8]">person</span>
+                      <div className="w-10 h-10 rounded-full border border-[#222222]/50 bg-[#1a1a1a] flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <img 
+                          src={row.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(row.full_name)}`} 
+                          alt="Avatar" 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(row.full_name)}`; }}
+                        />
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold tracking-tight">{row.full_name.toUpperCase().replace(/ /g, "_")}</span>
+                        <span className="text-sm font-semibold tracking-tight">{row.full_name.toUpperCase().replace(/_/g, " ")}</span>
                         {row.rank_name && (
                           <span className={`text-[0.55rem] font-black px-2 py-0.5 rounded-full border uppercase tracking-widest ${RANK_PILL[row.rank_name] ?? RANK_PILL.Pioneer}`}>
                             {row.rank_name}
@@ -177,18 +199,31 @@ export default function LeaderboardPage() {
                 {rest.map((r) => {
                   const isYou = r.user_id === userId;
                   return (
-                    <tr key={r.user_id} className={`group hover:bg-[#121212]/50 transition-all cursor-pointer h-24 ${isYou ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}>
+                    <tr 
+                      key={r.user_id} 
+                      onClick={() => {
+                        if (!isYou) {
+                          router.push(`/student/notifications?chat=${r.user_id}&name=${encodeURIComponent(r.full_name.replace(/_/g, " "))}&avatar=${encodeURIComponent(r.avatar_url || "")}`);
+                        }
+                      }}
+                      className={`group hover:bg-[#121212]/50 transition-all h-24 ${!isYou ? "cursor-pointer" : ""} ${isYou ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}
+                    >
                       <td className="py-4 px-6">
                         <span className={`text-2xl font-black italic ${isYou ? "text-primary" : "text-slate-600 group-hover:text-primary"} transition-colors`}>{String(r.rank).padStart(2, "0")}</span>
                       </td>
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-5">
-                          <div className={`w-12 h-12 rounded-full ${isYou ? "bg-primary/10 border-primary/30" : "bg-[#121212] border-[#222222]/30"} border flex items-center justify-center`}>
-                            <span className={`material-symbols-outlined ${isYou ? "text-primary" : "text-[#94a3b8]"}`}>person</span>
+                          <div className={`w-12 h-12 rounded-full ${isYou ? "bg-primary/10 border-primary/30" : "bg-[#121212] border-[#222222]/30"} border flex items-center justify-center overflow-hidden flex-shrink-0`}>
+                            <img 
+                              src={r.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(r.full_name)}`} 
+                              alt="Avatar" 
+                              className="w-full h-full object-cover" 
+                              onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(r.full_name)}`; }}
+                            />
                           </div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`font-bold text-base tracking-tight ${isYou ? "text-primary" : "group-hover:text-primary"} transition-all`}>
-                              {r.full_name.toUpperCase().replace(/ /g, "_")}
+                              {r.full_name.toUpperCase().replace(/_/g, " ")}
                             </span>
                             {isYou && <span className="text-[0.5rem] bg-primary text-black font-black px-2 py-0.5 rounded uppercase tracking-widest">YOU</span>}
                           </div>

@@ -719,3 +719,106 @@ export async function getPostById(postId: string): Promise<CommunityPost> {
     liked_by_me,
   } as CommunityPost;
 }
+
+// ─── Direct Messages (Chat) ────────────────────────────────────────────────
+
+export interface DirectMessage {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export async function getDirectMessages(otherUserId: string): Promise<DirectMessage[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .select("*")
+    .or(`and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`)
+    .order("created_at", { ascending: true }); // Chronological
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as DirectMessage[];
+}
+
+export async function sendDirectMessage(receiverId: string, content: string): Promise<DirectMessage> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .insert({
+      sender_id: user.id,
+      receiver_id: receiverId,
+      content,
+    })
+    .select()
+    .single();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as DirectMessage;
+}
+
+export async function markMessagesRead(otherUserId: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { error } = await supabase
+    .from("direct_messages")
+    .update({ is_read: true })
+    .match({ receiver_id: user.id, sender_id: otherUserId, is_read: false }); // Only update unread ones sent.
+
+  if (error) throw new Error(normalizeError(error).message);
+}
+
+// Get recent chats for the user (unique contacts)
+// Since Supabase RPC/Views aren't set up for this yet, we fetch all messages for the current user 
+// and group them by contact to generate a list of recent chats.
+export async function getRecentChats() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("direct_messages")
+    .select(`
+      id, sender_id, receiver_id, content, is_read, created_at,
+      sender:sender_id(id, full_name, avatar_url),
+      receiver:receiver_id(id, full_name, avatar_url)
+    `)
+    .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+
+  // Group by contact
+  const recentChatsMap = new Map<string, any>();
+  const messages = data || [];
+
+  for (const msg of messages) {
+    const isMeSender = msg.sender_id === user.id;
+    const contactId = isMeSender ? msg.receiver_id : msg.sender_id;
+    const contactInfo = isMeSender ? (Array.isArray(msg.receiver) ? msg.receiver[0] : msg.receiver) : (Array.isArray(msg.sender) ? msg.sender[0] : msg.sender);
+
+    if (!recentChatsMap.has(contactId)) {
+      recentChatsMap.set(contactId, {
+        contact: contactInfo,
+        last_message: msg,
+        unread_count: isMeSender ? 0 : (!msg.is_read ? 1 : 0), 
+      });
+    } else {
+      const existing = recentChatsMap.get(contactId);
+      if (!isMeSender && !msg.is_read) {
+        existing.unread_count += 1;
+      }
+    }
+  }
+
+  // Map to array and keep sorted by latest message
+  return Array.from(recentChatsMap.values()).sort((a, b) => 
+    new Date(b.last_message.created_at).getTime() - new Date(a.last_message.created_at).getTime()
+  );
+}

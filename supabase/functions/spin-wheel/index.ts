@@ -29,6 +29,13 @@ serve(async (req: Request) => {
     // ── 2. Call atomic RPC ──
     const svc = createServiceClient();
 
+    // ── Implicit Daily Check-in ──
+    // We attempt to check the user in. If they already checked in today, 
+    // it will fail with a unique constraint error, which we simply ignore.
+    await svc.rpc("daily_checkin_atomic", {
+      p_user_id: userId,
+    });
+
     const { data, error } = await svc.rpc("spin_wheel_atomic", {
       p_user_id: userId,
     });

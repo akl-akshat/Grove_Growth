@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   },
   // Allow next/image to load images from Supabase Storage (public + signed URLs)
   images: {
+    dangerouslyAllowSVG: true,
+    contentDispositionType: 'attachment',
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       {
         protocol: "https",

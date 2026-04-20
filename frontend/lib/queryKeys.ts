@@ -66,6 +66,7 @@ export const queryKeys = {
   xpHistory: (userId: string) => ["xp-history", userId] as const,
 
   // ── Skills Radar ──
+  _skillsRadarPrefix: ["skills-radar"] as const,
   skillsRadar: (userId: string) => ["skills-radar", userId] as const,
 
   // ── Dynamic Skills ──

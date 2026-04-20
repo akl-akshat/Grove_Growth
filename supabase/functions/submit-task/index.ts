@@ -158,6 +158,13 @@ serve(async (req: Request) => {
       throw subErr;
     }
 
+    // ── Implicit Daily Check-in ──
+    // Attempt to check the user in for the day as a bonus for their activity.
+    // Errors are ignored (e.g., if they already checked in).
+    await svc.rpc("daily_checkin_atomic", {
+      p_user_id: userId,
+    });
+
     return successResponse(
       {
         submission_id: submission.id,

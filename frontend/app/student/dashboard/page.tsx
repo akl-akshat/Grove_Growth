@@ -17,6 +17,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { uploadVerificationDoc } from "@/lib/api/queries";
 import type { SpinResult, LeaderboardEntry, Task, Reward } from "@/types/api";
+import { RankLadderModal } from "@/components/student/RankLadderModal";
 
 // ─── Rank badge colour mapping ─────────────────────────────────────────────
 const RANK_STYLES: Record<string, { bg: string; text: string; border: string; glow: string }> = {
@@ -249,7 +250,11 @@ function ActiveTasksWidget() {
   const { data: enrollments } = useMyEnrollments();
 
   const active = (enrollments ?? [])
-    .filter((e) => e.status === "ENROLLED" && e.task)
+    .filter((e) => {
+      if (e.status !== "ENROLLED" || !e.task) return false;
+      const isExpired = e.task.deadline ? new Date(e.task.deadline).getTime() < Date.now() : false;
+      return !isExpired;
+    })
     .slice(0, 4);
 
   return (
@@ -615,6 +620,7 @@ export default function StudentDashboard() {
   const { data: stats, isLoading } = useUserStats();
   const { data: enrollments } = useMyEnrollments();
   const [isUploading, setIsUploading] = useState(false);
+  const [showRankModal, setShowRankModal] = useState(false);
 
   // Derived stats
   const name          = stats?.full_name?.split(" ")[0] ?? "Champ";
@@ -635,7 +641,11 @@ export default function StudentDashboard() {
   const rankIndex  = RANK_ORDER.indexOf(rankName);
 
   // Active enrollment count for header badge
-  const activeCount = (enrollments ?? []).filter((e) => e.status === "ENROLLED").length;
+  const activeCount = (enrollments ?? []).filter((e) => {
+    if (e.status !== "ENROLLED" || !e.task) return false;
+    const isExpired = e.task.deadline ? new Date(e.task.deadline).getTime() < Date.now() : false;
+    return !isExpired;
+  }).length;
 
   if (isLoading) {
     return (
@@ -655,6 +665,10 @@ export default function StudentDashboard() {
 
   return (
     <main className="p-4 lg:p-8 min-w-0">
+
+      {showRankModal && (
+        <RankLadderModal currentXP={totalXP} currentRank={rankName} onClose={() => setShowRankModal(false)} />
+      )}
 
       {/* ── VERIFICATION REJECTED BANNER ── */}
       {user?.verification_status === "REJECTED" && (
@@ -710,7 +724,10 @@ export default function StudentDashboard() {
           </div>
 
           {/* Rank journey mini-display — desktop only */}
-          <div className="hidden lg:flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] rounded-2xl px-5 py-3">
+          <div 
+            className="hidden lg:flex items-center gap-2 bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.06] hover:border-white/10 rounded-2xl px-5 py-3 cursor-pointer transition-colors"
+            onClick={() => setShowRankModal(true)}
+          >
             {RANK_ORDER.map((r, i) => {
               const rs = RANK_STYLES[r];
               const isPast    = i < rankIndex;
@@ -779,7 +796,7 @@ export default function StudentDashboard() {
 
         {/* ── ROW 1 ── */}
         {/* XP & Rank Progress — 8 col desktop */}
-        <div className="col-span-12 lg:col-span-8 bg-[#161616] border border-white/[0.04] rounded-2xl p-5 lg:p-8 flex flex-col justify-between gap-6 hover:border-white/10 transition-all duration-200">
+        <div className="col-span-12 lg:col-span-8 bg-[#161616] border border-white/[0.04] rounded-2xl p-5 lg:p-8 flex flex-col justify-between gap-6 hover:border-white/10 transition-all duration-200 cursor-pointer group" onClick={() => setShowRankModal(true)}>
           <div className="flex justify-between items-start">
             <div>
               <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border mb-3 ${rankStyle.bg} ${rankStyle.border} ${rankStyle.glow}`}>
@@ -818,7 +835,7 @@ export default function StudentDashboard() {
             {[
               { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—" },
               { icon: "local_fire_department", label: "Streak", value: `${streakDays}d` },
-              { icon: "task_alt", label: "Tasks", value: `${tasksCompleted}/${tasksEnrolled}` },
+              { icon: "task_alt", label: "Ongoing / Completed Tasks", value: `${tasksCompleted}/${tasksEnrolled}` },
               { icon: "workspace_premium", label: "Badges", value: badgeCount },
             ].map((s) => (
               <div key={s.label} className="bg-white/[0.02] rounded-xl p-3 text-center border border-white/[0.04]">
@@ -833,17 +850,20 @@ export default function StudentDashboard() {
         {/* Quick Stats 2×2 — 4 col desktop */}
         <div className="col-span-12 lg:col-span-4 grid grid-cols-2 gap-3 lg:gap-4">
           {[
-            { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—", color: "text-primary" },
-            { icon: "local_fire_department", label: "Streak", value: `${streakDays}d`, color: "text-orange-400" },
-            { icon: "task_alt", label: "Tasks", value: `${tasksCompleted}/${tasksEnrolled}`, color: "text-blue-400" },
-            { icon: "workspace_premium", label: "Badges", value: String(badgeCount), color: "text-purple-400" },
-          ].map((s) => (
-            <div key={s.label} className="bg-[#161616] border border-white/[0.04] rounded-2xl p-4 lg:p-5 flex flex-col justify-between hover:border-white/10 hover:-translate-y-0.5 transition-all duration-200">
-              <span className={`material-symbols-outlined text-xl mb-2 ${s.color}`}>{s.icon}</span>
-              <p className="font-accent text-2xl text-white">{s.value}</p>
-              <p className="text-slate-500 text-[10px] uppercase tracking-widest font-label">{s.label}</p>
-            </div>
-          ))}
+            { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—", color: "text-primary", href: "/student/leaderboard" },
+            { icon: "local_fire_department", label: "Streak", value: `${streakDays}d`, color: "text-orange-400", href: null },
+            { icon: "task_alt", label: "Ongoing / Completed Tasks", value: `${tasksCompleted}/${tasksEnrolled}`, color: "text-blue-400", href: "/student/tasks" },
+            { icon: "workspace_premium", label: "Badges", value: String(badgeCount), color: "text-purple-400", href: "/student/profile" },
+          ].map((s) => {
+            const Wrapper = s.href ? Link : "div";
+            return (
+              <Wrapper key={s.label} href={s.href as string} className="bg-[#161616] border border-white/[0.04] rounded-2xl p-4 lg:p-5 flex flex-col justify-between hover:border-white/10 hover:-translate-y-0.5 transition-all duration-200">
+                <span className={`material-symbols-outlined text-xl mb-2 ${s.color}`}>{s.icon}</span>
+                <p className="font-accent text-2xl text-white">{s.value}</p>
+                <p className="text-slate-500 text-[10px] uppercase tracking-widest font-label">{s.label}</p>
+              </Wrapper>
+            );
+          })}
         </div>
 
         {/* ── ROW 2 ── */}

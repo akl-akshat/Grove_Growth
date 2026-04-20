@@ -250,7 +250,11 @@ function ActiveTasksWidget() {
   const { data: enrollments } = useMyEnrollments();
 
   const active = (enrollments ?? [])
-    .filter((e) => e.status === "ENROLLED" && e.task)
+    .filter((e) => {
+      if (e.status !== "ENROLLED" || !e.task) return false;
+      const isExpired = e.task.deadline ? new Date(e.task.deadline).getTime() < Date.now() : false;
+      return !isExpired;
+    })
     .slice(0, 4);
 
   return (
@@ -637,7 +641,11 @@ export default function StudentDashboard() {
   const rankIndex  = RANK_ORDER.indexOf(rankName);
 
   // Active enrollment count for header badge
-  const activeCount = (enrollments ?? []).filter((e) => e.status === "ENROLLED").length;
+  const activeCount = (enrollments ?? []).filter((e) => {
+    if (e.status !== "ENROLLED" || !e.task) return false;
+    const isExpired = e.task.deadline ? new Date(e.task.deadline).getTime() < Date.now() : false;
+    return !isExpired;
+  }).length;
 
   if (isLoading) {
     return (
@@ -827,7 +835,7 @@ export default function StudentDashboard() {
             {[
               { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—" },
               { icon: "local_fire_department", label: "Streak", value: `${streakDays}d` },
-              { icon: "task_alt", label: "Tasks", value: `${tasksCompleted}/${tasksEnrolled}` },
+              { icon: "task_alt", label: "Ongoing / Completed Tasks", value: `${tasksCompleted}/${tasksEnrolled}` },
               { icon: "workspace_premium", label: "Badges", value: badgeCount },
             ].map((s) => (
               <div key={s.label} className="bg-white/[0.02] rounded-xl p-3 text-center border border-white/[0.04]">
@@ -842,17 +850,20 @@ export default function StudentDashboard() {
         {/* Quick Stats 2×2 — 4 col desktop */}
         <div className="col-span-12 lg:col-span-4 grid grid-cols-2 gap-3 lg:gap-4">
           {[
-            { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—", color: "text-primary" },
-            { icon: "local_fire_department", label: "Streak", value: `${streakDays}d`, color: "text-orange-400" },
-            { icon: "task_alt", label: "Tasks", value: `${tasksCompleted}/${tasksEnrolled}`, color: "text-blue-400" },
-            { icon: "workspace_premium", label: "Badges", value: String(badgeCount), color: "text-purple-400" },
-          ].map((s) => (
-            <div key={s.label} className="bg-[#161616] border border-white/[0.04] rounded-2xl p-4 lg:p-5 flex flex-col justify-between hover:border-white/10 hover:-translate-y-0.5 transition-all duration-200">
-              <span className={`material-symbols-outlined text-xl mb-2 ${s.color}`}>{s.icon}</span>
-              <p className="font-accent text-2xl text-white">{s.value}</p>
-              <p className="text-slate-500 text-[10px] uppercase tracking-widest font-label">{s.label}</p>
-            </div>
-          ))}
+            { icon: "leaderboard", label: "Rank", value: rank > 0 ? `#${rank}` : "—", color: "text-primary", href: "/student/leaderboard" },
+            { icon: "local_fire_department", label: "Streak", value: `${streakDays}d`, color: "text-orange-400", href: null },
+            { icon: "task_alt", label: "Ongoing / Completed Tasks", value: `${tasksCompleted}/${tasksEnrolled}`, color: "text-blue-400", href: "/student/tasks" },
+            { icon: "workspace_premium", label: "Badges", value: String(badgeCount), color: "text-purple-400", href: "/student/profile" },
+          ].map((s) => {
+            const Wrapper = s.href ? Link : "div";
+            return (
+              <Wrapper key={s.label} href={s.href as string} className="bg-[#161616] border border-white/[0.04] rounded-2xl p-4 lg:p-5 flex flex-col justify-between hover:border-white/10 hover:-translate-y-0.5 transition-all duration-200">
+                <span className={`material-symbols-outlined text-xl mb-2 ${s.color}`}>{s.icon}</span>
+                <p className="font-accent text-2xl text-white">{s.value}</p>
+                <p className="text-slate-500 text-[10px] uppercase tracking-widest font-label">{s.label}</p>
+              </Wrapper>
+            );
+          })}
         </div>
 
         {/* ── ROW 2 ── */}

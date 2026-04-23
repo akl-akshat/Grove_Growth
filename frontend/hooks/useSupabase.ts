@@ -53,6 +53,11 @@ import {
   createReward,
   updateReward,
   deleteReward,
+  adminUploadCoupons,
+  adminSetAllCouponExpiry,
+  adminUpdateCouponExpiry,
+  getCouponStats,
+  getRewardCoupons,
   getCommunityPosts,
   createPost,
   togglePostLike,
@@ -69,8 +74,15 @@ import {
   sendDirectMessage,
   markMessagesRead,
   getRecentChats,
+  getQuickTasks,
+  getAdminQuickTasks,
+  createQuickTask,
+  expireQuickTasks,
+  getWheelConfig,
+  adminSaveWheelConfig,
 } from "@/lib/api/queries";
-import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage } from "@/lib/api/queries";
+import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput } from "@/lib/api/queries";
+import type { QuickTask, WheelConfig, WheelSlot } from "@/types/api";
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -588,10 +600,19 @@ export function useAllRedemptions() {
 export function useProcessRedemption() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (params: { redemptionId: string; action: "APPROVE" | "REJECT" }) =>
+    mutationFn: (params: {
+      redemptionId: string;
+      action: "APPROVE" | "REJECT";
+      deliveryDate?: string | null;
+      adminNotes?: string | null;
+      rejectionReason?: string | null;
+    }) =>
       processRedemption({
-        p_redemption_id: params.redemptionId,
-        p_action: params.action,
+        p_redemption_id:    params.redemptionId,
+        p_action:           params.action,
+        p_delivery_date:    params.deliveryDate ?? null,
+        p_admin_notes:      params.adminNotes ?? null,
+        p_rejection_reason: params.rejectionReason ?? null,
       }),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: queryKeys._redemptionsPrefix });
@@ -665,6 +686,72 @@ export function useDeleteReward() {
       qc.invalidateQueries({ queryKey: queryKeys.rewards });
       qc.invalidateQueries({ queryKey: queryKeys.adminStats });
     },
+  });
+}
+
+// Admin: upload coupon codes for a COUPON-type reward (expiry mandatory)
+export function useUploadCoupons() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rewardId, codes, expiresAt }: { rewardId: string; codes: string[]; expiresAt: string }) =>
+      adminUploadCoupons(rewardId, codes, expiresAt),
+    onSuccess: (_data, { rewardId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+      qc.invalidateQueries({ queryKey: queryKeys.rewards });
+      qc.invalidateQueries({ queryKey: queryKeys.couponStats(rewardId) });
+      qc.invalidateQueries({ queryKey: ["reward-coupons", rewardId] });
+    },
+  });
+}
+
+// Admin: bulk-update expiry for all unused codes of a reward
+export function useSetAllCouponExpiry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rewardId, expiresAt }: { rewardId: string; expiresAt: string }) =>
+      adminSetAllCouponExpiry(rewardId, expiresAt),
+    onSuccess: (_data, { rewardId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.couponStats(rewardId) });
+      qc.invalidateQueries({ queryKey: ["reward-coupons", rewardId] });
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+    },
+  });
+}
+
+// Admin: update expiry for a single coupon code
+export function useUpdateCouponExpiry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ couponId, expiresAt, rewardId }: {
+      couponId: string;
+      expiresAt: string | null;
+      rewardId: string;      // needed for cache invalidation
+    }) => adminUpdateCouponExpiry(couponId, expiresAt),
+    onSuccess: (_data, { rewardId }) => {
+      qc.invalidateQueries({ queryKey: ["reward-coupons", rewardId] });
+      qc.invalidateQueries({ queryKey: queryKeys.couponStats(rewardId) });
+      qc.invalidateQueries({ queryKey: queryKeys.allRewards });
+    },
+  });
+}
+
+// Admin: get coupon inventory stats for a specific reward
+export function useCouponStats(rewardId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.couponStats(rewardId ?? ""),
+    queryFn: () => getCouponStats(rewardId!),
+    enabled: !!rewardId,
+    staleTime: 30_000,
+  });
+}
+
+// Admin: list all coupon codes for a reward
+export function useRewardCoupons(rewardId: string | undefined) {
+  return useQuery({
+    queryKey: ["reward-coupons", rewardId ?? ""],
+    queryFn: () => getRewardCoupons(rewardId!),
+    enabled: !!rewardId,
+    staleTime: 15_000,
   });
 }
 
@@ -993,4 +1080,83 @@ export function useRecentChats() {
     staleTime: 30_000,
     refetchInterval: 30_000, // Background updates for unread counts
   });
-}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Quick Tasks
+// ═══════════════════════════════════════════════════════════════
+
+/** Student: live quick tasks (auto-expires when seconds_remaining hits 0) */
+export function useQuickTasks() {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.quickTasks,
+    queryFn:  getQuickTasks,
+    enabled:  !!userId,
+    staleTime: 10_000,
+    refetchInterval: 15_000,  // poll every 15s so countdown stays in sync
+  });
+}
+
+/** Admin: all quick tasks including expired */
+export function useAdminQuickTasks() {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.adminQuickTasks,
+    queryFn:  getAdminQuickTasks,
+    enabled:  !!userId,
+    staleTime: 10_000,
+    refetchInterval: 20_000,
+  });
+}
+
+/** Admin: create a new quick task (activates immediately) */
+export function useCreateQuickTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateQuickTaskInput) => createQuickTask(input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.adminQuickTasks });
+      qc.invalidateQueries({ queryKey: queryKeys.quickTasks });
+    },
+  });
+}
+
+/** Admin/cron: close all expired quick tasks */
+export function useExpireQuickTasks() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: expireQuickTasks,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.adminQuickTasks });
+      qc.invalidateQueries({ queryKey: queryKeys.quickTasks });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Wheel Config
+// ═══════════════════════════════════════════════════════════════
+
+/** Student + Admin: get the currently active wheel config */
+export function useWheelConfig() {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.wheelConfig,
+    queryFn:  getWheelConfig,
+    enabled:  !!userId,
+    staleTime: 60_000,   // config changes rarely; 1-min cache is fine
+  });
+}
+
+/** Admin: save + activate a new 6-slot wheel configuration */
+export function useSaveWheelConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slots: WheelSlot[]) => adminSaveWheelConfig(slots),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.wheelConfig });
+    },
+  });
+}
+

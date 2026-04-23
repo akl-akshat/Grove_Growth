@@ -158,8 +158,9 @@ function SpinWidget() {
       setSpinning(false); setErrMsg(err ?? "Spin failed."); setTimeout(() => setErrMsg(null), 4000); return;
     }
     const winner = res;
-    animateSpin(winner.option_index - 1, () => {
-      setHi(winner.option_index - 1); setSpinning(false);
+    // slot_index is 0-based — directly indexes the segments array
+    animateSpin(winner.slot_index, () => {
+      setHi(winner.slot_index); setSpinning(false);
       setPrize(winner); setShowPrize(true); refetch();
     });
   }, [spinning, lastSpin, spinMutation, animateSpin, refetch]);
@@ -218,8 +219,8 @@ function SpinWidget() {
           <p className="font-black text-white text-base mb-1">{prize.prize_label}</p>
           {prize.points_won > 0 && <p className="text-green-400 text-sm font-bold">+{prize.points_won} pts</p>}
           {prize.xp_won > 0 && <p className="text-violet-400 text-sm font-bold">+{prize.xp_won} XP</p>}
-          {prize.option_index === 3 && <p className="text-slate-500 text-xs">Better luck tomorrow!</p>}
-          {(prize.option_index === 4 || prize.option_index === 5) && (
+          {prize.slot_type === 'BETTER_LUCK' && <p className="text-slate-500 text-xs">Better luck tomorrow!</p>}
+          {prize.slot_type === 'VOUCHER' && prize.redemption_id && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2 mt-2 text-left">
               <span className="material-symbols-outlined text-primary text-base flex-shrink-0">check_circle</span>
               <p className="text-primary text-[10px] font-bold leading-tight">Admin notified — voucher auto-submitted.</p>

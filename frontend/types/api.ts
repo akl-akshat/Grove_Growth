@@ -171,9 +171,38 @@ export interface Task {
   image_urls: string[];                      // array of URLs for slideshow (empty [] = no images)
   created_by: string;
   created_at: string;
+  // Quick Task fields
+  is_quick_task?: boolean;
+  duration_minutes?: number | null;          // chosen time window in minutes
+  quick_expires_at?: string | null;          // TIMESTAMPTZ — when the task expires
   // Joined fields
   campaign?: Pick<Campaign, "id" | "title">; // joined `campaign:campaign_id(id,title)`
   enrollment_count?: number;                 // from count subquery
+}
+
+/** Shape returned by get_quick_tasks() and get_admin_quick_tasks() RPCs */
+export interface QuickTask {
+  id: string;
+  title: string;
+  description: string | null;
+  points_reward: number;
+  xp_reward: number;
+  submission_type: "FILE" | "URL" | "FORM";
+  max_capacity: number | null;
+  deadline: string | null;
+  quick_expires_at: string;         // TIMESTAMPTZ — always set for quick tasks
+  duration_minutes: number;         // minutes the task runs for
+  status: "ACTIVE" | "CLOSED" | "DRAFT";
+  is_quick_task: true;
+  image_url: string | null;
+  created_at: string;
+  // Runtime-computed by RPC
+  enrollment_count: number;
+  seconds_remaining: number;        // 0 when expired
+  is_enrolled?: boolean;            // student: whether caller is enrolled
+  has_submitted?: boolean;          // student: whether caller has already submitted (quick tasks only)
+  is_expired?: boolean;             // admin: quick alias for quick_expires_at <= now()
+  submission_count?: number;        // admin only
 }
 
 export interface Enrollment {
@@ -212,9 +241,29 @@ export interface Reward {
   stock: number;
   icon: string | null;
   category: string | null;
+  fulfillment_type: 'COUPON' | 'MANUAL'; // COUPON = instant code; MANUAL = admin ships
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+// Represents a single coupon code stored in reward_coupon table
+export interface RewardCoupon {
+  id: string;
+  reward_id: string;
+  code: string;
+  is_used: boolean;
+  used_by: string | null;
+  used_at: string | null;
+  expires_at: string | null;  // DATE string e.g. '2026-12-31'
+  created_at: string;
+}
+
+export interface CouponStats {
+  total: number;
+  used: number;
+  expired: number;   // unused codes whose expires_at < today
+  available: number; // total - used - expired
 }
 
 export interface Redemption {
@@ -225,6 +274,12 @@ export interface Redemption {
   status: "PENDING" | "FULFILLED" | "CANCELLED";
   redeemed_at: string;
   fulfilled_at: string | null;
+  coupon_code: string | null;       // set by student_redeem_reward for COUPON rewards
+  coupon_expires_at: string | null; // expiry date of the coupon code (DATE string)
+  rejection_reason: string | null;  // set by process_redemption on REJECT
+  expected_delivery: string | null; // DATE — set by admin on APPROVE (MANUAL)
+  admin_notes: string | null;
+  processed_by: string | null;
 }
 
 export interface RedemptionRequest {
@@ -235,6 +290,12 @@ export interface RedemptionRequest {
   status: "PENDING" | "FULFILLED" | "CANCELLED";
   redeemed_at: string;
   fulfilled_at: string | null;
+  coupon_code: string | null;
+  coupon_expires_at: string | null; // expiry date snapshot
+  rejection_reason: string | null;
+  expected_delivery: string | null;
+  admin_notes: string | null;
+  processed_by: string | null;
   user: {
     id: string;
     full_name: string;
@@ -246,6 +307,7 @@ export interface RedemptionRequest {
     name: string;
     icon: string | null;
     category: string | null;
+    fulfillment_type: 'COUPON' | 'MANUAL';
   };
 }
 
@@ -254,6 +316,7 @@ export interface ProcessRedemptionResult {
   action: "APPROVE" | "REJECT";
   redemption_id: string;
   refunded_points: number;
+  fulfillment_type: 'COUPON' | 'MANUAL';
 }
 
 export interface Badge {
@@ -294,6 +357,9 @@ export interface RedeemResult {
   redemption_id: string;
   points_spent: number;
   remaining_points: number;
+  fulfillment_type: 'COUPON' | 'MANUAL';
+  coupon_code: string | null;        // non-null when fulfillment_type = 'COUPON'
+  coupon_expires_at: string | null;  // DATE string — expiry of the assigned code
   message: string;
 }
 
@@ -305,12 +371,41 @@ export interface CheckinResult {
 }
 
 export interface SpinResult {
-  prize_label: string;
-  points_won: number;
-  xp_won: number;         // XP credited (option 1 only)
-  option_index: number;  // 1-6 which segment was hit
-  free_spin: boolean;    // true if option 6 (Spin Again)
-  message: string;
+  prize_label:        string;
+  points_won:         number;
+  xp_won:             number;
+  slot_index:         number;
+  free_spin:          boolean;
+  message:            string;
+  slot_type:          string;
+  redemption_id?:     string | null;
+  coupon_code?:       string | null;
+  coupon_expires_at?: string | null;  // DATE string e.g. '2026-12-31'
+  fulfillment_type?:  string | null;
+}
+
+export type WheelSlotType = 'BETTER_LUCK' | 'SPIN_AGAIN' | 'XP_BONUS' | 'POINTS_BONUS' | 'VOUCHER';
+
+export interface WheelSlot {
+  slot:           number;          // 0-5 (position on wheel)
+  type:           WheelSlotType;
+  label:          string;          // shown on wheel segment
+  icon:           string;          // emoji
+  color:          string;          // hex color for the segment
+  probability:    number;          // 1-100, all 6 must sum to 100
+  // type-specific
+  xp_amount?:     number;          // XP_BONUS
+  points_amount?: number;          // POINTS_BONUS
+  reward_id?:     string;          // VOUCHER
+  reward_name?:   string;          // VOUCHER (joined from reward table client-side)
+  wheel_stock?:   number;          // VOUCHER — total units reserved
+  used_stock?:    number;          // VOUCHER — units given out so far
+}
+
+export interface WheelConfig {
+  id:         string;
+  slots:      WheelSlot[];         // always exactly 6
+  created_at: string;
 }
 
 export interface SpinWheelRecord {
@@ -320,7 +415,7 @@ export interface SpinWheelRecord {
   prize_label: string | null;
   points_won: number;
   xp_won: number;
-  option_index: number | null; // 1-6
+  option_index: number | null; // 0-based slot index (was 1-based in migration 016-018)
   free_spin: boolean;          // true = student can spin again immediately
 }
 

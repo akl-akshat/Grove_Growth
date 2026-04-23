@@ -105,7 +105,20 @@ export const getTaskDetail = (taskId: string) =>
 export const processRedemption = (params: {
   p_redemption_id: string;
   p_action: "APPROVE" | "REJECT";
+  p_delivery_date?: string | null;   // DATE string 'YYYY-MM-DD' — required for APPROVE on MANUAL rewards
+  p_admin_notes?: string | null;
+  p_rejection_reason?: string | null; // required for REJECT
 }) => rpc<ProcessRedemptionResult>("process_redemption", params);
+
+// ─── Coupon Management (Admin) ───────────────────────────────────
+
+export const adminUploadCoupons = (params: {
+  p_reward_id: string;
+  p_codes: string[];
+}) => rpc<{ inserted: number; skipped_duplicates: number }>("admin_upload_coupons", params);
+
+export const getCouponStats = (params: { p_reward_id: string }) =>
+  rpc<{ total: number; used: number; available: number }>("get_coupon_stats", params);
 
 // ─── Campaign & Task Analytics ────────────────────────────────────────────────
 

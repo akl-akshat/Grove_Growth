@@ -10,11 +10,12 @@ import { useAuthStore } from "@/lib/authStore";
 const PRIMARY_NAV = [
   { href: "/student/dashboard",    icon: "dashboard",   label: "Dashboard" },
   { href: "/student/tasks",        icon: "task_alt",    label: "Campaigns" },
-  { href: "/student/leaderboard",  icon: "leaderboard", label: "Leaderboard" },
+  { href: "/student/quick-tasks",  icon: "flash_on",    label: "Quick" },
   { href: "/student/rewards",      icon: "redeem",      label: "Market" },
 ];
 
 const MORE_NAV = [
+  { href: "/student/leaderboard",  icon: "leaderboard",   label: "Leaderboard" },
   { href: "/student/spin",          icon: "casino",        label: "Daily Spin" },
   { href: "/student/community",     icon: "group",         label: "Community" },
   { href: "/student/profile",       icon: "person",        label: "Profile" },
@@ -25,10 +26,11 @@ const MORE_NAV = [
 // Full sidebar nav list (desktop only)
 const ALL_NAV = [
   ...PRIMARY_NAV,
+  { href: "/student/leaderboard",   icon: "leaderboard",   label: "Ranks" },
   { href: "/student/spin",          icon: "casino",        label: "Spin" },
   { href: "/student/community",     icon: "group",         label: "Social" },
   { href: "/student/profile",       icon: "person",        label: "Profile" },
-  { href: "/student/notifications", icon: "notifications", label: "Notifications" },
+  { href: "/student/notifications", icon: "notifications", label: "Alerts" },
 ];
 
 export default function StudentSidebar() {

@@ -7,6 +7,8 @@ import { useAuthStore } from "@/lib/authStore";
 
 const adminNavItems = [
   { href: "/admin/dashboard",     icon: "dashboard",     label: "Dashboard" },
+  { href: "/admin/quick-tasks",   icon: "flash_on",      label: "Quick Tasks" },
+  { href: "/admin/spin-config",   icon: "casino",        label: "Spin Wheel" },
   { href: "/admin/campaigns",     icon: "campaign",      label: "Campaigns" },
   { href: "/admin/rewards",       icon: "redeem",        label: "Rewards" },
   { href: "/admin/colleges",      icon: "group_work",    label: "Brand Family" },

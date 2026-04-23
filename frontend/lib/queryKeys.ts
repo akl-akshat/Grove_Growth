@@ -78,4 +78,14 @@ export const queryKeys = {
   campaignAnalytics: ["analytics", "campaigns"] as const,
   taskAnalytics: (campaignId?: string) =>
     ["analytics", "tasks", campaignId ?? "all"] as const,
+
+  // ── Coupon Stats (Admin) ──
+  couponStats: (rewardId: string) => ["coupon-stats", rewardId] as const,
+
+  // ── Quick Tasks ──
+  quickTasks:      ["quick-tasks", "student"]  as const,
+  adminQuickTasks: ["quick-tasks", "admin"]    as const,
+
+  // ── Wheel Config ──
+  wheelConfig: ["wheel-config"] as const,
 } as const;

@@ -17,6 +17,9 @@ import type {
   UserBadge,
   Redemption,
   RedemptionRequest,
+  CouponStats,
+  WheelConfig,
+  WheelSlot,
 } from "@/types/api";
 
 // ─── Helper ─────────────────────────────────────────────────────
@@ -131,7 +134,61 @@ export async function deleteTask(id: string) {
   if (error) throw new Error(normalizeError(error).message);
 }
 
-// ─── Enrollment Queries ─────────────────────────────────────────
+// ─── Quick Task Queries ─────────────────────────────────────────
+
+import type { QuickTask } from "@/types/api";
+
+/** Student: get all currently active (non-expired) quick tasks */
+export async function getQuickTasks(): Promise<QuickTask[]> {
+  const { data, error } = await supabase.rpc("get_quick_tasks");
+  if (error) throw new Error(normalizeError(error).message);
+  return (data as unknown as QuickTask[]) ?? [];
+}
+
+/** Admin: get all quick tasks (active + expired + closed) */
+export async function getAdminQuickTasks(): Promise<QuickTask[]> {
+  const { data, error } = await supabase.rpc("get_admin_quick_tasks");
+  if (error) throw new Error(normalizeError(error).message);
+  return (data as unknown as QuickTask[]) ?? [];
+}
+
+export interface CreateQuickTaskInput {
+  title:            string;
+  description?:     string;
+  points_reward:    number;
+  xp_reward:        number;
+  submission_type:  "FILE" | "URL" | "FORM";
+  duration_minutes: number;      // 15 | 30 | 60 | 120 | 240 etc.
+  max_capacity?:    number | null;
+}
+
+/** Admin: create a new quick task (activates immediately + notifies all students) */
+export async function createQuickTask(input: CreateQuickTaskInput): Promise<{
+  task_id: string; expires_at: string; duration_minutes: number;
+  points_reward: number; xp_reward: number;
+}> {
+  const { data, error } = await supabase.rpc("create_quick_task", {
+    p_title:            input.title,
+    p_description:      input.description ?? null,
+    p_points_reward:    input.points_reward,
+    p_xp_reward:        input.xp_reward,
+    p_submission_type:  input.submission_type,
+    p_duration_minutes: input.duration_minutes,
+    p_max_capacity:     input.max_capacity ?? null,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { task_id: string; expires_at: string; duration_minutes: number;
+    points_reward: number; xp_reward: number; };
+}
+
+/** Admin/cron: close all quick tasks whose quick_expires_at has passed */
+export async function expireQuickTasks(): Promise<{ closed: number }> {
+  const { data, error } = await supabase.rpc("expire_quick_tasks");
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { closed: number };
+}
+
+
 
 export async function getMyEnrollments(): Promise<Enrollment[]> {
   const { data: { user } } = await supabase.auth.getUser();
@@ -226,7 +283,7 @@ export async function getRewards() {
   return throwOnError<Reward[]>(
     await supabase
       .from("reward")
-      .select("*")
+      .select("id, name, description, cost_points, stock, icon, category, fulfillment_type, is_active, created_at, updated_at")
       .eq("is_active", true)
       .order("cost_points", { ascending: true })
   );
@@ -239,7 +296,7 @@ export async function getMyRedemptions(): Promise<Redemption[]> {
 
   const { data, error } = await supabase
     .from("redemption")
-    .select("id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at")
+    .select("id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at, coupon_code, coupon_expires_at, rejection_reason, expected_delivery, admin_notes, processed_by")
     .eq("user_id", user.id)
     .order("redeemed_at", { ascending: false });
 
@@ -253,8 +310,9 @@ export async function getPendingRedemptions(): Promise<RedemptionRequest[]> {
     .from("redemption")
     .select(`
       id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at,
+      coupon_code, coupon_expires_at, rejection_reason, expected_delivery, admin_notes, processed_by,
       user:user_id(id, full_name, email, avatar_url),
-      reward:reward_id(id, name, icon, category)
+      reward:reward_id(id, name, icon, category, fulfillment_type)
     `)
     .eq("status", "PENDING")
     .order("redeemed_at", { ascending: true });
@@ -268,8 +326,9 @@ export async function getAllRedemptions(): Promise<RedemptionRequest[]> {
     .from("redemption")
     .select(`
       id, user_id, reward_id, points_spent, status, redeemed_at, fulfilled_at,
+      coupon_code, coupon_expires_at, rejection_reason, expected_delivery, admin_notes, processed_by,
       user:user_id(id, full_name, email, avatar_url),
-      reward:reward_id(id, name, icon, category)
+      reward:reward_id(id, name, icon, category, fulfillment_type)
     `)
     .order("redeemed_at", { ascending: false });
 
@@ -282,7 +341,7 @@ export async function getAllRewards(): Promise<Reward[]> {
   return throwOnError<Reward[]>(
     await supabase
       .from("reward")
-      .select("*")
+      .select("id, name, description, cost_points, stock, icon, category, fulfillment_type, is_active, created_at, updated_at")
       .order("created_at", { ascending: false })
   );
 }
@@ -295,6 +354,11 @@ export interface CreateRewardInput {
   is_active: boolean;
   icon?: string;
   category?: string;
+  fulfillment_type?: 'COUPON' | 'MANUAL';
+  // Coupon codes to upload immediately on creation (COUPON type only)
+  initial_coupon_codes?: string[];
+  // Expiry date for the initial batch of coupon codes (required for COUPON type)
+  coupon_expiry_date?: string;  // DATE string 'YYYY-MM-DD'
 }
 
 export async function createReward(input: CreateRewardInput): Promise<Reward> {
@@ -307,35 +371,120 @@ export async function createReward(input: CreateRewardInput): Promise<Reward> {
   if (existing && existing.length > 0) {
     throw new Error(`A reward named "${input.name.trim()}" already exists.`);
   }
-  return throwOnError<Reward>(
+
+  // For COUPON rewards, stock is managed via coupon upload. Start at 0.
+  const stockValue = input.fulfillment_type === 'COUPON' ? 0 : input.stock;
+
+  const reward = throwOnError<Reward>(
     await supabase
       .from("reward")
       .insert({
-        name: input.name.trim(),
-        description: input.description.trim(),
-        cost_points: input.cost_points,
-        stock: input.stock,
-        is_active: input.is_active,
-        icon: input.icon?.trim() || null,
-        category: input.category?.trim() || null,
+        name:             input.name.trim(),
+        description:      input.description.trim(),
+        cost_points:      input.cost_points,
+        stock:            stockValue,
+        is_active:        input.is_active,
+        icon:             input.icon?.trim() || null,
+        category:         input.category?.trim() || null,
+        fulfillment_type: input.fulfillment_type ?? 'MANUAL',
       })
       .select()
       .single()
   );
+
+  // Upload initial coupon codes with their expiry date
+  if (input.fulfillment_type === 'COUPON' && input.initial_coupon_codes && input.initial_coupon_codes.length > 0) {
+    if (!input.coupon_expiry_date) {
+      throw new Error('Expiry date is required for coupon codes. Please provide coupon_expiry_date.');
+    }
+    const { error: couponError } = await supabase.rpc('admin_upload_coupons', {
+      p_reward_id:  reward.id,
+      p_codes:      input.initial_coupon_codes,
+      p_expires_at: input.coupon_expiry_date,
+    });
+    if (couponError) {
+      // Non-fatal: reward was created, coupon upload failed — surface warning
+      console.warn('Coupon upload partial failure:', couponError.message);
+    }
+  }
+
+  return reward;
 }
 
 export async function updateReward(
   id: string,
   updates: Partial<CreateRewardInput>
 ): Promise<Reward> {
+  const { initial_coupon_codes, ...dbUpdates } = updates;
   return throwOnError<Reward>(
     await supabase
       .from("reward")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ ...dbUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single()
   );
+}
+
+// Admin: upload coupon codes for a COUPON-type reward (expiry required)
+export async function adminUploadCoupons(
+  rewardId: string,
+  codes: string[],
+  expiresAt: string   // DATE string 'YYYY-MM-DD'
+): Promise<{ inserted: number; skipped_duplicates: number; expires_at: string }> {
+  const { data, error } = await supabase.rpc('admin_upload_coupons', {
+    p_reward_id:  rewardId,
+    p_codes:      codes,
+    p_expires_at: expiresAt,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { inserted: number; skipped_duplicates: number; expires_at: string };
+}
+
+// Admin: bulk-update expiry for all UNUSED codes of a reward
+export async function adminSetAllCouponExpiry(
+  rewardId: string,
+  expiresAt: string  // DATE string 'YYYY-MM-DD'
+): Promise<{ updated: number; expires_at: string }> {
+  const { data, error } = await supabase.rpc('admin_set_all_coupon_expiry', {
+    p_reward_id:  rewardId,
+    p_expires_at: expiresAt,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { updated: number; expires_at: string };
+}
+
+// Admin: update expiry for a single coupon code (pass null to clear)
+export async function adminUpdateCouponExpiry(
+  couponId: string,
+  expiresAt: string | null  // DATE string 'YYYY-MM-DD', or null to clear
+): Promise<{ coupon_id: string; code: string; expires_at: string | null }> {
+  const { data, error } = await supabase.rpc('admin_update_coupon_expiry', {
+    p_coupon_id:  couponId,
+    p_expires_at: expiresAt,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { coupon_id: string; code: string; expires_at: string | null };
+}
+
+// Admin: get coupon code stats for a reward (total/used/expired/available)
+export async function getCouponStats(rewardId: string): Promise<CouponStats> {
+  const { data, error } = await supabase.rpc('get_coupon_stats', {
+    p_reward_id: rewardId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as CouponStats;
+}
+
+// Admin: list all coupon codes for a reward (full details)
+export async function getRewardCoupons(rewardId: string): Promise<import('@/types/api').RewardCoupon[]> {
+  const { data, error } = await supabase
+    .from('reward_coupon')
+    .select('id, reward_id, code, is_used, used_by, used_at, expires_at, created_at')
+    .eq('reward_id', rewardId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as import('@/types/api').RewardCoupon[];
 }
 
 export async function deleteReward(id: string): Promise<void> {
@@ -821,4 +970,24 @@ export async function getRecentChats() {
   return Array.from(recentChatsMap.values()).sort((a, b) => 
     new Date(b.last_message.created_at).getTime() - new Date(a.last_message.created_at).getTime()
   );
+}
+
+// ─── Wheel Config Queries ──────────────────────────────────────────
+
+/** Student + Admin: fetch the currently active wheel config */
+export async function getWheelConfig(): Promise<WheelConfig | null> {
+  const { data, error } = await supabase.rpc("get_wheel_config");
+  if (error) throw new Error(normalizeError(error).message);
+  if (!data) return null;
+  const d = data as { id: string; slots: WheelSlot[]; created_at: string };
+  return { id: d.id, slots: d.slots, created_at: d.created_at };
+}
+
+/** Admin: save + activate a new 6-slot wheel configuration */
+export async function adminSaveWheelConfig(slots: WheelSlot[]): Promise<{ config_id: string; message: string }> {
+  const { data, error } = await supabase.rpc("admin_save_wheel_config", {
+    p_slots: slots,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { config_id: string; message: string };
 }

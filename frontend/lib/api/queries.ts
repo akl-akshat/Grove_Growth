@@ -991,3 +991,58 @@ export async function adminSaveWheelConfig(slots: WheelSlot[]): Promise<{ config
   if (error) throw new Error(normalizeError(error).message);
   return data as { config_id: string; message: string };
 }
+
+// ─── Public Profile Queries (parameterized by userId) ─────────────────────────
+
+/** Fetch XP history for any given user (used on public profile pages) */
+export async function getPublicXPHistory(userId: string): Promise<XPHistoryPoint[]> {
+  const { data, error } = await supabase
+    .from("points_transaction")
+    .select("id, amount, type, description, created_at")
+    .eq("user_id", userId)
+    .gt("amount", 0)
+    .order("created_at", { ascending: true });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as XPHistoryPoint[];
+}
+
+/** Fetch skills radar for any given user (used on public profile pages) */
+export async function getPublicSkillsRadar(userId: string): Promise<SkillScore[]> {
+  const [skillsRes, enrollRes] = await Promise.all([
+    supabase.from("skill").select("name"),
+    supabase.from("enrollment").select("task:task_id(skills)").eq("user_id", userId).eq("status", "COMPLETED"),
+  ]);
+
+  const allKnownSkills = (skillsRes.data ?? []).map((row: any) => row.name as string);
+  const enrolledData = enrollRes.data ?? [];
+
+  const counts: Record<string, number> = {};
+  allKnownSkills.forEach((s) => (counts[s] = 0));
+
+  enrolledData.forEach((row: any) => {
+    const taskSkills: string[] = Array.isArray(row.task?.skills) ? row.task.skills : [];
+    taskSkills.forEach((s) => {
+      if (s in counts) counts[s]++;
+      else counts[s] = 1;
+    });
+  });
+
+  const sortedPairs = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  const topArray: SkillScore[] = [];
+  for (let i = 0; i < 5; i++) {
+    if (i < sortedPairs.length) {
+      const [key, count] = sortedPairs[i];
+      topArray.push({ key, label: key.replace(/_/g, " "), score: Math.min(count / MAX_TASKS_PER_SKILL, 1) });
+    } else {
+      topArray.push({ key: `EMPTY_${i}`, label: "-", score: 0 });
+    }
+  }
+
+  let otherCount = 0;
+  for (let i = 5; i < sortedPairs.length; i++) otherCount += sortedPairs[i][1];
+  topArray.push({ key: "OTHER", label: "Other", score: Math.min(otherCount / MAX_TASKS_PER_SKILL, 1) });
+
+  return topArray;
+}

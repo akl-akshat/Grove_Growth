@@ -80,6 +80,8 @@ import {
   expireQuickTasks,
   getWheelConfig,
   adminSaveWheelConfig,
+  getPublicXPHistory,
+  getPublicSkillsRadar,
 } from "@/lib/api/queries";
 import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput } from "@/lib/api/queries";
 import type { QuickTask, WheelConfig, WheelSlot } from "@/types/api";
@@ -1157,6 +1159,50 @@ export function useSaveWheelConfig() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.wheelConfig });
     },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Public Profile Hooks (fetch data for any user by userId)
+// ═══════════════════════════════════════════════════════════════
+
+/** Fetch another user's auth profile (name, college, avatar, etc.) */
+export function usePublicUserProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.publicProfile(userId ?? "__none__"),
+    queryFn:  () => fetchUserProfile(userId!),
+    enabled:  !!userId,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Fetch another user's stats (XP, rank, tasks, badges, streak) */
+export function usePublicUserStats(userId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.publicUserStats(userId ?? "__none__"),
+    queryFn:  () => getUserStats(userId!),
+    enabled:  !!userId,
+    staleTime: 30_000,
+  });
+}
+
+/** Fetch XP history for any user (for the public progression chart) */
+export function usePublicXPHistory(userId: string | undefined) {
+  return useQuery<XPHistoryPoint[]>({
+    queryKey: queryKeys.publicXPHistory(userId ?? "__none__"),
+    queryFn:  () => getPublicXPHistory(userId!),
+    enabled:  !!userId,
+    staleTime: 60_000,
+  });
+}
+
+/** Fetch skills radar for any user (for the public profile skills section) */
+export function usePublicSkillsRadar(userId: string | undefined) {
+  return useQuery<SkillScore[]>({
+    queryKey: queryKeys.publicSkillsRadar(userId ?? "__none__"),
+    queryFn:  () => getPublicSkillsRadar(userId!),
+    enabled:  !!userId,
+    staleTime: 60_000,
   });
 }
 

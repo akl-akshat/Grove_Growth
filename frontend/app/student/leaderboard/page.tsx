@@ -72,11 +72,13 @@ export default function LeaderboardPage() {
               <div
                 key={entry.user_id}
                 onClick={() => {
-                  if (entry.user_id !== userId) {
-                    router.push(`/student/notifications?chat=${entry.user_id}&name=${encodeURIComponent(entry.full_name.replace(/_/g, " "))}&avatar=${encodeURIComponent(entry.avatar_url || "")}`);
+                  if (entry.user_id === userId) {
+                    router.push("/student/profile");
+                  } else {
+                    router.push(`/student/profile/${entry.user_id}`);
                   }
                 }}
-                className={`${p.order} ${p.cardBg} rounded-3xl p-5 md:p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all ${entry.user_id !== userId ? "cursor-pointer" : ""}`}
+                className={`${p.order} ${p.cardBg} rounded-3xl p-5 md:p-10 border ${p.glow || "border-[#222222]/30"} flex flex-col items-center justify-center text-center relative overflow-hidden group hover:scale-[1.02] transition-all cursor-pointer`}
               >
                 <div className={`absolute top-6 left-6 ${p.rankColor} font-black text-5xl opacity-10 italic`}>
                   {String(entry.rank).padStart(2, "0")}
@@ -123,10 +125,10 @@ export default function LeaderboardPage() {
               {nearbyEntries.map((row) => {
                 const isYou = row.user_id === userId;
                 return isYou ? (
-                  <div key={row.user_id} className="flex items-center justify-between p-8 px-10 bg-primary/5 border-y border-primary/20 relative z-10 shadow-[0_0_20px_rgba(204,255,0,0.1)]">
+                  <div key={row.user_id} onClick={() => router.push("/student/profile")} className="flex items-center justify-between p-8 px-10 bg-primary/5 border-y border-primary/20 relative z-10 shadow-[0_0_20px_rgba(204,255,0,0.1)] cursor-pointer group">
                     <div className="flex items-center gap-8">
                       <span className="text-3xl font-black text-primary italic w-8 text-center drop-shadow-[0_0_8px_rgba(204,255,0,0.4)]">{row.rank}</span>
-                      <div className="w-16 h-16 rounded-full border-2 border-primary p-1 shadow-lg shadow-primary/10 bg-[#1a1a1a] flex items-center justify-center flex-shrink-0">
+                      <div className="w-16 h-16 rounded-full border-2 border-primary p-1 shadow-lg shadow-primary/10 bg-[#1a1a1a] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                         <img 
                           src={row.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(row.full_name)}`} 
                           alt="Avatar" 
@@ -135,7 +137,7 @@ export default function LeaderboardPage() {
                         />
                       </div>
                       <div>
-                        <span className="text-xl font-black italic block tracking-tight">{row.full_name.toUpperCase().replace(/_/g, " ")}</span>
+                        <span className="text-xl font-black italic block tracking-tight group-hover:text-primary transition-colors">{row.full_name.toUpperCase().replace(/_/g, " ")}</span>
                         {row.college_name && <span className="text-[0.7rem] text-[#94a3b8] uppercase tracking-[0.2em] font-label font-bold">{row.college_name}</span>}
                       </div>
                     </div>
@@ -145,7 +147,7 @@ export default function LeaderboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <div key={row.user_id} className="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-[#080808]/20">
+                  <div key={row.user_id} onClick={() => router.push(`/student/profile/${row.user_id}`)} className="flex items-center justify-between p-5 px-10 opacity-30 hover:opacity-50 transition-opacity bg-[#080808]/20 cursor-pointer group">
                     <div className="flex items-center gap-8">
                       <span className="text-sm font-black font-label italic w-6 text-center">{row.rank}</span>
                       <div className="w-10 h-10 rounded-full border border-[#222222]/50 bg-[#1a1a1a] flex items-center justify-center overflow-hidden flex-shrink-0">
@@ -202,11 +204,13 @@ export default function LeaderboardPage() {
                     <tr 
                       key={r.user_id} 
                       onClick={() => {
-                        if (!isYou) {
-                          router.push(`/student/notifications?chat=${r.user_id}&name=${encodeURIComponent(r.full_name.replace(/_/g, " "))}&avatar=${encodeURIComponent(r.avatar_url || "")}`);
+                        if (isYou) {
+                          router.push("/student/profile");
+                        } else {
+                          router.push(`/student/profile/${r.user_id}`);
                         }
                       }}
-                      className={`group hover:bg-[#121212]/50 transition-all h-24 ${!isYou ? "cursor-pointer" : ""} ${isYou ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}
+                      className={`group hover:bg-[#121212]/50 transition-all h-24 cursor-pointer ${isYou ? "bg-primary/5 border-l-2 border-l-primary" : ""}`}
                     >
                       <td className="py-4 px-6">
                         <span className={`text-2xl font-black italic ${isYou ? "text-primary" : "text-slate-600 group-hover:text-primary"} transition-colors`}>{String(r.rank).padStart(2, "0")}</span>

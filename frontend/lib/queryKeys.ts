@@ -88,4 +88,10 @@ export const queryKeys = {
 
   // ── Wheel Config ──
   wheelConfig: ["wheel-config"] as const,
+
+  // ── Public Profile (any user, viewed by others) ──
+  publicProfile:     (userId: string) => ["public-profile",      userId] as const,
+  publicUserStats:   (userId: string) => ["public-user-stats",   userId] as const,
+  publicXPHistory:   (userId: string) => ["public-xp-history",   userId] as const,
+  publicSkillsRadar: (userId: string) => ["public-skills-radar", userId] as const,
 } as const;

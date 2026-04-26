@@ -11,7 +11,10 @@ import {
   useCurrentUser,
   useComments,
   useCreateComment,
+  useComments,
+  useCreateComment,
 } from "@/hooks/useSupabase";
+import { useAuthStore } from "@/lib/authStore";
 import type { LeaderboardEntry, CommunityPost, PostComment } from "@/types/api";
 
 // ──────────────────────────────────────────────────────────────────
@@ -46,6 +49,7 @@ const MEDAL = [
 
 function LiveLeaderboard() {
   const { data: entries, isLoading } = useLeaderboard("all", 5);
+  const myUserId = useAuthStore((s) => s.userId);
   const top5 = (entries ?? []).slice(0, 5) as LeaderboardEntry[];
 
   return (
@@ -91,7 +95,7 @@ function LiveLeaderboard() {
             const initial = entry.full_name?.[0]?.toUpperCase() ?? "?";
             const pts = entry.cached_points.toLocaleString();
             return (
-              <div key={entry.user_id} className={`${m.ghost} rounded-2xl p-4 border relative overflow-hidden`}>
+              <Link href={entry.user_id === myUserId ? "/student/profile" : `/student/profile/${entry.user_id}`} key={entry.user_id} className={`${m.ghost} rounded-2xl p-4 border relative overflow-hidden block transition-transform hover:scale-[1.02]`}>
                 <div className="absolute -right-2 -top-2 font-black text-4xl italic opacity-10 select-none" style={{ color: m.rankColor }}>{rankLabel}</div>
                 <div className="flex items-center gap-4 relative z-10">
                   <div className="relative flex-shrink-0">
@@ -101,11 +105,11 @@ function LiveLeaderboard() {
                     </div>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-headline font-bold text-[#f5f6f8] text-sm italic truncate uppercase">{entry.full_name.replace(/\s+/g, "_")}</h3>
+                    <h3 className="font-headline font-bold text-[#f5f6f8] text-sm italic truncate uppercase group-hover:text-primary transition-colors">{entry.full_name.replace(/\s+/g, "_")}</h3>
                     <p className="text-[9px] font-label text-[#94a3b8] uppercase tracking-widest">{pts} pts{entry.college_name ? ` · ${entry.college_name}` : ""}</p>
                   </div>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>
@@ -122,6 +126,7 @@ function InlineComments({ postId }: { postId: string }) {
   const { data: comments = [], isLoading } = useComments(postId);
   const createComment = useCreateComment(postId);
   const { data: me } = useCurrentUser();
+  const myUserId = useAuthStore((s) => s.userId);
 
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -156,15 +161,18 @@ function InlineComments({ postId }: { postId: string }) {
       {!isLoading && comments.map((c: PostComment) => {
         const initial = c.user?.full_name?.[0]?.toUpperCase() ?? "?";
         const name = c.user?.full_name ?? "Student";
+        const profileUrl = c.user_id === myUserId ? "/student/profile" : `/student/profile/${c.user_id}`;
         return (
           <div key={c.id} className="flex items-start gap-3">
-            {c.user?.avatar_url ? (
-              <Image src={c.user.avatar_url} alt={name} width={28} height={28} className="w-7 h-7 rounded-full border border-primary/40 object-cover flex-shrink-0 mt-0.5" />
-            ) : (
-              <div className="w-7 h-7 rounded-full border border-primary/40 bg-[#1a1a1a] flex items-center justify-center text-primary text-xs font-bold flex-shrink-0 mt-0.5">{initial}</div>
-            )}
+            <Link href={profileUrl} className="flex-shrink-0 mt-0.5 hover:scale-105 transition-transform">
+              {c.user?.avatar_url ? (
+                <Image src={c.user.avatar_url} alt={name} width={28} height={28} className="w-7 h-7 rounded-full border border-primary/40 object-cover" />
+              ) : (
+                <div className="w-7 h-7 rounded-full border border-primary/40 bg-[#1a1a1a] flex items-center justify-center text-primary text-xs font-bold">{initial}</div>
+              )}
+            </Link>
             <div className="flex-1 bg-[#0a0a0a] rounded-xl px-3 py-2 border border-[#222222]">
-              <p className="text-[#f5f6f8] text-xs font-bold mb-0.5">{name} <span className="text-[#94a3b8] font-normal">· {timeAgo(c.created_at)}</span></p>
+              <p className="text-[#f5f6f8] text-xs font-bold mb-0.5"><Link href={profileUrl} className="hover:underline hover:text-primary transition-colors">{name}</Link> <span className="text-[#94a3b8] font-normal">· {timeAgo(c.created_at)}</span></p>
               <p className="text-[#d0d4de] text-sm leading-relaxed whitespace-pre-wrap">{c.content}</p>
             </div>
           </div>
@@ -209,9 +217,11 @@ function PostCard({ post }: { post: CommunityPost }) {
 
   const [showComments, setShowComments] = useState(false);
   const [copied, setCopied] = useState(false);
+  const myUserId = useAuthStore((s) => s.userId);
 
   const initial = post.user?.full_name?.[0]?.toUpperCase() ?? "?";
   const name = post.user?.full_name ?? "Student";
+  const profileUrl = post.user_id === myUserId ? "/student/profile" : `/student/profile/${post.user_id}`;
 
   function handleShare() {
     const url = `${window.location.origin}/student/community/${post.id}`;
@@ -226,7 +236,7 @@ function PostCard({ post }: { post: CommunityPost }) {
       <div className="p-6">
         {/* Author */}
         <div className="flex items-center justify-between mb-4">
-          <Link href={`/student/community/${post.id}`} className="flex items-center gap-3 group">
+          <Link href={profileUrl} className="flex items-center gap-3 group">
             {post.user?.avatar_url ? (
               <Image src={post.user.avatar_url} alt={name} width={48} height={48} className="w-12 h-12 rounded-full border-2 border-primary object-cover" />
             ) : (

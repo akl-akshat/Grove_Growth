@@ -11,8 +11,6 @@ import {
   useCurrentUser,
   useComments,
   useCreateComment,
-  useComments,
-  useCreateComment,
 } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
 import type { LeaderboardEntry, CommunityPost, PostComment } from "@/types/api";

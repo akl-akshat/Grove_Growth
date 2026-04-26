@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useCampaigns, useTasks, useCampaignAnalytics, useTaskAnalytics } from "@/hooks/useSupabase";
+import { useCampaigns, useTasks, useCampaignAnalytics, useTaskAnalytics, useUpdateCampaign } from "@/hooks/useSupabase";
 import type { Campaign, Task } from "@/types/api";
 import type { CampaignAnalytics, TaskAnalytics } from "@/lib/api/rpc";
 
@@ -39,6 +39,7 @@ export default function AdminCampaignsPage() {
   const { data: tasks, isLoading: tLoading } = useTasks();
   const { data: campaignAnalytics } = useCampaignAnalytics();
   const { data: taskAnalytics } = useTaskAnalytics();
+  const updateCampaignMut = useUpdateCampaign();
 
   // Build lookup maps for O(1) access
   const campaignAnalyticsMap = new Map<string, CampaignAnalytics>(
@@ -199,7 +200,23 @@ export default function AdminCampaignsPage() {
                         <span className="material-symbols-outlined text-sm text-slate-500">task</span>
                         <span className="text-xs text-slate-400 font-label">{taskCount} tasks</span>
                       </Link>
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3">
+                        {/* Featured toggle */}
+                        <button
+                          onClick={() =>
+                            updateCampaignMut.mutate({ id: c.id, updates: { is_featured: !c.is_featured } })
+                          }
+                          disabled={updateCampaignMut.isPending}
+                          title={c.is_featured ? "Remove from featured" : "Mark as featured"}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+                            c.is_featured
+                              ? "bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/20"
+                              : "bg-white/5 text-slate-500 border-white/5 hover:text-amber-400 hover:border-amber-500/20"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px]">{c.is_featured ? "star" : "star_border"}</span>
+                          {c.is_featured ? "Featured" : "Feature"}
+                        </button>
                         <Link
                           href={`/admin/campaigns/${c.id}/edit`}
                           className="px-3 py-1.5 rounded-lg border border-[#222] text-xs font-bold text-slate-400 hover:text-primary hover:border-primary/50 transition-colors flex items-center gap-1.5"

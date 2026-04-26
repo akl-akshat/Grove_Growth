@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTasks, useCampaigns, useCampaignAnalytics } from "@/hooks/useSupabase";
 import type { Task, Campaign } from "@/types/api";
 import type { CampaignAnalytics } from "@/lib/api/rpc";
+import { FeaturedCampaignCarousel } from "@/components/student/FeaturedCampaignCarousel";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -327,6 +328,11 @@ export default function TaskListPage() {
     };
   }, [filtered]);
 
+  const featuredCampaigns = useMemo(
+    () => (campaigns ?? []).filter((c: Campaign) => c.is_featured && c.status === "ACTIVE"),
+    [campaigns]
+  );
+
   return (
     <div className="min-h-dvh bg-[#0a0a0a] text-slate-100 font-display">
       <div className="flex flex-col min-w-0">
@@ -370,6 +376,15 @@ export default function TaskListPage() {
             </div>
           </div>
         </header>
+
+        {/* ── FEATURED CAMPAIGNS CAROUSEL ── */}
+        {featuredCampaigns.length > 0 && (
+          <FeaturedCampaignCarousel
+            campaigns={featuredCampaigns}
+            tasks={tasks ?? []}
+            analyticsMap={campaignAnalyticsMap}
+          />
+        )}
 
         {/* ── TASK LIST & CAMPAIGNS ── */}
         <section className="px-4 lg:px-8 pb-12 flex flex-col gap-8">

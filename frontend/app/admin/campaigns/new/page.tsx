@@ -25,6 +25,7 @@ export default function CreateCampaignPage() {
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillStr, setNewSkillStr] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleCreateSkill() {
@@ -52,6 +53,7 @@ export default function CreateCampaignPage() {
         status,
         skills,
         image_url: imageUrl ?? null,
+        is_featured: isFeatured,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push("/admin/campaigns"),
@@ -230,6 +232,31 @@ export default function CreateCampaignPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Featured Campaign */}
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="flex items-start gap-4 cursor-pointer select-none">
+            <div className="relative mt-0.5">
+              <input
+                type="checkbox"
+                id="is-featured-checkbox"
+                checked={isFeatured}
+                onChange={(e) => setIsFeatured(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-5 h-5 rounded border border-[#333] bg-[#0a0a0a] peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
+                {isFeatured && <span className="material-symbols-outlined text-black text-[14px] font-bold">check</span>}
+              </div>
+            </div>
+            <div>
+              <p className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1">Featured Campaign</p>
+              <p className="text-white text-sm font-semibold">Show in the Featured Carousel</p>
+              <p className="text-slate-500 text-xs mt-0.5">
+                Featured campaigns appear in the highlighted carousel at the top of the Student Tasks page.
+              </p>
+            </div>
+          </label>
         </div>
 
         {/* Error */}

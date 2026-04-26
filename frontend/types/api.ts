@@ -152,6 +152,7 @@ export interface Campaign {
   skills?: string[];
   bonus_points?: number;
   bonus_xp?: number;
+  is_featured?: boolean;     // admin-selected featured campaigns shown in the carousel
   created_by: string;
   created_at: string;
 }

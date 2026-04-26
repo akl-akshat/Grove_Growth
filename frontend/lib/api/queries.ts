@@ -37,7 +37,7 @@ function throwOnError<T>(result: { data: T | null; error: unknown }): T {
 export async function getCampaigns(status?: string) {
   let query = supabase
     .from("campaign")
-    .select("id, title, description, brand_name, status, start_date, end_date, image_url, created_by, created_at")
+    .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   return throwOnError<Campaign[]>(await query);
@@ -47,7 +47,7 @@ export async function getCampaignById(id: string) {
   return throwOnError<Campaign>(
     await supabase
       .from("campaign")
-      .select("id, title, description, brand_name, status, start_date, end_date, image_url, created_by, created_at")
+      .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at")
       .eq("id", id)
       .single()
   );

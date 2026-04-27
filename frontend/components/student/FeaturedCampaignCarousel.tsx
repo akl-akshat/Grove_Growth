@@ -229,16 +229,18 @@ function CarouselCard({ campaign, tasks, analytics, position, onClick }: Carouse
             </div>
 
             {/* CTA */}
-            <div className="mt-3 pt-3 border-t border-white/5">
-              <Link
-                href={`/student/tasks`}
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-black text-sm font-bold hover:brightness-110 transition-all shadow-[0_0_12px_rgba(204,255,0,0.15)]"
-              >
-                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                View Campaign Tasks
-              </Link>
-            </div>
+            {tasks.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-white/5">
+                <Link
+                  href={`/student/tasks/${tasks[0].id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-black text-sm font-bold hover:brightness-110 transition-all shadow-[0_0_12px_rgba(204,255,0,0.15)]"
+                >
+                  <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+                  Open First Task
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -301,7 +303,7 @@ export function FeaturedCampaignCarousel({ campaigns, tasks, analyticsMap }: Fea
       {/* Carousel stage */}
       <div
         className="relative overflow-visible"
-        style={{ height: "320px" }}
+        style={{ height: "400px" }}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >

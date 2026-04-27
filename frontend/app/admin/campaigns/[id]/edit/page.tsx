@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCampaignById, useUpdateCampaign, useSkills, useCreateSkill } from "@/hooks/useSupabase";
 import type { Campaign } from "@/types/api";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import ImageUpload from "@/components/ui/ImageUpload";
 
 export default function EditCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
   const [skills, setSkills] = useState<string[]>([]);
   const [newSkillStr, setNewSkillStr] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Pre-fill form when campaign loads
@@ -39,6 +41,7 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
       setStatus(campaign.status as any || "DRAFT");
       setSkills(Array.isArray(campaign.skills) ? campaign.skills : []);
       setIsFeatured(campaign.is_featured ?? false);
+      setImageUrl(campaign.image_url ?? null);
     }
   }, [campaign]);
 
@@ -68,6 +71,7 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
           status: status as Campaign["status"],
           skills,
           is_featured: isFeatured,
+          image_url: imageUrl ?? null,
         }
       },
       {
@@ -218,6 +222,20 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
               Add
             </button>
           </div>
+        </div>
+
+        {/* Campaign Banner Image */}
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <ImageUpload
+            label="Campaign Banner Image (optional)"
+            value={imageUrl}
+            onChange={setImageUrl}
+            onClear={() => setImageUrl(null)}
+            folder="campaigns"
+          />
+          <p className="text-[9px] font-label uppercase tracking-widest text-slate-600 mt-2">
+            Recommended: 1200 × 630 px · JPG / PNG / WEBP · max 5 MB
+          </p>
         </div>
 
         {/* Status */}

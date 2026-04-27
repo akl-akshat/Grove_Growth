@@ -394,6 +394,13 @@ export default function CampaignDetailPage({ params }: { params: Promise<{ id: s
                   <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border ${STATUS_STYLES[task.status] ?? STATUS_STYLES.DRAFT}`}>
                     {task.status}
                   </span>
+                  <Link
+                    href={`/admin/tasks/${task.id}/edit`}
+                    className="flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#222222] transition-colors"
+                    title="Edit Task"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </Link>
                 </div>
               </div>
             );

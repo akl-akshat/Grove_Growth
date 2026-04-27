@@ -46,6 +46,7 @@ import {
   createCampaign,
   updateCampaign,
   createTask,
+  updateTask,
   getMyRedemptions,
   getPendingRedemptions,
   getAllRedemptions,
@@ -325,6 +326,20 @@ export function useCreateTask() {
     mutationFn: (data: Parameters<typeof createTask>[0]) => createTask(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys._tasksPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.adminStats });
+    },
+  });
+}
+
+export function useUpdateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof updateTask>[1] }) =>
+      updateTask(id, updates),
+    onSuccess: (_, { id }) => {
+      qc.invalidateQueries({ queryKey: queryKeys._tasksPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.task(id) });
       qc.invalidateQueries({ queryKey: queryKeys._campaignsPrefix });
       qc.invalidateQueries({ queryKey: queryKeys.adminStats });
     },

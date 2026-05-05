@@ -1,0 +1,24 @@
+{
+  "name": "grove-growth-integration-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Integration tests for Grove Growth — hits real Supabase APIs",
+  "scripts": {
+    "test": "jest --verbose --runInBand",
+    "test:backend": "jest --projects=backend  --verbose --runInBand",
+    "test:frontend": "jest --projects=frontend --verbose --runInBand",
+    "test:database": "jest --projects=database --verbose --runInBand",
+    "test:watch": "jest --watch --runInBand"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.99.3",
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.14.2",
+    "@types/uuid": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.5",
+    "typescript": "^5.4.5",
+    "uuid": "^9.0.1"
+  }
+}

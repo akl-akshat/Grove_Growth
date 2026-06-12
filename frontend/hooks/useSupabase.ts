@@ -84,7 +84,18 @@ import {
   getPublicXPHistory,
   getPublicSkillsRadar,
 } from "@/lib/api/queries";
-import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput } from "@/lib/api/queries";
+import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput, ApplicationInput } from "@/lib/api/queries";
+import {
+  submitCampaignApplication,
+  getMyApplications,
+  getMyApplicationForCampaign,
+  getCampaignApplications,
+  reviewApplication,
+  bulkReviewApplications,
+  uploadResume,
+  checkCampaignAccess,
+} from "@/lib/api/queries";
+import type { CampaignApplication } from "@/types/api";
 import type { QuickTask, WheelConfig, WheelSlot } from "@/types/api";
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
@@ -104,7 +115,29 @@ import type {
   NotificationItem,
   CommunityPost,
   PostComment,
+  Session,
+  SessionRegistration,
+  SessionAttendance,
+  SessionAnalytics,
 } from "@/types/api";
+import {
+  getSessions,
+  getPublicAndEnrolledSessions,
+  getSessionById,
+  createSession,
+  updateSession,
+  deleteSession,
+  getMySessionRegistration,
+  registerForSession,
+  cancelSessionRegistration,
+  joinSession,
+  leaveSession,
+  getSessionRegistrations,
+  getSessionAttendanceRecords,
+  getSessionAnalyticsData,
+  exportSessionCSV,
+} from "@/lib/api/sessions";
+import type { CreateSessionInput } from "@/lib/api/sessions";
 
 // ═══════════════════════════════════════════════════════════════
 // useCurrentUser — THE single source for user profile
@@ -1218,6 +1251,282 @@ export function usePublicSkillsRadar(userId: string | undefined) {
     queryFn:  () => getPublicSkillsRadar(userId!),
     enabled:  !!userId,
     staleTime: 60_000,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LIVE SESSIONS
+// ═══════════════════════════════════════════════════════════════
+
+
+/** List sessions for a specific campaign (admin + student) */
+export function useSessions(campaignId?: string) {
+  return useQuery<Session[]>({
+    queryKey: queryKeys.sessions(campaignId),
+    queryFn: () => getSessions(campaignId),
+    staleTime: 30_000,
+  });
+}
+
+/** List all sessions the current student can see (public + enrolled campaigns) */
+export function useStudentSessions() {
+  return useQuery<Session[]>({
+    queryKey: ["student-sessions"] as const,
+    queryFn: getPublicAndEnrolledSessions,
+    staleTime: 30_000,
+    refetchInterval: 60_000, // re-check live status every minute
+  });
+}
+
+/** Single session by ID */
+export function useSessionById(sessionId: string | undefined) {
+  return useQuery<Session>({
+    queryKey: queryKeys.session(sessionId ?? ""),
+    queryFn: () => getSessionById(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Current user's registration status for a specific session */
+export function useMySessionRegistration(sessionId: string | undefined) {
+  return useQuery<SessionRegistration | null>({
+    queryKey: queryKeys.mySessionReg(sessionId ?? ""),
+    queryFn: () => getMySessionRegistration(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 30_000,
+  });
+}
+
+/** Admin: all registrations for a session */
+export function useSessionRegistrations(sessionId: string | undefined) {
+  return useQuery<SessionRegistration[]>({
+    queryKey: queryKeys.sessionRegistration(sessionId ?? ""),
+    queryFn: () => getSessionRegistrations(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 15_000,
+    refetchInterval: 15_000,   // auto-refresh every 15s so admin sees new registrations live
+  });
+}
+
+/** Admin: all attendance records for a session */
+export function useSessionAttendance(sessionId: string | undefined) {
+  return useQuery<SessionAttendance[]>({
+    queryKey: queryKeys.sessionAttendance(sessionId ?? ""),
+    queryFn: () => getSessionAttendanceRecords(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 10_000,
+    refetchInterval: 10_000,   // auto-refresh every 10s so admin sees join/leave in near real-time
+  });
+}
+
+/** Admin: aggregated analytics for a session */
+export function useSessionAnalytics(sessionId: string | undefined) {
+  return useQuery<SessionAnalytics>({
+    queryKey: queryKeys.sessionAnalytics(sessionId ?? ""),
+    queryFn: () => getSessionAnalyticsData(sessionId!),
+    enabled: !!sessionId,
+    staleTime: 60_000,
+  });
+}
+
+// ── Session Mutations ──────────────────────────────────────────
+
+export function useCreateSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateSessionInput) => createSession(input),
+    onSuccess: (_, { campaign_id }) => {
+      qc.invalidateQueries({ queryKey: queryKeys._sessionsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.sessions(campaign_id) });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    },
+  });
+}
+
+export function useUpdateSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      updates,
+    }: {
+      id: string;
+      updates: Parameters<typeof updateSession>[1];
+    }) => updateSession(id, updates),
+    onSuccess: (session) => {
+      qc.invalidateQueries({ queryKey: queryKeys._sessionsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.session(session.id) });
+      qc.invalidateQueries({ queryKey: queryKeys.sessions(session.campaign_id) });
+    },
+  });
+}
+
+export function useDeleteSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteSession(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys._sessionsPrefix });
+    },
+  });
+}
+
+export function useRegisterForSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => registerForSession(sessionId),
+    onSuccess: (_, sessionId) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySessionReg(sessionId) });
+      qc.invalidateQueries({ queryKey: queryKeys._sessionsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.sessionRegistration(sessionId) });
+    },
+  });
+}
+
+export function useCancelSessionRegistration() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => cancelSessionRegistration(sessionId),
+    onSuccess: (_, sessionId) => {
+      qc.invalidateQueries({ queryKey: queryKeys.mySessionReg(sessionId) });
+      qc.invalidateQueries({ queryKey: queryKeys._sessionsPrefix });
+    },
+  });
+}
+
+export function useJoinSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => joinSession(sessionId),
+    onSuccess: (_, sessionId) => {
+      qc.invalidateQueries({ queryKey: queryKeys.sessionAttendance(sessionId) });
+    },
+  });
+}
+
+export function useLeaveSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => leaveSession(sessionId),
+    onSuccess: (_, sessionId) => {
+      qc.invalidateQueries({ queryKey: queryKeys.sessionAttendance(sessionId) });
+      qc.invalidateQueries({ queryKey: queryKeys.sessionAnalytics(sessionId) });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Campaign Applications (Selective Programs)
+// ═══════════════════════════════════════════════════════════════
+
+/** Student: get all my applications (My Programs dashboard) */
+export function useMyApplications() {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.myApplications,
+    queryFn: getMyApplications,
+    enabled: !!userId,
+    staleTime: 30_000,
+  });
+}
+
+/** Student: get my application status for a specific campaign */
+export function useMyApplicationForCampaign(campaignId: string | undefined) {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.myApplicationForCampaign(campaignId ?? ""),
+    queryFn: () => getMyApplicationForCampaign(campaignId!),
+    enabled: !!userId && !!campaignId,
+    staleTime: 30_000,
+  });
+}
+
+/** Admin: get all applications for a campaign */
+export function useCampaignApplications(campaignId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.campaignApplications(campaignId ?? ""),
+    queryFn: () => getCampaignApplications(campaignId!),
+    enabled: !!campaignId,
+    staleTime: 15_000,
+  });
+}
+
+/** Student: submit a new application */
+export function useSubmitApplication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ApplicationInput) => submitCampaignApplication(input),
+    onSuccess: (_, input) => {
+      qc.invalidateQueries({ queryKey: queryKeys.myApplications });
+      qc.invalidateQueries({ queryKey: queryKeys.myApplicationForCampaign(input.campaign_id) });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
+      qc.invalidateQueries({ queryKey: queryKeys.unreadCount });
+    },
+  });
+}
+
+/** Admin: review a single application (accept or reject) */
+export function useReviewApplication() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: ({
+      applicationId,
+      action,
+      campaignId,
+    }: {
+      applicationId: string;
+      action: "SELECTED" | "REJECTED";
+      campaignId: string;
+    }) => reviewApplication(applicationId, action, userId!),
+    onSuccess: (_, { campaignId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.campaignApplications(campaignId) });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
+    },
+  });
+}
+
+/** Admin: bulk review multiple applications */
+export function useBulkReviewApplications() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: ({
+      applicationIds,
+      action,
+      campaignId,
+    }: {
+      applicationIds: string[];
+      action: "SELECTED" | "REJECTED";
+      campaignId: string;
+    }) => bulkReviewApplications(applicationIds, action, userId!),
+    onSuccess: (_, { campaignId }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.campaignApplications(campaignId) });
+      qc.invalidateQueries({ queryKey: queryKeys._notificationsPrefix });
+    },
+  });
+}
+
+/** Student: check if current user can access campaign's internal content */
+export function useCampaignAccess(campaignId: string | undefined) {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery({
+    queryKey: queryKeys.campaignAccess(campaignId ?? ""),
+    queryFn: () => checkCampaignAccess(campaignId!),
+    enabled: !!userId && !!campaignId,
+    staleTime: 60_000,
+  });
+}
+
+/** Student: upload resume for an application */
+export function useUploadResume() {
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: ({ campaignId, file }: { campaignId: string; file: File }) =>
+      uploadResume(userId!, campaignId, file),
   });
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { useTasks, useCampaigns, useCampaignAnalytics } from "@/hooks/useSupabase";
+import { useTasks, useCampaigns, useCampaignAnalytics, useMyApplicationForCampaign } from "@/hooks/useSupabase";
 import type { Task, Campaign } from "@/types/api";
 import type { CampaignAnalytics } from "@/lib/api/rpc";
 import { FeaturedCampaignCarousel } from "@/components/student/FeaturedCampaignCarousel";
@@ -10,15 +10,15 @@ import { FeaturedCampaignCarousel } from "@/components/student/FeaturedCampaignC
 // ── Helpers ──────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<string, { label: string; pill: string }> = {
-  ACTIVE:    { label: "Active",    pill: "bg-primary/10 text-primary border border-primary/20" },
-  COMPLETED: { label: "Closed",    pill: "bg-white/5 text-slate-500 border border-white/5" },
-  ARCHIVED:  { label: "Archived",  pill: "bg-white/5 text-slate-500 border border-white/5" },
-  DRAFT:     { label: "Draft",     pill: "bg-orange-500/10 text-orange-500 border border-orange-500/20" },
+  ACTIVE: { label: "Active", pill: "bg-primary/10 text-primary border border-primary/20" },
+  COMPLETED: { label: "Closed", pill: "bg-white/5 text-slate-500 border border-white/5" },
+  ARCHIVED: { label: "Archived", pill: "bg-white/5 text-slate-500 border border-white/5" },
+  DRAFT: { label: "Draft", pill: "bg-orange-500/10 text-orange-500 border border-orange-500/20" },
 };
 
 const SUBMISSION_LABELS: Record<string, { label: string; icon: string }> = {
   FILE: { label: "File Upload", icon: "upload_file" },
-  URL:  { label: "Public URL",  icon: "link" },
+  URL: { label: "Public URL", icon: "link" },
   FORM: { label: "In-App Form", icon: "quiz" },
 };
 
@@ -39,10 +39,10 @@ function deadlineInfo(deadline: string | null): { text: string; note: string; co
 
 function TaskCard({ task }: { task: Task }) {
   const sub = SUBMISSION_LABELS[task.submission_type] ?? { label: task.submission_type, icon: "description" };
-  const dl  = deadlineInfo(task.deadline);
-  const st  = STATUS_CONFIG[task.status] ?? STATUS_CONFIG.DRAFT;
+  const dl = deadlineInfo(task.deadline);
+  const st = STATUS_CONFIG[task.status] ?? STATUS_CONFIG.DRAFT;
   const enrolled = task.enrollment_count ?? 0;
-  const maxCap   = task.max_capacity ?? 0;
+  const maxCap = task.max_capacity ?? 0;
   const capacityPct = maxCap > 0 ? (enrolled / maxCap) * 100 : 0;
 
   return (
@@ -74,7 +74,7 @@ function TaskCard({ task }: { task: Task }) {
           ))}
         </div>
       )}
-      
+
       {/* Spacer to push footer to bottom if no skills */}
       {!((task as any).skills?.length) && <div className="mt-auto" />}
 
@@ -117,6 +117,14 @@ function TaskCard({ task }: { task: Task }) {
   );
 }
 
+// ── Selective Campaign Gate ───────────────────────────────────────
+
+const APP_STATUS_CONFIG: Record<string, { label: string; icon: string; class: string }> = {
+  PENDING:  { label: "Under Review",   icon: "hourglass_top",    class: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
+  SELECTED: { label: "Selected! 🎉",   icon: "workspace_premium", class: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
+  REJECTED: { label: "Not Selected",   icon: "do_not_disturb",   class: "bg-rose-500/10 text-rose-400 border-rose-500/20" },
+};
+
 // ── Campaign Accordion Container ─────────────────────────────────
 
 function CampaignGroupCard({
@@ -132,10 +140,18 @@ function CampaignGroupCard({
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Selective program gate
+  const isSelective = campaign?.campaign_type === "SELECTIVE";
+  const { data: myApp, isLoading: appLoading } = useMyApplicationForCampaign(
+    isSelective ? campaignId : undefined
+  );
+  const appStatus = myApp?.status ?? null;
+  const isAccessible = !isSelective || appStatus === "SELECTED";
+
   const cTitle = campaign?.title ?? campaignTasks[0]?.campaign?.title ?? "Unknown Campaign";
   const cStatus = campaign?.status ?? "ACTIVE";
   const cDesc = campaign?.description ?? "No description available for this campaign.";
-  
+
   const cSkills = campaign?.skills ?? [];
   const cBonusPoints = campaign?.bonus_points ?? 0;
   const cBonusXp = campaign?.bonus_xp ?? 0;
@@ -163,39 +179,45 @@ function CampaignGroupCard({
           />
         )}
         <div className="flex flex-col gap-4 p-5 lg:p-6">
-          
-          <div className="flex items-start justify-between gap-4">
-             <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 flex-wrap mb-2">
-                  <h3 className="text-xl lg:text-2xl font-extrabold text-white tracking-tight truncate">{cTitle}</h3>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest ${STATUS_CONFIG[cStatus]?.pill ?? STATUS_CONFIG.ACTIVE.pill}`}>
-                    {STATUS_CONFIG[cStatus]?.label ?? cStatus}
-                  </span>
-                </div>
-                
-                <p className="text-slate-400 text-sm leading-relaxed mb-4 line-clamp-2">
-                  {cDesc}
-                </p>
-                
-                {/* Campaign Skills */}
-                {cSkills.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {cSkills.map((s) => (
-                      <span key={s} className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary/10 text-primary border border-primary/20">
-                        {s.replace("_", " ")}
-                      </span>
-                    ))}
-                  </div>
-                )}
-             </div>
 
-             {/* Right side: Expand Arrow & Task Count */}
-             <div className="flex flex-col items-end gap-3 flex-shrink-0">
-               <div className="flex items-center justify-center w-9 h-9 rounded-full bg-white/5 border border-white/5 text-slate-400 group-hover/card:text-primary group-hover/card:bg-primary/10 group-hover/card:border-primary/20 transition-all shadow-sm">
-                  <span className={`material-symbols-outlined transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
-               </div>
-               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{campaignTasks.length} Task{campaignTasks.length !== 1 ? 's' : ''}</span>
-             </div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-3 flex-wrap mb-2">
+                <h3 className="text-xl lg:text-2xl font-extrabold text-white tracking-tight truncate">{cTitle}</h3>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest ${STATUS_CONFIG[cStatus]?.pill ?? STATUS_CONFIG.ACTIVE.pill}`}>
+                  {STATUS_CONFIG[cStatus]?.label ?? cStatus}
+                </span>
+                {isSelective && (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-violet-500/10 text-violet-400 border border-violet-500/20 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">how_to_reg</span>
+                    Selective
+                  </span>
+                )}
+              </div>
+
+              <p className="text-slate-400 text-sm leading-relaxed mb-4 line-clamp-2">
+                {cDesc}
+              </p>
+
+              {/* Campaign Skills */}
+              {cSkills.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {cSkills.map((s) => (
+                    <span key={s} className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary/10 text-primary border border-primary/20">
+                      {s.replace("_", " ")}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right side: Expand Arrow & Task Count */}
+            <div className="flex flex-col items-end gap-3 flex-shrink-0">
+              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-white/5 border border-white/5 text-slate-400 group-hover/card:text-primary group-hover/card:bg-primary/10 group-hover/card:border-primary/20 transition-all shadow-sm">
+                <span className={`material-symbols-outlined transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+              </div>
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{campaignTasks.length} Task{campaignTasks.length !== 1 ? 's' : ''}</span>
+            </div>
           </div>
 
           {/* ── Engagement strip — always shown when analytics available ── */}
@@ -227,7 +249,7 @@ function CampaignGroupCard({
             </div>
           )}
 
-          
+
           {/* Completion Bonus Banner */}
           {hasBonus && (
             <div className="bg-[#0a0a0a]/50 backdrop-blur-sm border border-primary/20 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-primary/5 mt-1 border-dashed">
@@ -254,13 +276,66 @@ function CampaignGroupCard({
         </div>
       </button>
 
-      {/* Expandable Task List */}
-      <div 
+      {/* Expandable Task List OR Selective Gate */}
+      <div
         className={`transition-[max-height,opacity,margin] duration-300 ease-in-out overflow-hidden z-0 ${isExpanded ? "max-h-[5000px] opacity-100" : "max-h-0 opacity-0"}`}
       >
-        <div className="p-4 bg-black/20 grid grid-cols-1 md:grid-cols-2 gap-3">
-          {campaignTasks.map(task => <TaskCard key={task.id} task={task} />)}
-        </div>
+        {isSelective && !isAccessible ? (
+          /* ─ Selective gate: not yet selected ─ */
+          <div className="p-6 bg-black/20">
+            {!appStatus ? (
+              /* Never applied */
+              <div className="bg-[#141414] border border-violet-500/20 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                <div className="flex-1">
+                  <p className="font-bold text-white mb-1">Application Required</p>
+                  <p className="text-slate-400 text-sm">This is a selective ambassador program. You need to apply and be accepted to access tasks.</p>
+                  {campaign?.eligibility_criteria && (
+                    <p className="text-slate-500 text-xs mt-2 border-l-2 border-violet-500/30 pl-3">{campaign.eligibility_criteria}</p>
+                  )}
+                </div>
+                <Link
+                  href={`/student/programs/${campaignId}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex-shrink-0 flex items-center gap-2 bg-primary text-black font-bold px-5 py-3 rounded-xl text-sm hover:brightness-110 transition-all shadow-[0_0_15px_rgba(204,255,0,0.15)]"
+                >
+                  <span className="material-symbols-outlined text-base">how_to_reg</span>
+                  Apply Now
+                </Link>
+              </div>
+            ) : (
+              /* Applied — show status */
+              (() => {
+                const st = APP_STATUS_CONFIG[appStatus!] ?? APP_STATUS_CONFIG.PENDING;
+                return (
+                  <div className={`${st.class} border rounded-2xl p-5 flex items-center gap-4`}>
+                    <span className="material-symbols-outlined text-2xl">{st.icon}</span>
+                    <div className="flex-1">
+                      <p className="font-bold">{st.label}</p>
+                      {appStatus === "PENDING" && (
+                        <p className="text-sm opacity-80 mt-0.5">Your application is under review. You'll be notified once a decision is made.</p>
+                      )}
+                      {appStatus === "REJECTED" && (
+                        <p className="text-sm opacity-80 mt-0.5">You were not selected for this program this time.</p>
+                      )}
+                    </div>
+                    <Link
+                      href={`/student/programs/${campaignId}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-xs font-bold uppercase tracking-wider opacity-70 hover:opacity-100 transition-opacity"
+                    >
+                      View →
+                    </Link>
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        ) : (
+          /* OPEN or SELECTED — show tasks */
+          <div className="p-4 bg-black/20 grid grid-cols-1 md:grid-cols-2 gap-3">
+            {campaignTasks.map(task => <TaskCard key={task.id} task={task} />)}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -288,12 +363,12 @@ export default function TaskListPage() {
   // Client-side search & dropdown filter
   const filtered = useMemo(() => {
     let result = tasks ?? [];
-    
+
     // Explicit Campaign Filter (fallback if API doesn't filter perfectly)
     if (campaignFilter) {
       result = result.filter(t => t.campaign_id === campaignFilter);
     }
-    
+
     // Search textual filter
     const lowerSearch = search.toLowerCase();
     if (lowerSearch) {
@@ -304,13 +379,19 @@ export default function TaskListPage() {
           (t.description ?? "").toLowerCase().includes(lowerSearch)
       );
     }
-    
+
     return result;
   }, [tasks, search, campaignFilter]);
 
-  // Group tasks by campaign
+  // Group tasks by campaign (including campaigns with 0 tasks)
   const { campaignGroups, independentTasks } = useMemo(() => {
     const byCamp: Record<string, Task[]> = {};
+    
+    // Initialize with all active campaigns so they show up even with 0 tasks
+    (campaigns ?? []).forEach(c => {
+      byCamp[c.id] = [];
+    });
+
     const independent: Task[] = [];
 
     filtered.forEach(task => {
@@ -322,11 +403,27 @@ export default function TaskListPage() {
       }
     });
 
+    // If search filter is active, exclude empty groups unless the campaign matches search
+    let groups = Object.entries(byCamp);
+    if (search || campaignFilter) {
+      groups = groups.filter(([campaignId, campTasks]) => {
+        if (campTasks.length > 0) return true;
+        const c = campaigns?.find(camp => camp.id === campaignId);
+        if (!c) return false;
+        if (campaignFilter && c.id !== campaignFilter) return false;
+        if (search) {
+          const lowerSearch = search.toLowerCase();
+          return c.title.toLowerCase().includes(lowerSearch) || (c.description ?? "").toLowerCase().includes(lowerSearch);
+        }
+        return true;
+      });
+    }
+
     return {
-      campaignGroups: Object.entries(byCamp),
+      campaignGroups: groups,
       independentTasks: independent
     };
-  }, [filtered]);
+  }, [filtered, campaigns, search, campaignFilter]);
 
   const featuredCampaigns = useMemo(
     () => (campaigns ?? []).filter((c: Campaign) => c.is_featured && c.status === "ACTIVE"),
@@ -343,7 +440,7 @@ export default function TaskListPage() {
               <h2 className="text-2xl lg:text-4xl font-extrabold text-white tracking-tight">Campaign Tasks</h2>
               <p className="text-slate-400 mt-1 text-sm lg:text-base">Browse and enroll in open campaigns to earn rewards and XP.</p>
             </div>
-            
+
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               {/* Search */}
               <div className="relative group flex-1 sm:flex-none">
@@ -388,7 +485,7 @@ export default function TaskListPage() {
 
         {/* ── TASK LIST & CAMPAIGNS ── */}
         <section className="px-4 lg:px-8 pb-12 flex flex-col gap-8">
-          
+
           {/* Loading */}
           {isLoading && (
             <div className="flex flex-col items-center justify-center gap-3 py-24">
@@ -423,10 +520,10 @@ export default function TaskListPage() {
                 const campaign = campaigns?.find((c: Campaign) => c.id === campaignId);
                 const analytics = campaignAnalyticsMap.get(campaignId);
                 return (
-                  <CampaignGroupCard 
-                    key={campaignId} 
-                    campaignId={campaignId} 
-                    campaignTasks={campaignTasks} 
+                  <CampaignGroupCard
+                    key={campaignId}
+                    campaignId={campaignId}
+                    campaignTasks={campaignTasks}
                     campaign={campaign}
                     analytics={analytics}
                   />

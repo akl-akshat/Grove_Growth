@@ -155,6 +155,44 @@ export interface Campaign {
   is_featured?: boolean;     // admin-selected featured campaigns shown in the carousel
   created_by: string;
   created_at: string;
+  // Selective Ambassador Program fields (nullable on OPEN campaigns)
+  campaign_type?: "OPEN" | "SELECTIVE";       // defaults to OPEN
+  eligibility_criteria?: string | null;        // free-text eligibility rules
+  max_participants?: number | null;            // cap for SELECTIVE programs
+  application_deadline?: string | null;        // TIMESTAMPTZ — last date to apply
+}
+
+// ─── Campaign Application ────────────────────────────────────────
+
+export type ApplicationStatus = "PENDING" | "SELECTED" | "REJECTED";
+
+export interface CampaignApplication {
+  id: string;
+  campaign_id: string;
+  user_id: string;
+  // Social / portfolio
+  instagram_profile: string | null;
+  instagram_followers: number | null;
+  linkedin_profile: string | null;
+  linkedin_followers: number | null;
+  portfolio_url: string | null;
+  resume_url: string | null;
+  motivation: string;
+  previous_experience: string | null;
+  // Review state
+  status: ApplicationStatus;
+  applied_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  // Joined fields (from RPCs)
+  campaign_title?: string;
+  campaign_type?: string;
+  campaign_image_url?: string | null;
+  campaign_status?: string;
+  // Admin view — joined user fields
+  full_name?: string;
+  email?: string;
+  avatar_url?: string | null;
 }
 
 export interface Task {
@@ -464,4 +502,71 @@ export interface PostComment {
     full_name: string;
     avatar_url: string | null;
   };
+}
+
+// ─── Live Sessions ────────────────────────────────────────────────
+
+export type SessionStatus     = 'UPCOMING' | 'LIVE' | 'COMPLETED' | 'CANCELLED';
+export type SessionVisibility = 'PUBLIC' | 'CAMPAIGN_ONLY' | 'PROGRAM_ONLY';
+export type AttendanceStatus  = 'ATTENDED' | 'PARTIAL' | 'ABSENT';
+
+export interface Session {
+  id: string;
+  campaign_id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  banner_url: string | null;
+  meeting_link: string | null;
+  start_time: string;        // TIMESTAMPTZ ISO string
+  end_time: string;          // TIMESTAMPTZ ISO string
+  status: SessionStatus;
+  visibility: SessionVisibility;
+  created_by: string;
+  created_at: string;
+  // Joined (optional)
+  campaign?: Pick<Campaign, 'id' | 'title'>;
+  registration_count?: number;   // from count subquery
+}
+
+export interface SessionRegistration {
+  id: string;
+  session_id: string;
+  user_id: string;
+  registered_at: string;
+  status: string;             // 'REGISTERED' | 'CANCELLED'
+  // Joined
+  user?: {
+    id: string;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+  };
+  session?: Session;
+}
+
+export interface SessionAttendance {
+  id: string;
+  session_id: string;
+  user_id: string;
+  joined_at: string | null;
+  left_at: string | null;
+  duration_minutes: number | null;
+  attendance_status: AttendanceStatus | null;
+  // Joined
+  user?: {
+    id: string;
+    full_name: string;
+    email: string;
+    avatar_url: string | null;
+  };
+}
+
+export interface SessionAnalytics {
+  session_id: string;
+  title: string;
+  total_registrations: number;
+  total_attendees: number;
+  attendance_percentage: number;
+  avg_duration_minutes: number | null;
 }

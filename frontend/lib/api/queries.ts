@@ -37,7 +37,7 @@ function throwOnError<T>(result: { data: T | null; error: unknown }): T {
 export async function getCampaigns(status?: string) {
   let query = supabase
     .from("campaign")
-    .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at")
+    .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at, campaign_type, eligibility_criteria, max_participants, application_deadline")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   return throwOnError<Campaign[]>(await query);
@@ -47,7 +47,7 @@ export async function getCampaignById(id: string) {
   return throwOnError<Campaign>(
     await supabase
       .from("campaign")
-      .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at")
+      .select("id, title, description, brand_name, status, start_date, end_date, image_url, is_featured, created_by, created_at, campaign_type, eligibility_criteria, max_participants, application_deadline")
       .eq("id", id)
       .single()
   );
@@ -1040,9 +1040,142 @@ export async function getPublicSkillsRadar(userId: string): Promise<SkillScore[]
     }
   }
 
-  let otherCount = 0;
-  for (let i = 5; i < sortedPairs.length; i++) otherCount += sortedPairs[i][1];
-  topArray.push({ key: "OTHER", label: "Other", score: Math.min(otherCount / MAX_TASKS_PER_SKILL, 1) });
-
   return topArray;
+}
+
+// ─── Campaign Application API ────────────────────────────────
+
+import type { CampaignApplication } from "@/types/api";
+
+export interface ApplicationInput {
+  campaign_id: string;
+  instagram_profile?: string;
+  instagram_followers?: number;
+  linkedin_profile?: string;
+  linkedin_followers?: number;
+  portfolio_url?: string;
+  resume_url?: string;
+  motivation: string;
+  previous_experience?: string;
+}
+
+/** Student: submit a new application for a selective campaign */
+export async function submitCampaignApplication(
+  input: ApplicationInput
+): Promise<CampaignApplication> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { data, error } = await supabase
+    .from("campaign_application")
+    .insert({ ...input, user_id: user.id })
+    .select()
+    .single();
+
+  if (error) throw new Error(normalizeError(error).message);
+
+  // Notify student of receipt
+  await supabase.from("notification").insert({
+    user_id: user.id,
+    type: "SYSTEM",
+    title: "Application Submitted ✅",
+    message: "Your application has been received and is under review. We'll notify you once a decision is made.",
+    reference_id: input.campaign_id,
+    reference_type: "campaign",
+  });
+
+  return data as CampaignApplication;
+}
+
+/** Student: get my application for a specific campaign (null if not applied) */
+export async function getMyApplicationForCampaign(
+  campaignId: string
+): Promise<CampaignApplication | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from("campaign_application")
+    .select("*")
+    .eq("campaign_id", campaignId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as CampaignApplication | null;
+}
+
+/** Student: get all my applications (My Programs page) */
+export async function getMyApplications(): Promise<CampaignApplication[]> {
+  const { data, error } = await supabase.rpc("get_my_applications");
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as CampaignApplication[];
+}
+
+/** Admin: get all applications for a campaign */
+export async function getCampaignApplications(
+  campaignId: string
+): Promise<CampaignApplication[]> {
+  const { data, error } = await supabase.rpc("get_campaign_applications", {
+    p_campaign_id: campaignId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []) as CampaignApplication[];
+}
+
+/** Admin: review a single application */
+export async function reviewApplication(
+  applicationId: string,
+  action: "SELECTED" | "REJECTED",
+  adminId: string
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_review_applications", {
+    p_application_ids: [applicationId],
+    p_action: action,
+    p_admin_id: adminId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+}
+
+/** Admin: bulk review multiple applications */
+export async function bulkReviewApplications(
+  applicationIds: string[],
+  action: "SELECTED" | "REJECTED",
+  adminId: string
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_review_applications", {
+    p_application_ids: applicationIds,
+    p_action: action,
+    p_admin_id: adminId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+}
+
+/** Upload resume to Supabase Storage — returns public URL */
+export async function uploadResume(
+  userId: string,
+  campaignId: string,
+  file: File
+): Promise<string> {
+  const ext = file.name.split(".").pop() ?? "pdf";
+  const filePath = `${userId}/${campaignId}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("applications")
+    .upload(filePath, file, { cacheControl: "3600", upsert: true });
+  if (error) throw new Error(normalizeError(error).message);
+
+  // Return signed URL (private bucket)
+  const { data: signed } = await supabase.storage
+    .from("applications")
+    .createSignedUrl(filePath, 60 * 60 * 24 * 30); // 30 days
+  return signed?.signedUrl ?? filePath;
+}
+
+/** Check if current user can access a campaign's internal content */
+export async function checkCampaignAccess(campaignId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_campaign_accessible", {
+    p_campaign_id: campaignId,
+  });
+  if (error) return false; // fail closed
+  return data as boolean;
 }

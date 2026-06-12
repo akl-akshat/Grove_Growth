@@ -8,14 +8,18 @@ import { useAuthStore } from "@/lib/authStore";
 
 // ── Nav item definitions ─────────────────────────────────────────
 const PRIMARY_NAV = [
-  { href: "/student/dashboard",    icon: "dashboard",   label: "Dashboard" },
-  { href: "/student/tasks",        icon: "task_alt",    label: "Campaigns" },
-  { href: "/student/quick-tasks",  icon: "flash_on",    label: "Quick" },
-  { href: "/student/rewards",      icon: "redeem",      label: "Market" },
+  { href: "/student/dashboard",    icon: "dashboard",          label: "Dashboard" },
+  { href: "/student/tasks",        icon: "task_alt",           label: "Campaigns" },
+  { href: "/student/programs",     icon: "workspace_premium",  label: "Programs" },
+  { href: "/student/sessions",     icon: "videocam",           label: "Sessions" },
+  { href: "/student/rewards",      icon: "redeem",             label: "Market" },
 ];
 
 const MORE_NAV = [
-  { href: "/student/leaderboard",  icon: "leaderboard",   label: "Leaderboard" },
+  { href: "/student/sessions",      icon: "videocam",      label: "Live Sessions" },
+  { href: "/student/programs",      icon: "workspace_premium", label: "Programs" },
+  { href: "/student/quick-tasks",   icon: "flash_on",      label: "Quick Tasks" },
+  { href: "/student/leaderboard",   icon: "leaderboard",   label: "Leaderboard" },
   { href: "/student/spin",          icon: "casino",        label: "Daily Spin" },
   { href: "/student/community",     icon: "group",         label: "Community" },
   { href: "/student/profile",       icon: "person",        label: "Profile" },

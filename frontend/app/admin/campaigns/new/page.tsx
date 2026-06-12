@@ -27,6 +27,11 @@ export default function CreateCampaignPage() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isFeatured, setIsFeatured] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Selective program fields
+  const [campaignType, setCampaignType] = useState<"OPEN" | "SELECTIVE">("OPEN");
+  const [eligibilityCriteria, setEligibilityCriteria] = useState("");
+  const [maxParticipants, setMaxParticipants] = useState<string>("");
+  const [applicationDeadline, setApplicationDeadline] = useState<Date | null>(null);
 
   function handleCreateSkill() {
     if (!newSkillStr.trim()) return;
@@ -54,6 +59,10 @@ export default function CreateCampaignPage() {
         skills,
         image_url: imageUrl ?? null,
         is_featured: isFeatured,
+        campaign_type: campaignType,
+        eligibility_criteria: campaignType === "SELECTIVE" ? (eligibilityCriteria.trim() || null) : null,
+        max_participants: campaignType === "SELECTIVE" && maxParticipants ? parseInt(maxParticipants) : null,
+        application_deadline: campaignType === "SELECTIVE" && applicationDeadline ? applicationDeadline.toISOString() : null,
       } as Parameters<typeof createMutation.mutate>[0],
       {
         onSuccess: () => router.push("/admin/campaigns"),
@@ -232,6 +241,70 @@ export default function CreateCampaignPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Campaign Mode — OPEN or SELECTIVE */}
+        <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6">
+          <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-1 block">Campaign Mode</label>
+          <p className="text-[9px] text-slate-600 font-label uppercase tracking-widest mb-4">Open = anyone can enroll · Selective = students must apply and be approved</p>
+          <div className="flex gap-3 mb-4">
+            {(["OPEN", "SELECTIVE"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setCampaignType(t)}
+                className={`px-5 py-2.5 rounded-xl text-sm font-bold border transition-all flex items-center gap-2 ${
+                  campaignType === t
+                    ? t === "SELECTIVE"
+                      ? "bg-violet-500/10 text-violet-400 border-violet-500/20"
+                      : "bg-primary/10 text-primary border-primary/20"
+                    : "bg-[#0a0a0a] text-[#94a3b8] border-[#222222] hover:border-[#333333]"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  {t === "OPEN" ? "lock_open" : "how_to_reg"}
+                </span>
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {/* Selective-only fields */}
+          {campaignType === "SELECTIVE" && (
+            <div className="space-y-4 pt-4 border-t border-[#222222]">
+              <div>
+                <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-2 block">Eligibility Criteria</label>
+                <textarea
+                  value={eligibilityCriteria}
+                  onChange={(e) => setEligibilityCriteria(e.target.value)}
+                  rows={3}
+                  placeholder="e.g. Must be a 2nd+ year student with a public Instagram account with 1K+ followers..."
+                  className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm resize-none"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-2 block">Max Participants</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={maxParticipants}
+                    onChange={(e) => setMaxParticipants(e.target.value)}
+                    placeholder="e.g. 50"
+                    className="w-full bg-[#0a0a0a] border border-[#222222] rounded-xl p-4 text-[#f5f6f8] placeholder:text-[#94a3b8]/50 focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="font-label text-[10px] uppercase tracking-widest text-[#94a3b8] mb-2 block">Application Deadline</label>
+                  <DateTimePicker
+                    value={applicationDeadline}
+                    onChange={setApplicationDeadline}
+                    placeholder="Pick deadline"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Featured Campaign */}

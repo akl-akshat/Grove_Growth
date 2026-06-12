@@ -7,6 +7,7 @@ import {
   useEnrollmentForTask,
   useEnrollInTask,
   useSubmissionForEnrollment,
+  useCampaignAccess,
 } from "@/hooks/useSupabase";
 
 // ── Task Image Slideshow ──────────────────────────────────────────
@@ -160,6 +161,10 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
   // Fetch the submission for this enrollment (if any) — polls every 30s
   const { data: submission } = useSubmissionForEnrollment(enrollment?.id);
 
+  // Campaign access check (runs after task loads; returns true for OPEN campaigns via RPC)
+  const campaignId = task?.campaign_id;
+  const { data: hasAccess, isLoading: accessLoading } = useCampaignAccess(campaignId);
+
   // Derived state
   const isEnrolled        = !!enrollment;
   const enrollmentStatus  = enrollment?.status ?? null;
@@ -190,6 +195,35 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
             className="text-primary text-sm font-label uppercase tracking-widest hover:brightness-125 transition-all"
           >
             ← Back to Tasks
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Selective access gate ──
+  if (!accessLoading && hasAccess === false) {
+    return (
+      <main className="p-6 lg:p-12 pb-24">
+        <div className="flex items-center gap-2 text-[#94a3b8] text-sm mb-8 font-label">
+          <Link href="/student/tasks" className="hover:text-primary transition-colors">Campaign Tasks</Link>
+          <span className="material-symbols-outlined text-sm">chevron_right</span>
+          <span className="text-[#f5f6f8]">{task.title}</span>
+        </div>
+        <div className="max-w-lg mx-auto bg-[#141414] border border-violet-500/20 rounded-2xl p-10 text-center">
+          <div className="w-16 h-16 rounded-full bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto mb-5">
+            <span className="material-symbols-outlined text-violet-400 text-3xl">lock</span>
+          </div>
+          <h2 className="font-accent text-xl font-bold uppercase tracking-tight mb-2">Access Restricted</h2>
+          <p className="text-slate-400 text-sm mb-6">
+            This task belongs to a selective ambassador program. You must be accepted into the program to access its tasks.
+          </p>
+          <Link
+            href={`/student/programs/${campaignId}`}
+            className="inline-flex items-center gap-2 bg-primary text-black font-bold px-6 py-3 rounded-xl text-sm hover:brightness-110 transition-all shadow-[0_0_15px_rgba(204,255,0,0.15)]"
+          >
+            <span className="material-symbols-outlined text-base">how_to_reg</span>
+            View Program &amp; Apply
           </Link>
         </div>
       </main>

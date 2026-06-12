@@ -94,4 +94,21 @@ export const queryKeys = {
   publicUserStats:   (userId: string) => ["public-user-stats",   userId] as const,
   publicXPHistory:   (userId: string) => ["public-xp-history",   userId] as const,
   publicSkillsRadar: (userId: string) => ["public-skills-radar", userId] as const,
+
+  // ── Live Sessions ──
+  _sessionsPrefix:      ["sessions"] as const,
+  sessions:             (campaignId?: string) => ["sessions", campaignId ?? "all"] as const,
+  session:              (sessionId: string)   => ["session",  sessionId] as const,
+  sessionRegistration:  (sessionId: string)   => ["session-reg",        sessionId] as const,
+  sessionAttendance:    (sessionId: string)   => ["session-attendance",  sessionId] as const,
+  sessionAnalytics:     (sessionId: string)   => ["session-analytics",   sessionId] as const,
+  mySessionReg:         (sessionId: string)   => ["my-session-reg",      sessionId] as const,
+
+  // ── Campaign Applications (Selective Programs) ──
+  _applicationsPrefix:          ["applications"] as const,
+  myApplications:               ["applications", "mine"] as const,
+  myApplicationForCampaign:     (campaignId: string) => ["applications", "mine", campaignId] as const,
+  campaignApplications:         (campaignId: string) => ["applications", "campaign", campaignId] as const,
+  campaignAccess:               (campaignId: string) => ["campaign-access", campaignId] as const,
 } as const;
+

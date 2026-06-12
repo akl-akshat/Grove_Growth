@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import type { Campaign, Task } from "@/types/api";
 import type { CampaignAnalytics } from "@/lib/api/rpc";
+import { useMyApplicationForCampaign } from "@/hooks/useSupabase";
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -78,6 +79,12 @@ function CarouselCard({ campaign, tasks, analytics, position, onClick }: Carouse
   // Expanded = center card AND hovered
   const expanded = isCenter && hovered;
 
+  // Selective campaign hooks
+  const isSelective = campaign.campaign_type === "SELECTIVE";
+  const { data: myApp } = useMyApplicationForCampaign(isSelective ? campaign.id : undefined);
+  const appStatus = myApp?.status ?? null;
+  const isAccessible = !isSelective || appStatus === "SELECTED";
+
   // Position-based transforms & styles
   const posStyles: Record<string, string> = {
     center: "z-30 scale-100 opacity-100",
@@ -150,6 +157,12 @@ function CarouselCard({ campaign, tasks, analytics, position, onClick }: Carouse
                   Featured
                 </span>
               )}
+              {isSelective && (
+                <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest bg-violet-500/10 text-violet-400 border border-violet-500/20">
+                  <span className="material-symbols-outlined text-[10px]">how_to_reg</span>
+                  Selective
+                </span>
+              )}
             </div>
             <h3 className={`font-extrabold text-white leading-tight drop-shadow-lg ${expanded ? "text-lg" : "text-xl"}`}>
               {campaign.title}
@@ -214,23 +227,69 @@ function CarouselCard({ campaign, tasks, analytics, position, onClick }: Carouse
               </div>
             )}
 
-            {/* Tasks list */}
+            {/* Tasks list or Lock state */}
             <div className="flex-1 overflow-y-auto min-h-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-                {tasks.length} Task{tasks.length !== 1 ? "s" : ""}
-              </p>
-              <div className="flex flex-col gap-2">
-                {tasks.length > 0 ? (
-                  tasks.map((t) => <MiniTaskRow key={t.id} task={t} />)
-                ) : (
-                  <p className="text-slate-600 text-sm italic">No tasks available yet.</p>
-                )}
-              </div>
+              {isSelective && !isAccessible ? (
+                <div className="bg-[#141414] border border-violet-500/20 rounded-xl p-4 flex flex-col justify-center h-full text-center">
+                  <span className="material-symbols-outlined text-violet-400 text-2xl mb-2">lock</span>
+                  <p className="font-bold text-white text-xs mb-1">Application Required</p>
+                  <p className="text-slate-500 text-[11px] leading-relaxed">
+                    This is a selective ambassador program. You need to apply and be accepted to access tasks.
+                  </p>
+                  {campaign.eligibility_criteria && (
+                    <p className="text-slate-600 text-[10px] mt-2 border-l border-violet-500/30 pl-2 text-left line-clamp-2">
+                      {campaign.eligibility_criteria}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+                    {tasks.length} Task{tasks.length !== 1 ? "s" : ""}
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {tasks.length > 0 ? (
+                      tasks.map((t) => <MiniTaskRow key={t.id} task={t} />)
+                    ) : (
+                      <p className="text-slate-600 text-sm italic">No tasks available yet.</p>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* CTA */}
-            {tasks.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-white/5">
+            <div className="mt-3 pt-3 border-t border-white/5">
+              {isSelective && !isAccessible ? (
+                !appStatus ? (
+                  <Link
+                    href={`/student/programs/${campaign.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-black text-sm font-bold hover:brightness-110 transition-all shadow-[0_0_12px_rgba(204,255,0,0.15)]"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
+                    Apply to Program
+                  </Link>
+                ) : appStatus === "PENDING" ? (
+                  <Link
+                    href={`/student/programs/${campaign.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 text-sm font-bold hover:bg-amber-500/20 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">hourglass_top</span>
+                    Application Under Review
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/student/programs/${campaign.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 text-sm font-bold hover:bg-rose-500/20 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">do_not_disturb</span>
+                    Application Rejected
+                  </Link>
+                )
+              ) : tasks.length > 0 ? (
                 <Link
                   href={`/student/tasks/${tasks[0].id}`}
                   onClick={(e) => e.stopPropagation()}
@@ -239,8 +298,17 @@ function CarouselCard({ campaign, tasks, analytics, position, onClick }: Carouse
                   <span className="material-symbols-outlined text-[16px]">play_arrow</span>
                   Open First Task
                 </Link>
-              </div>
-            )}
+              ) : (
+                <Link
+                  href={`/student/programs/${campaign.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-sm font-bold hover:bg-white/10 transition-all"
+                >
+                  <span className="material-symbols-outlined text-[16px]">info</span>
+                  View Program Details
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

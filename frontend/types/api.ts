@@ -466,6 +466,92 @@ export interface AppError {
   status?: number;
 }
 
+// ─── Community Category & Channel ───────────────────────────────
+
+export interface CommunityCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  icon: string;
+  color: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  // Client-side: channels nested in
+  channels?: CommunityChannel[];
+}
+
+export interface CommunityChannel {
+  id: string;
+  category_id: string;
+  title: string;
+  description: string | null;
+  slug: string;
+  icon: string;
+  status: 'active' | 'archived';
+  post_permission: 'all' | 'admin_only' | 'enrolled_only';
+  campaign_id: string | null;
+  is_pinned: boolean;
+  sort_order: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  // Joined (optional)
+  category?: Pick<CommunityCategory, 'id' | 'name' | 'slug' | 'icon' | 'color'>;
+}
+
+// ─── Follow & Connection ──────────────────────────────────────────
+
+export type FollowRequestStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface FollowRequest {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  status: FollowRequestStatus;
+  created_at: string;
+  updated_at: string;
+  // Joined (optional)
+  sender?: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  };
+  receiver?: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  };
+}
+
+export interface UserConnection {
+  id: string;
+  user_id: string;
+  connected_user_id: string;
+  created_at: string;
+  // Joined (optional)
+  connected_user?: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+  };
+}
+
+export interface FollowStats {
+  user_id: string;
+  followers: number;
+  following: number;
+}
+
+export interface FollowUser {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  college_id: string | null;
+}
+
 // ─── Community Feed ──────────────────────────────────────────────
 
 export interface CommunityPost {
@@ -475,7 +561,10 @@ export interface CommunityPost {
   media_url: string | null;
   tag: string | null;
   likes_count: number;
-  comments_count?: number;      // derived client-side
+  comments_count?: number;      // derived from view or client-side
+  views_count?: number;         // from posts_with_metrics view
+  trending_score?: number;      // from posts_with_metrics view
+  channel_id: string | null;    // which channel this post belongs to
   created_at: string;
   updated_at: string;
   // Joined
@@ -484,6 +573,7 @@ export interface CommunityPost {
     full_name: string;
     avatar_url: string | null;
   };
+  channel?: Pick<CommunityChannel, 'id' | 'title' | 'slug' | 'icon'>;
   // Client-side
   liked_by_me?: boolean;
 }
@@ -495,13 +585,17 @@ export interface PostComment {
   post_id: string;
   user_id: string;
   content: string;
+  parent_comment_id: string | null;   // null = top-level, set = reply
   created_at: string;
+  updated_at: string;
   // Joined
   user?: {
     id: string;
     full_name: string;
     avatar_url: string | null;
   };
+  // Client-side: nested replies
+  replies?: PostComment[];
 }
 
 // ─── Live Sessions ────────────────────────────────────────────────

@@ -11,6 +11,7 @@ const adminNavItems = [
   { href: "/admin/spin-config",   icon: "casino",        label: "Spin Wheel" },
   { href: "/admin/campaigns",     icon: "campaign",      label: "Campaigns" },
   { href: "/admin/rewards",       icon: "redeem",        label: "Rewards" },
+  { href: "/admin/community",     icon: "forum",         label: "Community" },
   { href: "/admin/colleges",      icon: "group_work",    label: "Brand Family" },
   { href: "/admin/verifications", icon: "verified_user", label: "Student Account Verification" },
   { href: "/admin/submissions",    icon: "fact_check",    label: "Review Submissions" },

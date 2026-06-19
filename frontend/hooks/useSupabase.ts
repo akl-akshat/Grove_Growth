@@ -83,8 +83,27 @@ import {
   adminSaveWheelConfig,
   getPublicXPHistory,
   getPublicSkillsRadar,
+  // Community enhancements
+  getCommunityCategories,
+  getCommunityChannels,
+  createChannel,
+  updateChannel,
+  deleteChannel,
+  incrementPostView,
+  sendFollowRequest,
+  respondToFollowRequest,
+  getFollowStats,
+  getPendingFollowRequests,
+  getMyFollowRequest,
+  getIncomingFollowRequest,
+  getConnectedUsers,
+  isConnected,
+  removeConnection,
+  getFollowersList,
+  getFollowingList,
 } from "@/lib/api/queries";
-import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput, ApplicationInput } from "@/lib/api/queries";
+import type { CreateRewardInput, XPHistoryPoint, SkillScore, DirectMessage, CreateQuickTaskInput, ApplicationInput, CreateChannelInput, CommunityPostSort } from "@/lib/api/queries";
+import type { CommunityCategory, CommunityChannel, FollowRequest, UserConnection, FollowStats, FollowUser } from "@/types/api";
 import {
   submitCampaignApplication,
   getMyApplications,
@@ -809,14 +828,18 @@ export function useRewardCoupons(rewardId: string | undefined) {
 // Community Posts
 // ═══════════════════════════════════════════════════════════════
 
-const COMMUNITY_POSTS_KEY = ["community", "posts"] as const;
+// prefix key for bulk invalidation
+const COMMUNITY_POSTS_PREFIX = ["community", "posts"] as const;
 
-export function useCommunityPosts() {
+export function useCommunityPosts(
+  options: { channelId?: string | null; sort?: CommunityPostSort } = {}
+) {
+  const { channelId, sort = "latest" } = options;
   return useQuery({
-    queryKey: COMMUNITY_POSTS_KEY,
-    queryFn: () => getCommunityPosts(50),
+    queryKey: [...COMMUNITY_POSTS_PREFIX, channelId ?? "all", sort] as const,
+    queryFn: () => getCommunityPosts({ limit: 50, channelId, sort }),
     staleTime: 30_000,
-    refetchInterval: 60_000, // auto-refresh every 60s
+    refetchInterval: 60_000,
   });
 }
 
@@ -825,18 +848,21 @@ export function useCreatePost() {
   const userId = useAuthStore((s) => s.userId);
 
   return useMutation({
-    mutationFn: async (params: { content: string; file?: File; tag?: string }) => {
+    mutationFn: async (params: { content: string; file?: File; tag?: string; channelId?: string | null }) => {
       let media_url: string | undefined;
       if (params.file && userId) {
         media_url = await uploadPostMedia(userId, params.file);
       }
-      return createPost({ content: params.content, media_url, tag: params.tag });
+      return createPost({
+        content: params.content,
+        media_url,
+        tag: params.tag,
+        channel_id: params.channelId ?? undefined,
+      });
     },
-    onSuccess: (newPost) => {
-      // Prepend the new post to the feed optimistically
-      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
-        old ? [newPost, ...old] : [newPost]
-      );
+    onSuccess: () => {
+      // Invalidate all community post variants
+      qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_PREFIX });
     },
   });
 }
@@ -849,10 +875,11 @@ export function useToggleLike() {
 
     // Optimistic update on both feed + single-post cache
     onMutate: async (postId) => {
-      await qc.cancelQueries({ queryKey: COMMUNITY_POSTS_KEY });
+      await qc.cancelQueries({ queryKey: COMMUNITY_POSTS_PREFIX });
       await qc.cancelQueries({ queryKey: ["post", postId] });
 
-      const prevFeed = qc.getQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY);
+      // snapshot all community post caches
+      const prevFeeds = qc.getQueriesData<CommunityPost[]>({ queryKey: COMMUNITY_POSTS_PREFIX });
       const prevPost = qc.getQueryData<CommunityPost>(["post", postId]);
 
       const optimistic = (p: CommunityPost) => ({
@@ -861,17 +888,18 @@ export function useToggleLike() {
         likes_count: p.liked_by_me ? Math.max(0, p.likes_count - 1) : p.likes_count + 1,
       });
 
-      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
-        old?.map((p) => (p.id === postId ? optimistic(p) : p))
+      qc.setQueriesData<CommunityPost[]>(
+        { queryKey: COMMUNITY_POSTS_PREFIX },
+        (old) => old?.map((p) => (p.id === postId ? optimistic(p) : p))
       );
       if (prevPost) {
         qc.setQueryData<CommunityPost>(["post", postId], optimistic(prevPost));
       }
 
-      return { prevFeed, prevPost };
+      return { prevFeeds, prevPost };
     },
 
-    // Apply real server result to both caches
+    // Apply real server result
     onSuccess: (result, postId) => {
       const apply = (p: CommunityPost) => ({
         ...p,
@@ -879,22 +907,23 @@ export function useToggleLike() {
         likes_count: result.likes_count,
       });
 
-      qc.setQueryData<CommunityPost[]>(COMMUNITY_POSTS_KEY, (old) =>
-        old?.map((p) => (p.id === postId ? apply(p) : p))
+      qc.setQueriesData<CommunityPost[]>(
+        { queryKey: COMMUNITY_POSTS_PREFIX },
+        (old) => old?.map((p) => (p.id === postId ? apply(p) : p))
       );
       const post = qc.getQueryData<CommunityPost>(["post", postId]);
       if (post) qc.setQueryData<CommunityPost>(["post", postId], apply(post));
     },
 
-    // Roll back optimistic update on error
     onError: (_err, postId, ctx) => {
-      if (ctx?.prevFeed) qc.setQueryData(COMMUNITY_POSTS_KEY, ctx.prevFeed);
+      if (ctx?.prevFeeds) {
+        for (const [key, data] of ctx.prevFeeds) qc.setQueryData(key, data);
+      }
       if (ctx?.prevPost) qc.setQueryData(["post", postId], ctx.prevPost);
     },
 
-    // Refetch to keep in sync with any concurrent changes
     onSettled: (_data, _err, postId) => {
-      qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_KEY });
+      qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_PREFIX });
       qc.invalidateQueries({ queryKey: ["post", postId] });
     },
   });
@@ -917,11 +946,12 @@ export function useComments(postId: string) {
 export function useCreateComment(postId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (content: string) => createComment(postId, content),
-    onSuccess: (newComment) => {
-      qc.setQueryData<PostComment[]>(["comments", postId], (old) =>
-        old ? [...old, newComment] : [newComment]
-      );
+    mutationFn: ({ content, parentCommentId }: { content: string; parentCommentId?: string | null }) =>
+      createComment(postId, content, parentCommentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["comments", postId] });
+      // Update view counts in feed to reflect new comment count
+      qc.invalidateQueries({ queryKey: COMMUNITY_POSTS_PREFIX });
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["comments", postId] });
@@ -934,6 +964,190 @@ export function usePostById(postId: string) {
     queryKey: ["post", postId],
     queryFn: () => getPostById(postId),
     enabled: !!postId,
+    staleTime: 30_000,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Community Categories & Channels
+// ═══════════════════════════════════════════════════════════════
+
+export function useCommunityCategories() {
+  return useQuery<CommunityCategory[]>({
+    queryKey: ["community", "categories"] as const,
+    queryFn: getCommunityCategories,
+    staleTime: 5 * 60_000,  // categories change rarely
+  });
+}
+
+export function useCommunityChannels(categoryId?: string) {
+  return useQuery<CommunityChannel[]>({
+    queryKey: ["community", "channels", categoryId ?? "all"] as const,
+    queryFn: () => getCommunityChannels(categoryId),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCreateChannel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateChannelInput) => createChannel(input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["community", "categories"] });
+      qc.invalidateQueries({ queryKey: ["community", "channels"] });
+    },
+  });
+}
+
+export function useUpdateChannel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<CreateChannelInput & { status: 'active' | 'archived' }> }) =>
+      updateChannel(id, updates),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["community", "categories"] });
+      qc.invalidateQueries({ queryKey: ["community", "channels"] });
+    },
+  });
+}
+
+export function useDeleteChannel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteChannel(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["community", "categories"] });
+      qc.invalidateQueries({ queryKey: ["community", "channels"] });
+    },
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Post Views
+// ═══════════════════════════════════════════════════════════════
+
+export function useIncrementPostView() {
+  return useMutation({
+    mutationFn: (postId: string) => incrementPostView(postId),
+    // fire-and-forget — no cache invalidation needed, view is recorded server-side
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Follow & Connection System
+// ═══════════════════════════════════════════════════════════════
+
+export function useSendFollowRequest() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: (receiverId: string) => sendFollowRequest(receiverId),
+    onSuccess: (_data, receiverId) => {
+      // Refresh follow request state for the target user
+      qc.invalidateQueries({ queryKey: ["my-follow-request", receiverId] });
+      if (userId) qc.invalidateQueries({ queryKey: ["follow-stats", userId] });
+    },
+  });
+}
+
+export function useRespondToFollowRequest() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: ({ requestId, action }: { requestId: string; action: "accept" | "reject" }) =>
+      respondToFollowRequest(requestId, action),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pending-follow-requests"] });
+      qc.invalidateQueries({ queryKey: ["connected-users"] });
+      if (userId) qc.invalidateQueries({ queryKey: ["follow-stats", userId] });
+    },
+  });
+}
+
+export function useFollowStats(userId: string | undefined) {
+  return useQuery<FollowStats>({
+    queryKey: ["follow-stats", userId ?? ""] as const,
+    queryFn: () => getFollowStats(userId!),
+    enabled: !!userId,
+    staleTime: 30_000,
+  });
+}
+
+export function useFollowersList(userId: string | undefined) {
+  return useQuery<FollowUser[]>({
+    queryKey: ["followers-list", userId ?? ""] as const,
+    queryFn: () => getFollowersList(userId!),
+    enabled: !!userId,
+    staleTime: 15_000,
+  });
+}
+
+export function useFollowingList(userId: string | undefined) {
+  return useQuery<FollowUser[]>({
+    queryKey: ["following-list", userId ?? ""] as const,
+    queryFn: () => getFollowingList(userId!),
+    enabled: !!userId,
+    staleTime: 15_000,
+  });
+}
+
+export function useRemoveConnection() {
+  const qc = useQueryClient();
+  const userId = useAuthStore((s) => s.userId);
+  return useMutation({
+    mutationFn: (targetUserId: string) => removeConnection(targetUserId),
+    onSuccess: (_data, targetUserId) => {
+      qc.invalidateQueries({ queryKey: ["is-connected", targetUserId] });
+      qc.invalidateQueries({ queryKey: ["connected-users"] });
+      qc.invalidateQueries({ queryKey: ["followers-list", targetUserId] });
+      if (userId) {
+        qc.invalidateQueries({ queryKey: ["follow-stats", userId] });
+        qc.invalidateQueries({ queryKey: ["following-list", userId] });
+      }
+    },
+  });
+}
+
+export function usePendingFollowRequests() {
+  return useQuery<FollowRequest[]>({
+    queryKey: ["pending-follow-requests"] as const,
+    queryFn: getPendingFollowRequests,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useMyFollowRequest(receiverId: string | undefined) {
+  return useQuery<FollowRequest | null>({
+    queryKey: ["my-follow-request", receiverId ?? ""] as const,
+    queryFn: () => getMyFollowRequest(receiverId!),
+    enabled: !!receiverId,
+    staleTime: 15_000,
+  });
+}
+
+export function useIncomingFollowRequest(senderId: string | undefined) {
+  return useQuery<FollowRequest | null>({
+    queryKey: ["incoming-follow-request", senderId ?? ""] as const,
+    queryFn: () => getIncomingFollowRequest(senderId!),
+    enabled: !!senderId,
+    staleTime: 15_000,
+  });
+}
+
+export function useConnectedUsers() {
+  return useQuery<UserConnection[]>({
+    queryKey: ["connected-users"] as const,
+    queryFn: getConnectedUsers,
+    staleTime: 30_000,
+  });
+}
+
+export function useIsConnected(otherUserId: string | undefined) {
+  return useQuery<boolean>({
+    queryKey: ["is-connected", otherUserId ?? ""] as const,
+    queryFn: () => isConnected(otherUserId!),
+    enabled: !!otherUserId,
     staleTime: 30_000,
   });
 }

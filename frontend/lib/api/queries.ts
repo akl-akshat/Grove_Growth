@@ -20,6 +20,9 @@ import type {
   CouponStats,
   WheelConfig,
   WheelSlot,
+  FollowStats,
+  FollowRequest,
+  FollowUser,
 } from "@/types/api";
 
 // ─── Helper ─────────────────────────────────────────────────────
@@ -609,21 +612,41 @@ export async function uploadSubmissionFile(
 
 // ─── Community Posts ─────────────────────────────────────────────
 
-import type { CommunityPost } from "@/types/api";
+import type { CommunityPost, CommunityCategory, CommunityChannel, FollowRequest, UserConnection, FollowStats } from "@/types/api";
 
-export async function getCommunityPosts(limit = 30): Promise<CommunityPost[]> {
+export type CommunityPostSort = "latest" | "trending";
+
+export async function getCommunityPosts(
+  options: { limit?: number; channelId?: string | null; sort?: CommunityPostSort } = {}
+): Promise<CommunityPost[]> {
+  const { limit = 30, channelId, sort = "latest" } = options;
   const { data: { user } } = await supabase.auth.getUser();
   const currentUserId = user?.id ?? null;
 
-  const { data: posts, error } = await supabase
-    .from("post")
+  // Use posts_with_metrics view for trending_score + counts
+  let query = supabase
+    .from("posts_with_metrics")
     .select(`
-      id, user_id, content, media_url, tag, likes_count, created_at, updated_at,
-      user:user_id(id, full_name, avatar_url)
+      id, user_id, content, media_url, tag, likes_count, comments_count,
+      views_count, trending_score, channel_id, created_at, updated_at,
+      user:user_id(id, full_name, avatar_url),
+      channel:channel_id(id, title, slug, icon)
     `)
-    .order("created_at", { ascending: false })
     .limit(limit);
 
+  // Channel filter
+  if (channelId) {
+    query = query.eq("channel_id", channelId);
+  }
+
+  // Sort order
+  if (sort === "trending") {
+    query = query.order("trending_score", { ascending: false });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
+
+  const { data: posts, error } = await query;
   if (error) throw new Error(normalizeError(error).message);
 
   // Fetch which posts the current user has liked
@@ -633,14 +656,15 @@ export async function getCommunityPosts(limit = 30): Promise<CommunityPost[]> {
       .from("post_like")
       .select("post_id")
       .eq("user_id", currentUserId)
-      .in("post_id", posts.map((p) => p.id));
+      .in("post_id", posts.map((p: Record<string, unknown>) => p.id as string));
     if (likes) likedPostIds = new Set(likes.map((l: { post_id: string }) => l.post_id));
   }
 
-  return (posts ?? []).map((p) => ({
+  return (posts ?? []).map((p: Record<string, unknown>) => ({
     ...p,
-    user: Array.isArray(p.user) ? p.user[0] : p.user,
-    liked_by_me: likedPostIds.has(p.id),
+    user:    Array.isArray(p.user)    ? (p.user as unknown[])[0]    : p.user,
+    channel: Array.isArray(p.channel) ? (p.channel as unknown[])[0] : p.channel,
+    liked_by_me: likedPostIds.has(p.id as string),
   })) as CommunityPost[];
 }
 
@@ -648,6 +672,7 @@ export async function createPost(params: {
   content: string;
   media_url?: string;
   tag?: string;
+  channel_id?: string;
 }): Promise<CommunityPost> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not logged in");
@@ -659,6 +684,7 @@ export async function createPost(params: {
       content: params.content,
       media_url: params.media_url ?? null,
       tag: params.tag ?? null,
+      channel_id: params.channel_id ?? null,
     })
     .select(`id, user_id, content, media_url, tag, likes_count, created_at, updated_at,
       user:user_id(id, full_name, avatar_url)`)
@@ -704,27 +730,54 @@ import type { PostComment } from "@/types/api";
 export async function getComments(postId: string): Promise<PostComment[]> {
   const { data, error } = await supabase
     .from("comment")
-    .select("id, post_id, user_id, content, created_at, user:user_id(id, full_name, avatar_url)")
+    .select("id, post_id, user_id, content, parent_comment_id, created_at, updated_at, user:user_id(id, full_name, avatar_url)")
     .eq("post_id", postId)
     .order("created_at", { ascending: true });
   if (error) throw new Error(normalizeError(error).message);
-  return (data ?? []).map((c) => ({
+
+  const flat = (data ?? []).map((c) => ({
     ...c,
     user: Array.isArray(c.user) ? c.user[0] : c.user,
+    replies: [] as PostComment[],
   })) as PostComment[];
+
+  // Build nested tree: top-level comments contain their replies
+  const map = new Map<string, PostComment>(flat.map((c) => [c.id, c]));
+  const roots: PostComment[] = [];
+  for (const c of flat) {
+    if (c.parent_comment_id && map.has(c.parent_comment_id)) {
+      map.get(c.parent_comment_id)!.replies!.push(c);
+    } else {
+      roots.push(c);
+    }
+  }
+  return roots;
 }
 
-export async function createComment(postId: string, content: string): Promise<PostComment> {
+export async function createComment(
+  postId: string,
+  content: string,
+  parentCommentId?: string | null
+): Promise<PostComment> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not logged in");
 
   const { data, error } = await supabase
     .from("comment")
-    .insert({ post_id: postId, user_id: user.id, content })
-    .select("id, post_id, user_id, content, created_at, user:user_id(id, full_name, avatar_url)")
+    .insert({
+      post_id: postId,
+      user_id: user.id,
+      content,
+      parent_comment_id: parentCommentId ?? null,
+    })
+    .select("id, post_id, user_id, content, parent_comment_id, created_at, updated_at, user:user_id(id, full_name, avatar_url)")
     .single();
   if (error) throw new Error(normalizeError(error).message);
-  return { ...data, user: Array.isArray(data.user) ? data.user[0] : data.user } as PostComment;
+  return {
+    ...data,
+    user: Array.isArray(data.user) ? data.user[0] : data.user,
+    replies: [],
+  } as PostComment;
 }
 
 // ─── XP History (for Progression Chart) ─────────────────────────
@@ -844,9 +897,15 @@ export async function getPostById(postId: string): Promise<CommunityPost> {
   const { data: { user } } = await supabase.auth.getUser();
   const currentUserId = user?.id ?? null;
 
+  // Use posts_with_metrics view to get views_count + trending_score + comments_count
   const { data, error } = await supabase
-    .from("post")
-    .select("id, user_id, content, media_url, tag, likes_count, created_at, updated_at, user:user_id(id, full_name, avatar_url)")
+    .from("posts_with_metrics")
+    .select(`
+      id, user_id, content, media_url, tag, likes_count, comments_count,
+      views_count, trending_score, channel_id, created_at, updated_at,
+      user:user_id(id, full_name, avatar_url),
+      channel:channel_id(id, title, slug, icon)
+    `)
     .eq("id", postId)
     .single();
   if (error) throw new Error(normalizeError(error).message);
@@ -864,7 +923,8 @@ export async function getPostById(postId: string): Promise<CommunityPost> {
 
   return {
     ...data,
-    user: Array.isArray(data.user) ? data.user[0] : data.user,
+    user:    Array.isArray(data.user)    ? (data.user    as unknown[])[0]    : data.user,
+    channel: Array.isArray(data.channel) ? (data.channel as unknown[])[0] : data.channel,
     liked_by_me,
   } as CommunityPost;
 }
@@ -1178,4 +1238,240 @@ export async function checkCampaignAccess(campaignId: string): Promise<boolean> 
   });
   if (error) return false; // fail closed
   return data as boolean;
+}
+
+// ─── Community Categories & Channels ────────────────────────────
+
+/** Fetch all active categories (with their active channels nested in) */
+export async function getCommunityCategories(): Promise<CommunityCategory[]> {
+  const [catRes, chanRes] = await Promise.all([
+    supabase
+      .from("community_category")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("community_channel")
+      .select("*")
+      .eq("status", "active")
+      .order("is_pinned", { ascending: false })
+      .order("sort_order", { ascending: true }),
+  ]);
+
+  if (catRes.error) throw new Error(normalizeError(catRes.error).message);
+  if (chanRes.error) throw new Error(normalizeError(chanRes.error).message);
+
+  const channels: CommunityChannel[] = (chanRes.data ?? []) as CommunityChannel[];
+  return (catRes.data ?? []).map((cat) => ({
+    ...cat,
+    channels: channels.filter((ch) => ch.category_id === cat.id),
+  })) as CommunityCategory[];
+}
+
+/** Fetch channels for a single category */
+export async function getCommunityChannels(categoryId?: string): Promise<CommunityChannel[]> {
+  let query = supabase
+    .from("community_channel")
+    .select("*, category:category_id(id, name, slug, icon, color)")
+    .eq("status", "active")
+    .order("is_pinned", { ascending: false })
+    .order("sort_order", { ascending: true });
+
+  if (categoryId) query = query.eq("category_id", categoryId);
+  const { data, error } = await query;
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []).map((ch) => ({
+    ...ch,
+    category: Array.isArray(ch.category) ? ch.category[0] : ch.category,
+  })) as CommunityChannel[];
+}
+
+export interface CreateChannelInput {
+  category_id: string;
+  title: string;
+  description?: string;
+  slug: string;
+  icon?: string;
+  post_permission?: 'all' | 'admin_only' | 'enrolled_only';
+  campaign_id?: string | null;
+  is_pinned?: boolean;
+  sort_order?: number;
+}
+
+export async function createChannel(input: CreateChannelInput): Promise<CommunityChannel> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+  return throwOnError<CommunityChannel>(
+    await supabase
+      .from("community_channel")
+      .insert({ ...input, created_by: user.id })
+      .select()
+      .single()
+  );
+}
+
+export async function updateChannel(
+  id: string,
+  updates: Partial<CreateChannelInput & { status: 'active' | 'archived' }>
+): Promise<CommunityChannel> {
+  return throwOnError<CommunityChannel>(
+    await supabase
+      .from("community_channel")
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select()
+      .single()
+  );
+}
+
+export async function deleteChannel(id: string): Promise<void> {
+  const { error } = await supabase.from("community_channel").delete().eq("id", id);
+  if (error) throw new Error(normalizeError(error).message);
+}
+
+// ─── Post View ──────────────────────────────────────────────────
+
+export async function incrementPostView(postId: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return; // anonymous — silently skip
+  const { error } = await supabase.rpc("increment_post_view", {
+    p_post_id: postId,
+    p_user_id: user.id,
+  });
+  if (error) console.warn("[post_view]", error.message);
+}
+
+// ─── Follow & Connection ──────────────────────────────────────────
+
+export async function sendFollowRequest(
+  receiverId: string
+): Promise<{ request_id: string; status: string }> {
+  const { data, error } = await supabase.rpc("send_follow_request", {
+    p_receiver_id: receiverId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { request_id: string; status: string };
+}
+
+export async function respondToFollowRequest(
+  requestId: string,
+  action: "accept" | "reject"
+): Promise<{ request_id: string; status: string }> {
+  const { data, error } = await supabase.rpc("respond_to_follow_request", {
+    p_request_id: requestId,
+    p_action: action,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as { request_id: string; status: string };
+}
+
+export async function getFollowStats(userId: string): Promise<FollowStats> {
+  const { data, error } = await supabase.rpc("get_follow_stats", {
+    p_user_id: userId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as FollowStats;
+}
+
+export async function removeConnection(targetUserId: string): Promise<void> {
+  const { error } = await supabase.rpc("remove_connection", {
+    p_target_user_id: targetUserId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+}
+
+export async function getFollowersList(userId: string): Promise<FollowUser[]> {
+  const { data, error } = await supabase.rpc("get_followers_list", {
+    p_user_id: userId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as FollowUser[];
+}
+
+export async function getFollowingList(userId: string): Promise<FollowUser[]> {
+  const { data, error } = await supabase.rpc("get_following_list", {
+    p_user_id: userId,
+  });
+  if (error) throw new Error(normalizeError(error).message);
+  return data as FollowUser[];
+}
+
+export async function getPendingFollowRequests(): Promise<FollowRequest[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from("follow_request")
+    .select("*, sender:sender_id(id, full_name, avatar_url)")
+    .eq("receiver_id", user.id)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []).map((r) => ({
+    ...r,
+    sender: Array.isArray(r.sender) ? r.sender[0] : r.sender,
+  })) as FollowRequest[];
+}
+
+export async function getMyFollowRequest(receiverId: string): Promise<FollowRequest | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from("follow_request")
+    .select("*")
+    .eq("sender_id", user.id)
+    .eq("receiver_id", receiverId)
+    .maybeSingle();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as FollowRequest | null;
+}
+
+export async function getIncomingFollowRequest(senderId: string): Promise<FollowRequest | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from("follow_request")
+    .select("*")
+    .eq("sender_id", senderId)
+    .eq("receiver_id", user.id)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (error) throw new Error(normalizeError(error).message);
+  return data as FollowRequest | null;
+}
+
+export async function getConnectedUsers(): Promise<UserConnection[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from("user_connection")
+    .select("*, connected_user:connected_user_id(id, full_name, avatar_url)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(normalizeError(error).message);
+  return (data ?? []).map((c) => ({
+    ...c,
+    connected_user: Array.isArray(c.connected_user) ? c.connected_user[0] : c.connected_user,
+  })) as UserConnection[];
+}
+
+export async function isConnected(otherUserId: string): Promise<boolean> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data } = await supabase
+    .from("user_connection")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("connected_user_id", otherUserId)
+    .maybeSingle();
+
+  return !!data;
 }

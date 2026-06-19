@@ -1,16 +1,104 @@
 "use client";
 
 import { useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/authStore";
 import {
   usePublicUserProfile,
   usePublicUserStats,
   usePublicXPHistory,
   usePublicSkillsRadar,
+  useFollowStats,
+  useIsConnected,
+  useMyFollowRequest,
+  useSendFollowRequest,
+  useRemoveConnection,
 } from "@/hooks/useSupabase";
 import { RANKS, RANK_STYLES, RankLadderModal } from "@/components/student/RankLadderModal";
+import { FollowListModal } from "@/components/student/FollowListModal";
 import { useState } from "react";
+
+function ConnectionButton({ targetUserId }: { targetUserId: string }) {
+  const { data: isConnected, isLoading: loadingConnected } = useIsConnected(targetUserId);
+  const { data: myRequest, isLoading: loadingReq } = useMyFollowRequest(targetUserId);
+  const sendRequest = useSendFollowRequest();
+  const removeConn = useRemoveConnection();
+
+  if (loadingConnected || loadingReq) {
+    return <button disabled className="px-6 py-2 rounded-full bg-[#222] text-[#64748b] text-xs font-bold uppercase tracking-widest cursor-wait">Loading...</button>;
+  }
+
+  if (isConnected) {
+    return (
+      <button 
+        onClick={() => {
+          if (confirm("Are you sure you want to unfollow this user?")) {
+            removeConn.mutate(targetUserId);
+          }
+        }}
+        disabled={removeConn.isPending}
+        className="px-6 py-2 rounded-full border border-red-500/50 text-red-500 text-xs font-bold uppercase tracking-widest bg-red-500/10 hover:bg-red-500/20 transition-all flex items-center gap-2"
+        title="Disconnect"
+      >
+        <span className="material-symbols-outlined text-sm">person_remove</span>
+        Connected
+      </button>
+    );
+  }
+
+  if (myRequest) {
+    if (myRequest.status === "pending") {
+      return (
+        <button 
+          onClick={() => {
+            if (confirm("Cancel pending request?")) {
+              removeConn.mutate(targetUserId);
+            }
+          }}
+          disabled={removeConn.isPending}
+          className="px-6 py-2 rounded-full border border-[#444] text-[#94a3b8] text-xs font-bold uppercase tracking-widest bg-[#1a1a1a] hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/50 transition-all"
+        >
+          Request Pending
+        </button>
+      );
+    }
+  }
+
+  return (
+    <button
+      onClick={() => sendRequest.mutate(targetUserId)}
+      disabled={sendRequest.isPending}
+      className="px-6 py-2 rounded-full bg-primary text-black text-xs font-bold uppercase tracking-widest hover:brightness-110 transition-all flex items-center gap-2"
+    >
+      <span className="material-symbols-outlined text-sm">person_add</span>
+      Connect
+    </button>
+  );
+}
+
+function MessageButton({ targetUserId, targetName, targetAvatar }: { targetUserId: string; targetName: string; targetAvatar?: string }) {
+  const router = useRouter();
+  const { data: isConnected, isLoading } = useIsConnected(targetUserId);
+
+  // Only show after loading is done and users are mutually connected
+  if (isLoading || !isConnected) return null;
+
+  const params = new URLSearchParams({
+    chat: targetUserId,
+    name: targetName,
+    ...(targetAvatar ? { avatar: targetAvatar } : {}),
+  });
+
+  return (
+    <button
+      onClick={() => router.push(`/student/notifications?${params.toString()}`)}
+      className="px-6 py-2 rounded-full border border-primary/40 text-primary text-xs font-bold uppercase tracking-widest bg-primary/10 hover:bg-primary/20 transition-all flex items-center gap-2"
+    >
+      <span className="material-symbols-outlined text-sm">chat</span>
+      Message
+    </button>
+  );
+}
 
 function CircularProgress({ value, max, label, sublabel, showRaw = false }: { value: number; max: number; label: string; sublabel: string; showRaw?: boolean }) {
   const pct = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
@@ -41,11 +129,16 @@ export default function PublicProfilePage() {
   const userId = typeof params?.userId === "string" ? params.userId : Array.isArray(params?.userId) ? params.userId[0] : "";
   const myId = useAuthStore((s) => s.userId);
   const [showRankModal, setShowRankModal] = useState(false);
+  const [followModalConfig, setFollowModalConfig] = useState<{ isOpen: boolean; type: "followers" | "following" }>({
+    isOpen: false,
+    type: "followers",
+  });
 
   const { data: user } = usePublicUserProfile(userId);
   const { data: stats } = usePublicUserStats(userId);
   const { data: xpHistory = [] } = usePublicXPHistory(userId);
   const { data: skillsData } = usePublicSkillsRadar(userId);
+  const { data: followStats } = useFollowStats(userId);
 
   const fullName       = user?.full_name ?? "—";
   const college        = user?.college?.name ?? "—";
@@ -101,6 +194,13 @@ export default function PublicProfilePage() {
       </svg>
 
       {showRankModal && <RankLadderModal currentXP={totalXP} currentRank={rankName} onClose={() => setShowRankModal(false)} />}
+      {followModalConfig.isOpen && (
+        <FollowListModal
+          userId={userId}
+          type={followModalConfig.type}
+          onClose={() => setFollowModalConfig(prev => ({ ...prev, isOpen: false }))}
+        />
+      )}
 
       <main className="p-4 md:p-8 min-w-0 mx-auto max-w-screen-2xl">
         {isOwnProfile && (
@@ -128,6 +228,35 @@ export default function PublicProfilePage() {
                 </div>
                 <h2 className="font-headline font-black text-2xl text-white mt-4">{fullName}</h2>
                 <p className="text-[#64748b] text-sm mt-1">{college}</p>
+                
+                <div className="flex items-center gap-6 mt-4 mb-2 border-t border-[#222] pt-4 w-full justify-center">
+                  <button 
+                    onClick={() => setFollowModalConfig({ isOpen: true, type: "followers" })}
+                    className="text-center group hover:opacity-80 transition-opacity"
+                  >
+                    <p className="text-xl font-black text-white leading-none group-hover:text-primary transition-colors">{followStats?.followers ?? 0}</p>
+                    <p className="text-[9px] font-label text-[#64748b] uppercase tracking-widest mt-1">Followers</p>
+                  </button>
+                  <div className="w-px h-8 bg-[#222]" />
+                  <button 
+                    onClick={() => setFollowModalConfig({ isOpen: true, type: "following" })}
+                    className="text-center group hover:opacity-80 transition-opacity"
+                  >
+                    <p className="text-xl font-black text-white leading-none group-hover:text-primary transition-colors">{followStats?.following ?? 0}</p>
+                    <p className="text-[9px] font-label text-[#64748b] uppercase tracking-widest mt-1">Following</p>
+                  </button>
+                </div>
+
+                {!isOwnProfile && (
+                  <div className="mt-4 w-full flex flex-col items-center gap-2">
+                    <ConnectionButton targetUserId={userId} />
+                    <MessageButton
+                      targetUserId={userId}
+                      targetName={fullName}
+                      targetAvatar={user?.avatar_url ?? undefined}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Global Rank */}

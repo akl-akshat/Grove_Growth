@@ -31,6 +31,88 @@ function isVideo(url: string) {
 }
 
 // ──────────────────────────────────────────────────────────────────
+// Comment Item (Recursive)
+// ──────────────────────────────────────────────────────────────────
+
+function CommentItem({ comment, postId, myInitial }: { comment: PostComment; postId: string; myInitial: string }) {
+  const [showReply, setShowReply] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const createComment = useCreateComment(postId);
+
+  async function submitReply() {
+    if (!replyText.trim()) return;
+    await createComment.mutateAsync({ content: replyText.trim(), parentCommentId: comment.id });
+    setReplyText("");
+    setShowReply(false);
+  }
+
+  const cInitial = comment.user?.full_name?.[0]?.toUpperCase() ?? "?";
+  const cName = comment.user?.full_name ?? "Student";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        {comment.user?.avatar_url ? (
+          <Image src={comment.user.avatar_url} alt={cName} width={32} height={32} className="w-8 h-8 rounded-full border border-primary/40 object-cover flex-shrink-0 mt-0.5" />
+        ) : (
+          <div className="w-8 h-8 rounded-full border border-primary/40 bg-[#1a1a1a] flex items-center justify-center text-primary text-xs font-bold flex-shrink-0 mt-0.5">{cInitial}</div>
+        )}
+        <div className="flex-1">
+          <div className="bg-[#0a0a0a] rounded-2xl px-4 py-3 border border-[#222222]">
+            <p className="text-xs font-bold text-[#f5f6f8] mb-1">
+              {cName}
+              <span className="text-[#94a3b8] font-normal ml-2">{timeAgo(comment.created_at)}</span>
+            </p>
+            <p className="text-sm text-[#d0d4de] leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+          </div>
+          <div className="mt-1 ml-2">
+            <button
+              onClick={() => setShowReply(!showReply)}
+              className="text-[10px] font-label uppercase tracking-widest text-slate-500 hover:text-primary transition-colors"
+            >
+              Reply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Reply Input box */}
+      {showReply && (
+        <div className="ml-11 flex items-center gap-3">
+          <div className="w-6 h-6 rounded-full border border-primary/40 bg-[#1a1a1a] flex items-center justify-center text-primary text-[10px] font-bold flex-shrink-0">{myInitial}</div>
+          <div className="flex-1 flex items-center gap-2 bg-[#0a0a0a] rounded-full border border-[#333333] px-3 py-1.5 focus-within:border-primary/50 transition-colors">
+            <input
+              autoFocus
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitReply(); } }}
+              placeholder="Write a reply…"
+              className="flex-1 bg-transparent text-xs text-[#f5f6f8] placeholder:text-[#94a3b8]/60 outline-none"
+            />
+            <button
+              onClick={submitReply}
+              disabled={!replyText.trim() || createComment.isPending}
+              className="w-6 h-6 rounded-full bg-primary flex items-center justify-center disabled:opacity-30 transition-opacity flex-shrink-0"
+            >
+              <span className="material-symbols-outlined text-black text-[12px]">send</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Replies */}
+      {comment.replies && comment.replies.length > 0 && (
+        <div className="ml-11 space-y-4 border-l-2 border-[#222222] pl-4 mt-1">
+          {comment.replies.map((reply) => (
+            <CommentItem key={reply.id} comment={reply} postId={postId} myInitial={myInitial} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────
 // Page
 // ──────────────────────────────────────────────────────────────────
 
@@ -48,7 +130,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
   async function submitComment() {
     if (!text.trim()) return;
-    await createComment.mutateAsync(text.trim());
+    await createComment.mutateAsync({ content: text.trim(), parentCommentId: null });
     setText("");
   }
 
@@ -215,27 +297,10 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
           )}
 
           {!commentsLoading && comments.length > 0 && (
-            <div className="space-y-4">
-              {comments.map((c: PostComment) => {
-                const cInitial = c.user?.full_name?.[0]?.toUpperCase() ?? "?";
-                const cName = c.user?.full_name ?? "Student";
-                return (
-                  <div key={c.id} className="flex items-start gap-3">
-                    {c.user?.avatar_url ? (
-                      <Image src={c.user.avatar_url} alt={cName} width={32} height={32} className="w-8 h-8 rounded-full border border-primary/40 object-cover flex-shrink-0 mt-0.5" />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full border border-primary/40 bg-[#1a1a1a] flex items-center justify-center text-primary text-xs font-bold flex-shrink-0 mt-0.5">{cInitial}</div>
-                    )}
-                    <div className="flex-1 bg-[#0a0a0a] rounded-2xl px-4 py-3 border border-[#222222]">
-                      <p className="text-xs font-bold text-[#f5f6f8] mb-1">
-                        {cName}
-                        <span className="text-[#94a3b8] font-normal ml-2">{timeAgo(c.created_at)}</span>
-                      </p>
-                      <p className="text-sm text-[#d0d4de] leading-relaxed whitespace-pre-wrap">{c.content}</p>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="space-y-6">
+              {comments.map((c: PostComment) => (
+                <CommentItem key={c.id} comment={c} postId={id} myInitial={myInitial} />
+              ))}
             </div>
           )}
         </section>

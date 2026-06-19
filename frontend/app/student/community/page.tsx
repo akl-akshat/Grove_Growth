@@ -11,9 +11,12 @@ import {
   useCurrentUser,
   useComments,
   useCreateComment,
+  useCommunityCategories,
+  useIncrementPostView,
 } from "@/hooks/useSupabase";
 import { useAuthStore } from "@/lib/authStore";
-import type { LeaderboardEntry, CommunityPost, PostComment } from "@/types/api";
+import type { LeaderboardEntry, CommunityPost, PostComment, CommunityCategory, CommunityChannel } from "@/types/api";
+import type { CommunityPostSort } from "@/lib/api/queries";
 
 // ──────────────────────────────────────────────────────────────────
 // Helpers
@@ -131,7 +134,7 @@ function InlineComments({ postId }: { postId: string }) {
 
   async function submit() {
     if (!text.trim()) return;
-    await createComment.mutateAsync(text.trim());
+    await createComment.mutateAsync({ content: text.trim(), parentCommentId: null });
     setText("");
     inputRef.current?.focus();
   }
@@ -209,13 +212,34 @@ function InlineComments({ postId }: { postId: string }) {
 // PostCard
 // ──────────────────────────────────────────────────────────────────
 
+import { useEffect } from "react";
+
 function PostCard({ post }: { post: CommunityPost }) {
   const toggle = useToggleLike();
   const { data: comments = [] } = useComments(post.id);
+  const incrementView = useIncrementPostView();
 
   const [showComments, setShowComments] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [viewLogged, setViewLogged] = useState(false);
   const myUserId = useAuthStore((s) => s.userId);
+  const cardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!cardRef.current || viewLogged) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          incrementView.mutate(post.id);
+          setViewLogged(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [post.id, viewLogged, incrementView]);
 
   const initial = post.user?.full_name?.[0]?.toUpperCase() ?? "?";
   const name = post.user?.full_name ?? "Student";
@@ -230,7 +254,7 @@ function PostCard({ post }: { post: CommunityPost }) {
   }
 
   return (
-    <article className="bg-[#121212] rounded-2xl overflow-hidden border border-[#222222] transition-all duration-300 hover:border-primary/40 hover:shadow-[0_0_20px_rgba(204,255,0,0.05)]">
+    <article ref={cardRef} className="bg-[#121212] rounded-2xl overflow-hidden border border-[#222222] transition-all duration-300 hover:border-primary/40 hover:shadow-[0_0_20px_rgba(204,255,0,0.05)]">
       <div className="p-6">
         {/* Author */}
         <div className="flex items-center justify-between mb-4">
@@ -241,7 +265,15 @@ function PostCard({ post }: { post: CommunityPost }) {
               <div className="w-12 h-12 rounded-full border-2 border-primary p-0.5 bg-[#1a1a1a] flex items-center justify-center text-primary font-bold text-lg">{initial}</div>
             )}
             <div>
-              <h3 className="font-headline font-bold text-[#f5f6f8] group-hover:text-primary transition-colors">{name}</h3>
+              <h3 className="font-headline font-bold text-[#f5f6f8] group-hover:text-primary transition-colors flex items-center gap-2">
+                {name}
+                {post.channel && (
+                  <span className="text-xs font-label text-slate-500 bg-[#222222] px-2 py-0.5 rounded-full flex items-center gap-1 normal-case tracking-normal">
+                    <span className="material-symbols-outlined text-[12px]">{post.channel.icon}</span>
+                    {post.channel.title}
+                  </span>
+                )}
+              </h3>
               <p className="text-xs text-[#94a3b8] font-label uppercase tracking-tighter">{timeAgo(post.created_at)}</p>
             </div>
           </Link>
@@ -283,7 +315,7 @@ function PostCard({ post }: { post: CommunityPost }) {
               className={`flex items-center gap-1.5 transition-colors ${showComments ? "text-primary" : "text-[#94a3b8] hover:text-primary"}`}
             >
               <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: showComments ? "'FILL' 1" : "'FILL' 0" }}>chat_bubble</span>
-              <span className="text-sm font-label">{comments.length > 0 ? comments.length : ""}</span>
+              <span className="text-sm font-label">{post.comments_count || comments.length || ""}</span>
             </button>
 
             {/* Share */}
@@ -294,6 +326,12 @@ function PostCard({ post }: { post: CommunityPost }) {
               <span className="material-symbols-outlined text-xl">{copied ? "check_circle" : "share"}</span>
               {copied && <span className="text-xs font-label text-primary">Copied!</span>}
             </button>
+
+            {/* Views (Display Only) */}
+            <div className="flex items-center gap-1.5 text-[#94a3b8] hidden sm:flex">
+              <span className="material-symbols-outlined text-xl">visibility</span>
+              <span className="text-sm font-label">{post.views_count || 0}</span>
+            </div>
           </div>
 
           {/* View post link */}
@@ -313,16 +351,22 @@ function PostCard({ post }: { post: CommunityPost }) {
 // PostComposer
 // ──────────────────────────────────────────────────────────────────
 
-function PostComposer() {
+function PostComposer({ activeChannelId, categories }: { activeChannelId: string | null; categories: CommunityCategory[] }) {
   const { data: me } = useCurrentUser();
   const createPost = useCreatePost();
 
   const [content, setContent] = useState("");
   const [tag, setTag] = useState("");
+  const [selectedChannelId, setSelectedChannelId] = useState<string | null>(activeChannelId);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Sync selectedChannelId when activeChannelId changes from sidebar
+  useEffect(() => {
+    setSelectedChannelId(activeChannelId);
+  }, [activeChannelId]);
 
   const initial = me?.full_name?.[0]?.toUpperCase() ?? "?";
 
@@ -337,7 +381,6 @@ function PostComposer() {
     const f = e.target.files?.[0];
     if (!f) return;
 
-    // 5MB limit
     if (f.size > 5 * 1024 * 1024) {
       setError("File size must be less than 5MB");
       e.target.value = "";
@@ -360,7 +403,12 @@ function PostComposer() {
     if (!content.trim()) { setError("Write something first."); return; }
     setError(null);
     try {
-      await createPost.mutateAsync({ content: content.trim(), file: file ?? undefined, tag: tag.trim() || undefined });
+      await createPost.mutateAsync({
+        content: content.trim(),
+        file: file ?? undefined,
+        tag: tag.trim() || undefined,
+        channelId: selectedChannelId,
+      });
       setContent("");
       setTag("");
       removeFile();
@@ -378,15 +426,31 @@ function PostComposer() {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             className="w-full bg-transparent border-none focus:ring-0 text-[#f5f6f8] text-lg resize-none min-h-[80px] placeholder:text-[#94a3b8] font-body outline-none"
-            placeholder="Share your achievement..."
+            placeholder="Share your thoughts with the community..."
           />
-          <input
-            type="text"
-            value={tag}
-            onChange={(e) => setTag(e.target.value)}
-            placeholder="#tag (optional)"
-            className="w-full bg-transparent border-none focus:ring-0 text-[#94a3b8] text-sm resize-none placeholder:text-[#94a3b8]/50 font-body outline-none mb-3"
-          />
+          <div className="flex gap-2 mb-3">
+            <input
+              type="text"
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              placeholder="#tag (optional)"
+              className="w-32 bg-transparent border-none focus:ring-0 text-[#94a3b8] text-sm placeholder:text-[#94a3b8]/50 font-body outline-none"
+            />
+            <select
+              value={selectedChannelId || ""}
+              onChange={(e) => setSelectedChannelId(e.target.value || null)}
+              className="bg-[#222222] text-[#f5f6f8] text-xs font-label uppercase tracking-widest px-3 py-1 rounded-full outline-none border border-[#333333] cursor-pointer"
+            >
+              <option value="">General Feed</option>
+              {categories.map((cat) => (
+                <optgroup key={cat.id} label={cat.name}>
+                  {cat.channels?.map((ch) => (
+                    <option key={ch.id} value={ch.id}>{ch.title}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
           {preview && file && (
             <div className="relative mb-4 rounded-xl overflow-hidden border border-[#333333]">
               {file.type.startsWith("video/") ? (
@@ -431,20 +495,107 @@ function PostComposer() {
 // ──────────────────────────────────────────────────────────────────
 
 export default function CommunityPage() {
-  const { data: posts, isLoading, error } = useCommunityPosts();
+  const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
+  const [sortParam, setSortParam] = useState<CommunityPostSort>("latest");
+
+  const { data: categories = [] } = useCommunityCategories();
+  const { data: posts, isLoading, error } = useCommunityPosts({ channelId: activeChannelId, sort: sortParam });
+
+  const activeChannel = categories.flatMap(c => c.channels || []).find(ch => ch.id === activeChannelId);
 
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f6f8] font-body">
       <main className="min-h-screen grid grid-cols-12 gap-0 min-w-0">
-        {/* ── FEED COLUMN ── */}
-        <section className="col-span-12 xl:col-span-8 px-6 py-8 border-r border-[#222222]">
-          <div className="max-w-3xl mx-auto w-full">
-            <div className="mb-8">
-              <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-2 block">Live Feed</span>
-              <h1 className="font-headline text-4xl font-black tracking-tight">Community</h1>
-              <p className="text-slate-500 text-sm mt-1">Share your campus moments with the Grove Growth network.</p>
+        
+        {/* ── LEFT SIDEBAR (Categories) ── */}
+        <aside className="hidden lg:flex lg:col-span-3 flex-col border-r border-[#222222] sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+          <div className="p-6">
+            <h2 className="font-label uppercase tracking-widest text-[#94a3b8] text-xs mb-4">Channels</h2>
+            
+            <button
+              onClick={() => setActiveChannelId(null)}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-bold transition-all mb-4 ${
+                activeChannelId === null 
+                  ? "bg-primary text-black" 
+                  : "text-[#94a3b8] hover:text-[#f5f6f8] hover:bg-[#1a1a1a]"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">public</span>
+              Everything
+            </button>
+
+            <div className="space-y-6">
+              {categories.map((cat) => (
+                <div key={cat.id}>
+                  <h3 className="text-[10px] font-label text-slate-500 uppercase tracking-[0.2em] mb-2 px-3 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }}></span>
+                    {cat.name}
+                  </h3>
+                  <div className="space-y-1">
+                    {cat.channels?.map((ch) => (
+                      <button
+                        key={ch.id}
+                        onClick={() => setActiveChannelId(ch.id)}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all ${
+                          activeChannelId === ch.id 
+                            ? "bg-[#222222] text-[#f5f6f8] border border-[#333333]" 
+                            : "text-[#94a3b8] hover:text-[#f5f6f8] hover:bg-[#1a1a1a] border border-transparent"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="material-symbols-outlined text-[16px]">{ch.icon}</span>
+                          <span className="truncate max-w-[120px]">{ch.title}</span>
+                        </div>
+                        {ch.is_pinned && <span className="material-symbols-outlined text-[14px] text-primary">keep</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-            <PostComposer />
+          </div>
+        </aside>
+
+        {/* ── FEED COLUMN ── */}
+        <section className="col-span-12 lg:col-span-9 xl:col-span-6 px-6 py-8 border-r border-[#222222]">
+          <div className="max-w-3xl mx-auto w-full">
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="font-label uppercase tracking-[0.3em] text-primary text-xs mb-2 block">
+                  {activeChannel ? activeChannel.title : "Live Feed"}
+                </span>
+                <h1 className="font-headline text-4xl font-black tracking-tight">
+                  {activeChannel ? activeChannel.title : "Community"}
+                </h1>
+                <p className="text-slate-500 text-sm mt-1">
+                  {activeChannel ? activeChannel.description : "Share your moments with the network."}
+                </p>
+              </div>
+
+              {/* Sort Tabs */}
+              <div className="flex bg-[#121212] rounded-full p-1 border border-[#222222]">
+                <button
+                  onClick={() => setSortParam("latest")}
+                  className={`px-4 py-1.5 rounded-full text-xs font-label uppercase tracking-widest transition-colors ${
+                    sortParam === "latest" ? "bg-[#222222] text-white" : "text-slate-500 hover:text-white"
+                  }`}
+                >
+                  Latest
+                </button>
+                <button
+                  onClick={() => setSortParam("trending")}
+                  className={`px-4 py-1.5 rounded-full text-xs font-label uppercase tracking-widest transition-colors flex items-center gap-1 ${
+                    sortParam === "trending" ? "bg-primary text-black" : "text-slate-500 hover:text-white"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">local_fire_department</span>
+                  Trending
+                </button>
+              </div>
+            </div>
+
+            <PostComposer activeChannelId={activeChannelId} categories={categories} />
+            
             {isLoading && (
               <div className="space-y-6">
                 {[0, 1, 2].map((i) => (
@@ -458,18 +609,21 @@ export default function CommunityPage() {
                 ))}
               </div>
             )}
+            
             {error && (
               <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-6 text-center">
                 <span className="material-symbols-outlined text-rose-400 text-3xl mb-2 block">error</span>
                 <p className="text-rose-400">Failed to load posts.</p>
               </div>
             )}
+            
             {!isLoading && !error && posts?.length === 0 && (
               <div className="flex flex-col items-center justify-center py-24 gap-4 text-slate-600">
                 <span className="material-symbols-outlined text-5xl">forum</span>
-                <p className="font-label uppercase tracking-widest text-sm">No posts yet. Be the first!</p>
+                <p className="font-label uppercase tracking-widest text-sm">No posts here yet. Be the first!</p>
               </div>
             )}
+            
             {!isLoading && posts && posts.length > 0 && (
               <div className="space-y-8">
                 {posts.map((post: CommunityPost) => <PostCard key={post.id} post={post} />)}
@@ -479,7 +633,7 @@ export default function CommunityPage() {
         </section>
 
         {/* ── RIGHT SIDEBAR ── */}
-        <aside className="hidden xl:flex xl:col-span-4 flex-col gap-8 p-8 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+        <aside className="hidden xl:flex xl:col-span-3 flex-col gap-8 p-6 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
           <LiveLeaderboard />
         </aside>
       </main>

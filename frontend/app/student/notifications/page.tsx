@@ -344,12 +344,7 @@ export default function StudentNotificationsPage() {
                   <p className="text-[10px] text-emerald-400 font-label font-bold uppercase tracking-widest leading-none">Online Now</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 lg:gap-3 text-slate-500">
-                <button className="p-2.5 hover:bg-[#1a1a1a] hover:text-white rounded-xl transition-all border border-transparent hover:border-[#333]"><span className="material-symbols-outlined text-[20px] leading-none">videocam</span></button>
-                <button className="p-2.5 hover:bg-[#1a1a1a] hover:text-white rounded-xl transition-all border border-transparent hover:border-[#333]"><span className="material-symbols-outlined text-[20px] leading-none">call</span></button>
-                <div className="w-px h-6 bg-[#222] mx-1"></div>
-                <button className="p-2.5 hover:bg-[#1a1a1a] hover:text-white rounded-xl transition-all border border-transparent hover:border-[#333]"><span className="material-symbols-outlined text-[20px] leading-none">info</span></button>
-              </div>
+
             </div>
 
             {/* Chat Messages */}

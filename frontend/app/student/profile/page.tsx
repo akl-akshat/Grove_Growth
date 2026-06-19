@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useCurrentUser, useUserStats, useXPHistory, useSkillsRadar } from "@/hooks/useSupabase";
+import { useCurrentUser, useUserStats, useXPHistory, useSkillsRadar, useFollowStats, usePendingFollowRequests, useRespondToFollowRequest } from "@/hooks/useSupabase";
 import { RANKS, RANK_STYLES, RankLadderModal } from "@/components/student/RankLadderModal";
+import { FollowListModal } from "@/components/student/FollowListModal";
 
 // ── Shared SVG Ring Component ───────────────────────────────────────────────
 
@@ -35,12 +36,70 @@ function CircularProgress({ value, max, label, sublabel, showRaw = false }: { va
   );
 }
 
+// ── Pending Follow Requests ───────────────────────────────────────────────────
+
+function PendingFollowRequests() {
+  const { data: requests, isLoading } = usePendingFollowRequests();
+  const respond = useRespondToFollowRequest();
+
+  if (isLoading || !requests || requests.length === 0) return null;
+
+  return (
+    <div className="bg-[#121212] border border-[#222222] rounded-[1.5rem] p-6 lg:p-8 flex-1 shadow-xl mb-6">
+      <h3 className="font-headline font-bold text-sm tracking-widest uppercase text-white mb-4 border-b border-[#222] pb-4 flex items-center gap-2">
+        <span className="material-symbols-outlined text-primary text-lg">person_add</span>
+        Pending Requests ({requests.length})
+      </h3>
+      <div className="space-y-4">
+        {requests.map((req: any) => (
+          <div key={req.id} className="flex items-center justify-between bg-[#1a1a1a] rounded-xl p-3 border border-[#333]">
+            <div className="flex items-center gap-3">
+              {req.sender?.avatar_url ? (
+                <img src={req.sender.avatar_url} alt={req.sender.full_name} className="w-8 h-8 rounded-full border border-primary/40 object-cover" />
+              ) : (
+                <div className="w-8 h-8 rounded-full border border-primary/40 bg-[#121212] flex items-center justify-center text-primary text-xs font-bold">
+                  {req.sender?.full_name?.[0]?.toUpperCase() ?? "?"}
+                </div>
+              )}
+              <div>
+                <p className="text-xs font-bold text-white">{req.sender?.full_name}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => respond.mutate({ requestId: req.id, action: "accept" })}
+                disabled={respond.isPending}
+                className="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center hover:bg-primary hover:text-black transition-colors"
+                title="Accept"
+              >
+                <span className="material-symbols-outlined text-sm">check</span>
+              </button>
+              <button
+                onClick={() => respond.mutate({ requestId: req.id, action: "reject" })}
+                disabled={respond.isPending}
+                className="w-8 h-8 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors"
+                title="Reject"
+              >
+                <span className="material-symbols-outlined text-sm">close</span>
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ── Profile Page ────────────────────────────────────────────────────────────
 
 export default function StudentProfilePage() {
   const { data: user } = useCurrentUser();
   const { data: stats } = useUserStats();
   const [showRankModal, setShowRankModal] = useState(false);
+  const [followModalConfig, setFollowModalConfig] = useState<{ isOpen: boolean; type: "followers" | "following" }>({
+    isOpen: false,
+    type: "followers",
+  });
 
   const fullName        = user?.full_name ?? "—";
   const email           = user?.email ?? "—";
@@ -59,6 +118,10 @@ export default function StudentProfilePage() {
 
   const { data: xpHistory = [] } = useXPHistory();
   const { data: skillsData } = useSkillsRadar();
+  const { data: followStats } = useFollowStats(user?.id);
+
+  const followersCount = followStats?.followers ?? 0;
+  const followingCount = followStats?.following ?? 0;
 
   // ── XP chart computations (derived at top level to respect Rules of Hooks) ──
   const CHART_SVG_W = 400;
@@ -151,6 +214,15 @@ export default function StudentProfilePage() {
       {showRankModal && (
         <RankLadderModal currentXP={totalXP} currentRank={rankName} onClose={() => setShowRankModal(false)} />
       )}
+      
+      {/* Follow List Modal */}
+      {followModalConfig.isOpen && user?.id && (
+        <FollowListModal
+          userId={user.id}
+          type={followModalConfig.type}
+          onClose={() => setFollowModalConfig(prev => ({ ...prev, isOpen: false }))}
+        />
+      )}
 
       <main className="p-4 md:p-8 min-w-0 mx-auto max-w-screen-2xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
@@ -175,6 +247,24 @@ export default function StudentProfilePage() {
                 
                 <h2 className="font-headline font-black text-2xl text-white mt-4">{fullName}</h2>
                 <p className="text-[#64748b] text-sm mt-1">{email}</p>
+
+                <div className="flex items-center gap-6 mt-4 mb-2 border-t border-[#222] pt-4 w-full justify-center">
+                  <button 
+                    onClick={() => setFollowModalConfig({ isOpen: true, type: "followers" })}
+                    className="text-center group hover:opacity-80 transition-opacity"
+                  >
+                    <p className="text-xl font-black text-white leading-none group-hover:text-primary transition-colors">{followersCount}</p>
+                    <p className="text-[9px] font-label text-[#64748b] uppercase tracking-widest mt-1">Followers</p>
+                  </button>
+                  <div className="w-px h-8 bg-[#222]" />
+                  <button 
+                    onClick={() => setFollowModalConfig({ isOpen: true, type: "following" })}
+                    className="text-center group hover:opacity-80 transition-opacity"
+                  >
+                    <p className="text-xl font-black text-white leading-none group-hover:text-primary transition-colors">{followingCount}</p>
+                    <p className="text-[9px] font-label text-[#64748b] uppercase tracking-widest mt-1">Following</p>
+                  </button>
+                </div>
               </div>
 
               {/* Compact Global Rank badge */}
@@ -424,6 +514,9 @@ export default function StudentProfilePage() {
               ───────────────────────────────────────────────────────────── */}
           <div className="lg:col-span-3 flex flex-col gap-6">
             
+            {/* Pending Requests */}
+            <PendingFollowRequests />
+
             {/* Recent Activity Timeline */}
             <div className="bg-[#121212] border border-[#222222] rounded-[1.5rem] p-6 lg:p-8 flex-1 min-h-[300px] shadow-xl">
                <h3 className="font-headline font-bold text-sm tracking-widest uppercase text-white mb-8 border-b border-[#222] pb-4">Recent Activity</h3>

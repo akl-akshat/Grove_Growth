@@ -136,37 +136,58 @@ export async function createSession(input: CreateSessionInput): Promise<Session>
       .single()
   );
 
-  // Notify all students enrolled in the campaign
+  // Notify the relevant students about the new session.
+  // • SELECTIVE campaigns → notify SELECTED applicants (they are not in enrollment table)
+  // • OPEN campaigns      → notify students enrolled in any task of this campaign (existing behaviour)
   const startDate = new Date(input.start_time);
   const dateStr = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const timeStr = startDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 
-  const { data: enrollments } = await supabase
-    .from("enrollment")
-    .select("user_id, task:task_id(campaign_id)")
-    .filter("task.campaign_id", "eq", input.campaign_id);
+  // Look up the campaign type
+  const { data: campaignRow } = await supabase
+    .from("campaign")
+    .select("campaign_type")
+    .eq("id", input.campaign_id)
+    .single();
 
-  if (enrollments && enrollments.length > 0) {
-    const uniqueUserIds = [
+  let uniqueUserIds: string[] = [];
+
+  if ((campaignRow as { campaign_type: string } | null)?.campaign_type === "SELECTIVE") {
+    // For selective programs → only SELECTED applicants receive the notification
+    const { data: selected } = await supabase
+      .from("campaign_application")
+      .select("user_id")
+      .eq("campaign_id", input.campaign_id)
+      .eq("status", "SELECTED");
+
+    uniqueUserIds = (selected ?? []).map((r: { user_id: string }) => r.user_id).filter(Boolean);
+  } else {
+    // For open campaigns → existing behaviour: notify all enrolled students
+    const { data: enrollments } = await supabase
+      .from("enrollment")
+      .select("user_id, task:task_id(campaign_id)")
+      .filter("task.campaign_id", "eq", input.campaign_id);
+
+    uniqueUserIds = [
       ...new Set(
-        (enrollments as Record<string, unknown>[])
+        ((enrollments ?? []) as Record<string, unknown>[])
           .map((e) => e.user_id as string)
           .filter(Boolean)
       ),
     ];
+  }
 
-    if (uniqueUserIds.length > 0) {
-      await supabase.from("notification").insert(
-        uniqueUserIds.map((uid) => ({
-          user_id:        uid,
-          type:           "SESSION",
-          title:          `New Session: ${input.title}`,
-          message:        `A new live session has been scheduled for ${dateStr} at ${timeStr}. Register now!`,
-          reference_id:   session.id,
-          reference_type: "session",
-        }))
-      );
-    }
+  if (uniqueUserIds.length > 0) {
+    await supabase.from("notification").insert(
+      uniqueUserIds.map((uid) => ({
+        user_id:        uid,
+        type:           "SESSION",
+        title:          `New Session: ${input.title}`,
+        message:        `A new live session has been scheduled for ${dateStr} at ${timeStr}. Register now!`,
+        reference_id:   session.id,
+        reference_type: "session",
+      }))
+    );
   }
 
   return session;

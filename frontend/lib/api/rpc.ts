@@ -25,6 +25,17 @@ import type {
 
 // ─── Analytics Types ──────────────────────────────────────────────────────────
 
+// Program-specific leaderboard entry (selective campaigns only)
+export interface ProgramLeaderboardEntry {
+  rank:         number;
+  user_id:      string;
+  full_name:    string;
+  avatar_url:   string | null;
+  college_name: string | null;
+  program_xp:   number;
+  tasks_done:   number;
+}
+
 export interface CampaignAnalytics {
   campaign_id: string;
   title: string;
@@ -128,4 +139,11 @@ export const getCampaignAnalytics = () =>
 export const getTaskAnalytics = (campaignId?: string) =>
   rpc<TaskAnalytics[]>("get_task_analytics", {
     p_campaign_id: campaignId ?? null,
+  });
+
+// ─── Program Leaderboard (Selective Campaigns) ───────────────────
+
+export const getProgramLeaderboard = (campaignId: string) =>
+  rpc<ProgramLeaderboardEntry[]>("get_program_leaderboard", {
+    p_campaign_id: campaignId,
   });

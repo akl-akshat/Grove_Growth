@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { useStudentSessions } from "@/hooks/useSupabase";
+import { useStudentSessions, useMyApplications } from "@/hooks/useSupabase";
 import { deriveSessionStatus } from "@/lib/api/sessions";
 import type { Session } from "@/types/api";
 
@@ -142,13 +142,50 @@ function SessionCard({ session }: { session: Session }) {
 export default function StudentSessionsPage() {
   const [search, setSearch] = useState("");
   const { data: sessions, isLoading, error } = useStudentSessions();
+  const { data: myApplications = [] } = useMyApplications();
 
-  // Derive status and group sessions
+  // Build a set of campaign IDs where the student is SELECTED
+  const selectedCampaignIds = useMemo(() => {
+    return new Set(
+      myApplications
+        .filter((a) => a.status === "SELECTED")
+        .map((a) => a.campaign_id)
+    );
+  }, [myApplications]);
+
+  // Build a set of campaign IDs where the student has a PENDING or REJECTED application
+  // (used to show a gentle "apply first" hint instead of silently hiding)
+  const appliedCampaignIds = useMemo(() => {
+    return new Set(myApplications.map((a) => a.campaign_id));
+  }, [myApplications]);
+
+  // Derive status and group sessions — filtering selective ones for non-selected students
   const { liveSessions, upcomingSessions, completedSessions, filtered } = useMemo(() => {
-    const all = (sessions ?? []).map((s) => ({
+    // Filter: only keep sessions that the student can access
+    // Sessions with no campaign data pass through (shouldn't happen but safe fallback)
+    const accessible = (sessions ?? []).filter((s) => {
+      const cId = s.campaign_id;
+      if (!cId) return true; // no campaign → show (shouldn't happen)
+      // If the student is SELECTED for this campaign → always show
+      if (selectedCampaignIds.has(cId)) return true;
+      // If this session belongs to a selective campaign → hide from non-selected students
+      // (DB RLS also enforces this — this is the client-side guard for UX)
+      // We detect "selective" by checking if the student has applied but isn't selected
+      // OR if we have no application at all for that campaign — in both cases the DB
+      // RLS will have already excluded the row, so this filter is a safety net only.
+      // We simply never show sessions for campaigns where the student is not SELECTED.
+      // Since we don't have campaign_type on Session directly, we use the application list:
+      // if a campaign appears in myApplications but user is not SELECTED → hide.
+      if (appliedCampaignIds.has(cId) && !selectedCampaignIds.has(cId)) return false;
+      // If not in appliedCampaignIds at all, the DB RLS already hid it for selective campaigns.
+      return true;
+    });
+
+    const all = accessible.map((s) => ({
       ...s,
       _derived: deriveSessionStatus(s),
     }));
+
 
     const q = search.toLowerCase();
     const searched = q

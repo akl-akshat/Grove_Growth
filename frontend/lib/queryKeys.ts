@@ -110,5 +110,9 @@ export const queryKeys = {
   myApplicationForCampaign:     (campaignId: string) => ["applications", "mine", campaignId] as const,
   campaignApplications:         (campaignId: string) => ["applications", "campaign", campaignId] as const,
   campaignAccess:               (campaignId: string) => ["campaign-access", campaignId] as const,
+
+  // ── Program-Specific (Selective Workspace) ──
+  programLeaderboard: (campaignId: string) => ["program-leaderboard", campaignId] as const,
+  programSessions:    (campaignId: string) => ["program-sessions", campaignId] as const,
 } as const;
 

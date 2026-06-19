@@ -107,7 +107,8 @@ import {
   dailyCheckin,
   spinWheel,
 } from "@/lib/api/edge";
-import { processRedemption } from "@/lib/api/rpc";
+import { processRedemption, getProgramLeaderboard } from "@/lib/api/rpc";
+import type { ProgramLeaderboardEntry } from "@/lib/api/rpc";
 import type {
   LeaderboardEntry,
   WeeklyLeaderboardEntry,
@@ -1527,6 +1528,32 @@ export function useUploadResume() {
   return useMutation({
     mutationFn: ({ campaignId, file }: { campaignId: string; file: File }) =>
       uploadResume(userId!, campaignId, file),
+  });
+}
+
+// =================================================================
+// Program-Specific Hooks (Selective Campaigns Workspace)
+// =================================================================
+
+/** SELECTED students + admins: get program-specific leaderboard */
+export function useProgramLeaderboard(campaignId: string | undefined) {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery<ProgramLeaderboardEntry[]>({
+    queryKey: queryKeys.programLeaderboard(campaignId ?? ""),
+    queryFn: () => getProgramLeaderboard(campaignId!),
+    enabled: !!userId && !!campaignId,
+    staleTime: 60_000,
+  });
+}
+
+/** SELECTED students: get sessions for a specific selective program */
+export function useProgramSessions(campaignId: string | undefined) {
+  const userId = useAuthStore((s) => s.userId);
+  return useQuery<Session[]>({
+    queryKey: queryKeys.programSessions(campaignId ?? ""),
+    queryFn: () => getSessions(campaignId!),
+    enabled: !!userId && !!campaignId,
+    staleTime: 30_000,
   });
 }
 

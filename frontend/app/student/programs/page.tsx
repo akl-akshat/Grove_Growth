@@ -7,15 +7,15 @@ import type { CampaignApplication } from "@/types/api";
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const STATUS_STYLE: Record<string, { pill: string; icon: string }> = {
-  PENDING:  { pill: "bg-amber-500/10 text-amber-400 border-amber-500/20",   icon: "hourglass_top" },
+  PENDING: { pill: "bg-amber-500/10 text-amber-400 border-amber-500/20", icon: "hourglass_top" },
   SELECTED: { pill: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", icon: "workspace_premium" },
-  REJECTED: { pill: "bg-rose-500/10 text-rose-400 border-rose-500/20",      icon: "do_not_disturb" },
+  REJECTED: { pill: "bg-rose-500/10 text-rose-400 border-rose-500/20", icon: "do_not_disturb" },
 };
 
 const CAMPAIGN_STATUS_STYLE: Record<string, string> = {
   ACTIVE: "bg-primary/10 text-primary border-primary/20",
-  ENDED:  "bg-white/5 text-slate-500 border-white/5",
-  DRAFT:  "bg-orange-500/10 text-orange-500 border-orange-500/20",
+  ENDED: "bg-white/5 text-slate-500 border-white/5",
+  DRAFT: "bg-orange-500/10 text-orange-500 border-orange-500/20",
 };
 
 function formatDate(s: string | null | undefined) {
@@ -26,8 +26,8 @@ function formatDate(s: string | null | undefined) {
 // ── Program Card ─────────────────────────────────────────────────────────────
 
 function ProgramCard({ app }: { app: CampaignApplication }) {
-  const st    = STATUS_STYLE[app.status] ?? STATUS_STYLE.PENDING;
-  const cst   = CAMPAIGN_STATUS_STYLE[app.campaign_status ?? "DRAFT"];
+  const st = STATUS_STYLE[app.status] ?? STATUS_STYLE.PENDING;
+  const cst = CAMPAIGN_STATUS_STYLE[app.campaign_status ?? "DRAFT"];
 
   return (
     <Link
@@ -123,9 +123,9 @@ function Section({
 export default function MyProgramsPage() {
   const { data: applications = [], isLoading } = useMyApplications();
 
-  const active    = applications.filter((a) => a.status === "SELECTED" && a.campaign_status === "ACTIVE");
-  const pending   = applications.filter((a) => a.status === "PENDING");
-  const rejected  = applications.filter((a) => a.status === "REJECTED");
+  const active = applications.filter((a) => a.status === "SELECTED" && a.campaign_status === "ACTIVE");
+  const pending = applications.filter((a) => a.status === "PENDING");
+  const rejected = applications.filter((a) => a.status === "REJECTED");
   const completed = applications.filter((a) => a.status === "SELECTED" && a.campaign_status === "ENDED");
 
   if (isLoading) {
